@@ -56,7 +56,8 @@ if '--voice' in sys.argv:
 with open(out/'stdout.log','w') as f:
     p=subprocess.Popen(args,cwd=c.PROJECT.parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
     print(p.pid,flush=True)
-    try:p.wait(190)
+    # A cold checkout must build mesh and audio caches before the first input.
+    try:p.wait(480)
     except subprocess.TimeoutExpired:
         p.terminate()
         raise

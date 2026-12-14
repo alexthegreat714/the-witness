@@ -8,14 +8,33 @@ git lfs pull
 git lfs fsck
 ~~~
 
-Open **Unreal/Witness.uproject** with Unreal Engine 5.9 and the Windows C++ toolchain. The playable map is **/Game/FirstCatch/Kinneret**. Build the WitnessEditor target when prompted. The compiled editor, SDK, derived data, local saves and user credentials stay on the workstation. The Android file server token was cleared in this snapshot.
+## Build on Windows
 
-The saved map and the fitted character meshes are included. Rebuilding from original art is optional. Use Python to run **Tools/faces_source.py** to restore and verify the large upstream source archive. For TreeGen authoring, run **npm ci** from each of **ArtSource/TreeGen/Studio** and **ArtSource/TreeGen/Studio29**. Keep the attribution files and read REFERENCES.md before sharing assets.
+Install Unreal Engine 5.9, Visual Studio 2022 with C++ game development tools, the Windows SDK and the .NET Framework SDK. If UnrealBuildTool reports that SwarmInterface cannot find NetFxSDK, check the .NET Framework SDK component in Visual Studio Installer.
+
+Open **Unreal/Witness.uproject** with Unreal Engine 5.9. The playable map is **/Game/FirstCatch/Kinneret**. Build the WitnessEditor target when prompted. The compiled editor, SDK, derived data, local saves and user credentials stay on the workstation. The Android file server token was cleared in this snapshot.
+
+For a command-line build, run the following from the repository root with Python installed. Set the first line to your Unreal installation. If you use a separate Unreal AutoSDK, set `UE_SDKS_ROOT` in the same shell before compiling.
+
+~~~powershell
+$env:UE_WITNESS = 'D:\Games\Epic Games\UE_5.9'
+python Tools/compile_game.py
+~~~
+
+The first launch builds local mesh and audio caches. Allow extra time for that first run. The saved map and the fitted character meshes are included. Rebuilding from original art is optional. Use Python to run **Tools/faces_source.py** to restore and verify the large upstream source archive. For TreeGen authoring, run **npm ci** from each of **ArtSource/TreeGen/Studio** and **ArtSource/TreeGen/Studio29**. Keep the attribution files and read REFERENCES.md before sharing assets.
+
+## Check the build
+
+With the editor closed, run the following from the repository root. The test opens Kinneret without a graphics renderer, plays the five missions and checks saves, audio playback and character cues. It uses a preview save in this checkout. A first run can take several minutes.
+
+~~~powershell
+python Tools/test_roads_game.py --night --full --voice
+~~~
 
 Open **Captures/Market-Performances.html** locally for the latest film and character comparisons. Older captures are local archives. The streaming host and Argus launcher run separately. Some development scripts refer to local workstation paths. Adjust them before running custom captures or rebuilding assets.
 
 ## Optional spoken names
 
-Mission dialogue and ambient sound are included. The 96 Windows speech samples for the name picker stay local. The game skips the spoken greeting when those files are absent.
+Mission dialogue and ambient sound are included. The 96 Windows speech samples for the name picker stay local. If a sample is absent, Unreal logs a missing `Caller_*` sound warning and skips that greeting. Only the greeting is affected.
 
 To generate the samples for local testing, install pywin32 on Windows, run `python Tools/banks_voice.py` from the repository root and run `Tools/banks_mix.py` with the Unreal Editor Python plugin in the Witness project. This imports the calls and saves the Kinneret map with its ambient audio. The full spoken-name checks in `Tools/banks_verify.py` and `Tools/test_jordan_game.py` expect those samples.
