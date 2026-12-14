@@ -1,0 +1,147 @@
+[
+  {
+    "act": 4,
+    "title": "The unfinished letter",
+    "place": "Road from Machaerus",
+    "body": "You meet a man carrying John's belt to his friends. Antipas has had the prisoner killed. A palace runner brings another account meant for the towns. Both men ask for the one fresh mule.",
+    "options": [
+      {
+        "label": "Lend it to the grieving man",
+        "result": "He carries the news ahead. At each village someone joins him on the road back to Galilee.",
+        "faction": 3,
+        "delta": -1,
+        "honor": 1
+      },
+      {
+        "label": "Send the palace account first",
+        "result": "The market hears of a danger to the peace before anyone hears how John died.",
+        "faction": 3,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Give it to a rebel heading north",
+        "result": "He promises to tell the villages. By the lake his tale has become a summons.",
+        "faction": 0,
+        "delta": 2,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 5,
+    "title": "Eighteen bowls",
+    "place": "Jerusalem, Siloam",
+    "body": "You help a widow set out bowls for the families of eighteen killed when a tower fell. People are still whispering about Galileans killed by Pilate. A stranger wants the two lists put together.",
+    "options": [
+      {
+        "label": "Keep the two accounts separate",
+        "result": "A teacher brings the families to eat together. He asks each to tell what they know.",
+        "faction": 2,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Give the stranger both lists",
+        "result": "He reads all the names as victims of Rome. The widow hears her son's name first.",
+        "faction": 0,
+        "delta": 2,
+        "honor": -1
+      },
+      {
+        "label": "Stay to wash the bowls",
+        "result": "The visitor finds another scribe. The widow takes you to a house where you can sleep.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 5,
+    "title": "Where you will sleep",
+    "place": "Bethany, the lower road",
+    "body": "Three offers wait for you after sundown. Each buys a bed through the feast. Each wants your word. A man shakes a blanket out on a roof. The sound carries down the whole street.",
+    "options": [
+      {
+        "label": "Join the families of the rebels",
+        "result": "You promise to carry news to prisoners' kin. Your name goes on a roll kept in a flour jar.",
+        "faction": 0,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Take a place with the temple clerks",
+        "result": "You promise to report a disturbance. A clerk moves his sons over to make room for you.",
+        "faction": 1,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Stand surety for the traders",
+        "result": "You promise to repay missing stock. A woman hangs up a second lamp to light your way home.",
+        "faction": 6,
+        "delta": 2,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 6,
+    "title": "Coats on the road",
+    "place": "Mount of Olives",
+    "body": "You come over the ridge into the sound of singing. Jesus rides toward Jerusalem. Cloaks cover the road. A woman stoops to lift hers as the crowd surges past. Her winter savings are in the hem.",
+    "options": [
+      {
+        "label": "Help her recover the cloak",
+        "result": "She feels the coins, then gives you a branch and goes back to singing.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Answer the chant for a coming kingdom",
+        "result": "Someone takes up the cry. A rebel you know points to the city and grins.",
+        "faction": 0,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Carry a warning to the gate",
+        "result": "The officers hear of a procession before it rounds the bend. A clerk asks you to stay.",
+        "faction": 4,
+        "delta": 1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 7,
+    "title": "Before morning",
+    "place": "Jerusalem, courtyard",
+    "body": "You warm your palms by a fire. A rooster calls. A man slips away weeping. Inside, voices disagree over what Jesus said about the temple. A servant asks what you can swear to.",
+    "options": [
+      {
+        "label": "Speak only of the overturned tables",
+        "result": "A clerk asks twice if you heard a threat. He folds his tablet when you give the same answer.",
+        "faction": 2,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Repeat the threat as if you heard it",
+        "result": "A witness borrows your words. Even now the accounts fail to agree.",
+        "faction": 1,
+        "delta": 1,
+        "honor": -1
+      },
+      {
+        "label": "Refuse to give a statement",
+        "result": "You lose your place at the fire. By morning the guards are taking Jesus to Pilate.",
+        "faction": 1,
+        "delta": -1,
+        "honor": 0
+      }
+    ]
+  }
+]

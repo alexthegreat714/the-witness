@@ -1,0 +1,98 @@
+{
+  "BromeNorth": {
+    "parts": [
+      {
+        "file": "BromeNorth_412c45e8d5",
+        "material": "BromeLeaf",
+        "verts": 31152,
+        "triangles": 15576,
+        "leaf": true
+      }
+    ],
+    "count": 2596
+  },
+  "BromeSouth": {
+    "parts": [
+      {
+        "file": "BromeSouth_88b7cea64a",
+        "material": "BromeLeaf",
+        "verts": 30852,
+        "triangles": 15426,
+        "leaf": true
+      }
+    ],
+    "count": 2571
+  },
+  "ReedNorth": {
+    "parts": [
+      {
+        "file": "ReedNorth_32812ffe8a",
+        "material": "ReedLeaf",
+        "verts": 5568,
+        "triangles": 2784,
+        "leaf": true
+      }
+    ],
+    "count": 464
+  },
+  "ReedSouth": {
+    "parts": [
+      {
+        "file": "ReedSouth_d2299d2bc2",
+        "material": "ReedLeaf",
+        "verts": 4152,
+        "triangles": 2076,
+        "leaf": true
+      }
+    ],
+    "count": 346
+  },
+  "YarrowNorth": {
+    "parts": [
+      {
+        "file": "YarrowNorth_7f307ce037",
+        "material": "YarrowLeaf",
+        "verts": 3180,
+        "triangles": 1590,
+        "leaf": true
+      }
+    ],
+    "count": 265
+  },
+  "YarrowSouth": {
+    "parts": [
+      {
+        "file": "YarrowSouth_eb76d3f781",
+        "material": "YarrowLeaf",
+        "verts": 3696,
+        "triangles": 1848,
+        "leaf": true
+      }
+    ],
+    "count": 308
+  },
+  "PoppyNorth": {
+    "parts": [
+      {
+        "file": "PoppyNorth_4a10501f2f",
+        "material": "PoppyLeaf",
+        "verts": 1764,
+        "triangles": 882,
+        "leaf": true
+      }
+    ],
+    "count": 147
+  },
+  "PoppySouth": {
+    "parts": [
+      {
+        "file": "PoppySouth_eddd5ef2ab",
+        "material": "PoppyLeaf",
+        "verts": 1752,
+        "triangles": 876,
+        "leaf": true
+      }
+    ],
+    "count": 146
+  }
+}

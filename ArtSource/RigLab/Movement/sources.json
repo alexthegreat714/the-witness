@@ -1,0 +1,10 @@
+{
+  "LICENSE": {
+    "url": "https://raw.githubusercontent.com/t1oluwani/freemocap-motion-analysis/ff3bfcde46a57f3d666bcaa0e2b099e38dfcab6d/LICENSE",
+    "sha256": "e2a1eb0529509ebe56b3963b897792e66b03d21bf903b1fd06662f793992ee9b"
+  },
+  "body_trajectories.csv": {
+    "url": "https://raw.githubusercontent.com/t1oluwani/freemocap-motion-analysis/ff3bfcde46a57f3d666bcaa0e2b099e38dfcab6d/joint-analysis/input/freemocap/video1/saved_data/csv/body_trajectories.csv",
+    "sha256": "364683cc177c5be599a3b51da8fbf7101ea209def113dc8b2c9db261dceb876c"
+  }
+}

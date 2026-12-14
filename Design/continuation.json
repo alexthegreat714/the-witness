@@ -1,0 +1,437 @@
+[
+  {
+    "act": 3,
+    "title": "The jar left behind",
+    "place": "Sychar",
+    "body": "A woman runs past you into Sychar. Her jar is still at the well beside a Jewish traveler. Tirzah, who runs the guest court, asks if she should open her doors to the Nazarene's friends.",
+    "options": [
+      {
+        "label": "Open the court and draw water.",
+        "result": "Tirzah makes you carry the heavy end of the bench. By dusk there are strangers sleeping on both sides of it.",
+        "faction": 7,
+        "delta": 2,
+        "honor": 1
+      },
+      {
+        "label": "Keep your own party out of the court.",
+        "result": "Your companions sleep beyond the wall. Others invite the travelers to stay. You hear them talking for two nights.",
+        "faction": 7,
+        "delta": -1,
+        "honor": 0
+      },
+      {
+        "label": "Collect a fee at the door.",
+        "result": "You earn two coppers before Tirzah takes down the door and lets everyone in.",
+        "faction": 6,
+        "delta": 1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 3,
+    "title": "Other boats",
+    "place": "Sea of Galilee",
+    "body": "Neri, a courier, clings to your boat as water rises around the freight. You see the Nazarene's boat wallow in the trough. Then the lake goes flat. A boy in the water is still calling.",
+    "options": [
+      {
+        "label": "Leave the freight and bring the boy in.",
+        "result": "You pull a shivering deckhand aboard. Neri counts the lost parcels twice and gives you his dry cloak.",
+        "faction": 6,
+        "delta": -1,
+        "honor": 1
+      },
+      {
+        "label": "Save the cargo. Call the other boat.",
+        "result": "Another crew takes the boy. Your employer pays you in full. The deckhand will only speak to Neri.",
+        "faction": 6,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Go alongside the Nazarene's boat.",
+        "result": "The deckhand catches your rail. You hear the men in the other boat asking each other who their passenger is.",
+        "faction": 5,
+        "delta": 1,
+        "honor": 1
+      }
+    ]
+  },
+  {
+    "act": 3,
+    "title": "The empty litter",
+    "place": "Capernaum",
+    "body": "The elders have gone ahead. Friends of a centurion need someone to guide them to the Nazarene. A boy watching the gate asks why anyone would hurry for a man who owns slaves.",
+    "options": [
+      {
+        "label": "Guide the friends through the lane.",
+        "result": "They return to find the sick man well. You see him ask for his own sandals and walk out to the sun.",
+        "faction": 4,
+        "delta": 2,
+        "honor": 1
+      },
+      {
+        "label": "Stay with the sick man's sister.",
+        "result": "Another runner goes. His sister has been saving water for his lips. He asks for the whole cup.",
+        "faction": 2,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Refuse to carry the officer's message.",
+        "result": "A neighbor takes the friends. You hear later that the man recovered. The officer remembers your refusal.",
+        "faction": 0,
+        "delta": 1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 4,
+    "title": "Bread for a king",
+    "place": "Above the lake",
+    "body": "John is dead by order of Antipas. On the hillside, thousands have eaten. A recruiter lifts a basket above his head. 'A man who feeds us can lead us.' He wants you to start the chant.",
+    "options": [
+      {
+        "label": "Raise the cry for a king.",
+        "result": "The voices swell, but Jesus leaves for the mountain alone. The recruiter asks you to account for the silence.",
+        "faction": 0,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Help the families down the hill.",
+        "result": "Jesus withdraws. You and Tirzah find a boy by the scraps. His father has been looking among the men.",
+        "faction": 7,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Give the court the recruiter's name.",
+        "result": "Jesus has gone. A clerk slips your report into the packet from Machaerus. The recruiter's wife starts asking for him.",
+        "faction": 3,
+        "delta": 2,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 5,
+    "title": "At the mouth of the tomb",
+    "place": "Bethany",
+    "body": "News of Pilate's killings and the fallen tower has followed you south. Now you stand with mourners. Jesus calls out. Lazarus comes into the light, his face still wrapped. A clerk opens his tablet.",
+    "options": [
+      {
+        "label": "Give the clerk a signed account.",
+        "result": "He writes down what you saw and adds a list of households. Your mark sits underneath both.",
+        "faction": 1,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Leave with the family.",
+        "result": "You hold a lamp while Martha lays another place at supper. The clerk finds other witnesses.",
+        "faction": 1,
+        "delta": -1,
+        "honor": 1
+      },
+      {
+        "label": "Copy only what you saw for a teacher.",
+        "result": "Your teacher's friend asks what the man said. You leave a space on the sheet. You were too far away to hear.",
+        "faction": 2,
+        "delta": 2,
+        "honor": 1
+      }
+    ]
+  },
+  {
+    "act": 5,
+    "title": "Another place at supper",
+    "place": "Bethany",
+    "body": "A servant offers you wages to help make Lazarus disappear. He will take an answer to his masters by sundown. A lamp burns in the house where Lazarus is eating.",
+    "options": [
+      {
+        "label": "Take the offer and report his presence.",
+        "result": "You confirm the house is occupied. The servant keeps the wages. Later, people still come to see Lazarus.",
+        "faction": 1,
+        "delta": 2,
+        "honor": -1
+      },
+      {
+        "label": "Tell the servant Lazarus has left.",
+        "result": "Your answer buys the family one quiet evening. A pilgrim sees Lazarus the next morning and exposes the lie.",
+        "faction": 1,
+        "delta": -2,
+        "honor": 0
+      },
+      {
+        "label": "Warn the household.",
+        "result": "Martha has you sit down and say it again, slowly. She sends word to a relative on the Jericho road.",
+        "faction": 1,
+        "delta": -1,
+        "honor": 1
+      }
+    ]
+  },
+  {
+    "act": 6,
+    "title": "The fourth measure",
+    "place": "Jericho",
+    "body": "Zacchaeus has climbed down from the tree. Word of his promise to repay the cheated reaches the toll yard. A widow brings a worn receipt. Your employer wants his own debt settled first.",
+    "options": [
+      {
+        "label": "Hear the widow's claim first.",
+        "result": "Her mark matches the account. She presses the old receipt into your hand to show the next widow.",
+        "faction": 6,
+        "delta": -1,
+        "honor": 1
+      },
+      {
+        "label": "Collect for your employer.",
+        "result": "You leave with his money. The widow is still waiting when the last caravan moves out.",
+        "faction": 6,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Keep a share of her repayment.",
+        "result": "You can afford lodging for the whole feast. Neri sees where the extra money came from.",
+        "faction": 6,
+        "delta": 1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 6,
+    "title": "The birds get out",
+    "place": "Jerusalem",
+    "body": "Branches still litter the road from the entry. Jesus drives traders from the temple court. Tables overturn and a cage opens. A seller calls for her child. A steward orders you to help clear the steps.",
+    "options": [
+      {
+        "label": "Pull the seller and her child clear.",
+        "result": "You lose a sandal. The seller puts you up for the night above a room full of cooing birds.",
+        "faction": 6,
+        "delta": 2,
+        "honor": 1
+      },
+      {
+        "label": "Keep the steps clear for the steward.",
+        "result": "Families file out past you. The steward knows your face now and waves you through the service gate.",
+        "faction": 1,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Join the cry against the sellers.",
+        "result": "A cheer goes up. A child crouches under a bench. You spend the evening trying to find his mother.",
+        "faction": 0,
+        "delta": 1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 6,
+    "title": "Two parts of an answer",
+    "place": "Jerusalem",
+    "body": "Some Pharisees and Herodians ask about the tax. A coin changes hands. You hear the answer about Caesar and God. A court messenger wants a single line he can read to his master.",
+    "options": [
+      {
+        "label": "Repeat both parts in their order.",
+        "result": "A teacher makes you say it twice. The messenger puts his stylus away and asks someone else.",
+        "faction": 2,
+        "delta": 2,
+        "honor": 1
+      },
+      {
+        "label": "Say the teacher opposed the tax.",
+        "result": "The messenger pays for the shorter version. A man who stood beside you hears what you have done.",
+        "faction": 3,
+        "delta": 2,
+        "honor": -1
+      },
+      {
+        "label": "Keep the answer out of the report.",
+        "result": "You deliver a blank scrap. A palace door that used to open for couriers stays shut.",
+        "faction": 3,
+        "delta": -1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 6,
+    "title": "The money already counted",
+    "place": "Jerusalem",
+    "body": "Judas has made his bargain. A clerk sends you across the court with the receipt for thirty pieces of silver. At the gate Neri asks why a friend's name is on the sheet.",
+    "options": [
+      {
+        "label": "Deliver the receipt as written.",
+        "result": "The clerk gives you a place by the brazier. Neri stays outside with the servants.",
+        "faction": 1,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Keep the other runner's wages.",
+        "result": "The bargain stands. A junior servant has to cover the missing fee from a week's pay.",
+        "faction": 1,
+        "delta": -1,
+        "honor": -1
+      },
+      {
+        "label": "Send Neri to warn the disciples.",
+        "result": "Neri reaches an empty room. The oil in the lamps is warm. A neighbor points him toward the garden.",
+        "faction": 1,
+        "delta": -2,
+        "honor": 1
+      }
+    ]
+  },
+  {
+    "act": 6,
+    "title": "Linen on the path",
+    "place": "Gethsemane",
+    "body": "A crowd with lamps comes up the path. You see a kiss and a sudden rush. The high priest's servant reels. A young man runs, leaving his linen behind. Jesus is led away. A porter falls in the press.",
+    "options": [
+      {
+        "label": "Help the porter up.",
+        "result": "The fallen porter gives his name, Mattan. You stay with him until the last lamp fades.",
+        "faction": 2,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Follow the arresting party.",
+        "result": "A guard has you carry a lamp. The faces in the courtyard turn toward you when you enter.",
+        "faction": 1,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Run back into the city.",
+        "result": "You reach the lodgings first. Nobody there can tell you whether the porter came through.",
+        "faction": 1,
+        "delta": -1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 7,
+    "title": "The name they shout",
+    "place": "Jerusalem",
+    "body": "Pilate stands before the crowd. You hear the name Barabbas, held over a death in an uprising. A fish seller from home claims to know his crew. He waits for your voice.",
+    "options": [
+      {
+        "label": "Shout for Barabbas.",
+        "result": "Barabbas walks free. The fish seller grips your hand until your fingers hurt.",
+        "faction": 0,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Call for Jesus to be released.",
+        "result": "Your voice gives out. Pilate releases Barabbas. A stranger beside you repeats what you shouted.",
+        "faction": 0,
+        "delta": -1,
+        "honor": 0
+      },
+      {
+        "label": "Step back and listen.",
+        "result": "Barabbas is released. At the far edge of the crowd a woman asks whether you heard the sentence yourself.",
+        "faction": 5,
+        "delta": 1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 7,
+    "title": "The road outside the gate",
+    "place": "Golgotha",
+    "body": "Rome has crucified Jesus. In the heat you recognize Mattan, the porter, collapsed beside the road. A guard wants the verge cleared. The people on the hill have gone very quiet.",
+    "options": [
+      {
+        "label": "Stay and help Mattan home.",
+        "result": "He lives. You hear of Jesus' death from the women who stayed longer. Mattan keeps your torn shoulder cloth.",
+        "faction": 4,
+        "delta": -1,
+        "honor": 1
+      },
+      {
+        "label": "Obey the guard and move on.",
+        "result": "The guard lets you through. By dusk Mattan's household is asking for help with his burial.",
+        "faction": 4,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Call out for a litter.",
+        "result": "Two pilgrims help you carry him. Mattan lives. You see the centurion look up as Jesus dies.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 1
+      }
+    ]
+  },
+  {
+    "act": 7,
+    "title": "Two accounts at dawn",
+    "place": "Jerusalem",
+    "body": "Women say the tomb is empty. A guard has silver and a story about sleeping through a theft. Neri wants to carry your account to the lake. You saw neither the theft nor the rising.",
+    "options": [
+      {
+        "label": "Give two accounts with their sources.",
+        "result": "Neri repeats each account back to you. You correct the order of two names and let him go.",
+        "faction": 5,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Take payment to repeat the theft as fact.",
+        "result": "The coins settle a debt. By noon a man is telling your story as if he had seen the theft himself.",
+        "faction": 1,
+        "delta": 2,
+        "honor": -1
+      },
+      {
+        "label": "Send no account yet.",
+        "result": "Neri goes north without your words. People are already arguing in the courtyards when you leave.",
+        "faction": 1,
+        "delta": -1,
+        "honor": 0
+      }
+    ]
+  },
+  {
+    "act": 8,
+    "title": "A voice from home",
+    "place": "Jerusalem",
+    "body": "At Pentecost you hear people from far away catching words in their own languages. Peter stands up with the others. The men who hid are speaking openly. Someone makes room for you.",
+    "options": [
+      {
+        "label": "Join those who come forward.",
+        "result": "You stay for the meal. A stranger breaks a loaf, gives you half and asks whose name he should remember.",
+        "faction": 5,
+        "delta": 0,
+        "honor": 0
+      },
+      {
+        "label": "Stand up and dispute the account.",
+        "result": "You ask for witnesses. A woman gets up to speak. You recognize her voice from the city gate.",
+        "faction": 2,
+        "delta": 0,
+        "honor": 0
+      },
+      {
+        "label": "Take the road home.",
+        "result": "You walk until the sound of the city fades. At the first well, a traveler asks what you heard in Jerusalem.",
+        "faction": 6,
+        "delta": 0,
+        "honor": 0
+      }
+    ]
+  }
+]

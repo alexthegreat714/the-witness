@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Valley_Fields",
+    "file": "Valley_Fields.bin",
+    "material": "/Game/Galilee/Surfaces/M_Ground",
+    "collision": true
+  },
+  {
+    "name": "Valley_Galilee",
+    "file": "Valley_Galilee.bin",
+    "material": "/Game/FirstCatch/Water/Surfaces/M_Lake",
+    "collision": false
+  },
+  {
+    "name": "Valley_Ridges",
+    "file": "Valley_Ridges.bin",
+    "material": "/Game/Galilee/Surfaces/M_Hills",
+    "collision": false
+  },
+  {
+    "name": "Valley_Verge",
+    "file": "Valley_Verge.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Valley_Walls",
+    "file": "Valley_Walls.bin",
+    "material": "/Game/Galilee/Surfaces/M_Ashlar",
+    "collision": true
+  },
+  {
+    "name": "Valley_Barley",
+    "file": "Valley_Barley.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Valley_Pot_Mud",
+    "file": "Valley_Pot_Mud.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Valley_Beam",
+    "file": "Valley_Beam.bin",
+    "material": "/Game/Galilee/Surfaces/M_Wood",
+    "collision": false
+  },
+  {
+    "name": "Valley_Linen",
+    "file": "Valley_Linen.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Canvas",
+    "collision": false
+  },
+  {
+    "name": "Valley_Pool",
+    "file": "Valley_Pool.bin",
+    "material": "River",
+    "collision": false
+  },
+  {
+    "name": "Valley_Farms",
+    "file": "Valley_Farms.bin",
+    "material": "/Game/Galilee/Surfaces/M_Lime",
+    "collision": true
+  },
+  {
+    "name": "Valley_Herbs",
+    "file": "Valley_Herbs.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Valley_Talus",
+    "file": "Valley_Talus.bin",
+    "material": "/Game/Galilee/Surfaces/M_Rock",
+    "collision": false
+  }
+]

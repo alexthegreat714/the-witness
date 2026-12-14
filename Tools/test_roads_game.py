@@ -1,0 +1,126 @@
+"""Play Western Galilee or --night [--full] through the UE pawn and HUD without a renderer."""
+from pathlib import Path
+import subprocess,os,time,sys,re
+import capture_witness as c
+if c.NIGHT:
+    if '--walk' in sys.argv or '--feast' in sys.argv:
+        sys.exit('Choose the fishing story or a legacy route separately.')
+    if c.MARKET:import market_route as r
+    else:import night_route as r
+else:
+    import roads_route as r
+out=c.ROOT/'Unreal/Saved'/('RoadCheck-'+time.strftime('%H%M%S'))
+scripts=out/'Binaries';scripts.mkdir(parents=True)
+actions={}
+last=r.LENGTH
+for i in range(last):actions[i]=list(r.route(i))
+if '--walk' in sys.argv:
+    # Walk between towns in both axes. Steering around bends is done in UE test mode.
+    actions={2:['Input.+key L 1'],3:['Input.-key L'],6:['Input.+key Two 1'],7:['Input.-key Two'],10:['Input.+key One 1'],11:['Input.-key One'],
+             14:['Input.+key M 1'],15:['Input.-key M'],18:['Input.+key One 1'],19:['Input.-key One'],23:['Input.+key G 1'],24:['Input.-key G']}
+    last=4200
+if '--feast' in sys.argv:
+    # Use the Capernaum prologue and the actual Jordan testimony screen, then
+    # take the hill road, ask the witnesses and return to the same story page.
+    actions={i:[a for a in c.banks_route(i) if not a.startswith('Shot ')] for i in range(-10,1190)}
+    for i,key in [(1220,'M'),(1225,'Three'),(1236,'P'),(1341,'E'),(1355,'Three'),(1365,'E'),
+                  (1375,'P'),(1426,'E'),(1440,'One'),(1450,'E'),(1457,'Q'),(1460,'E'),
+                  (1468,'P'),(1598,'E'),(1612,'Two'),(1622,'E'),(1630,'M'),(1642,'Eight'),(1652,'Two'),(1658,'E')]:
+        actions[i]=['Input.+key '+key+' 1']
+        actions[i+1]=['Input.-key '+key]
+    last=1670
+if '--errands' in sys.argv and not c.NIGHT:
+    # Leave time in each settlement for both walkers to arrive before moving on.
+    actions={}
+    for i,k in [(2,'L'),(7,'Two'),(12,'One'),(20,'M'),(42,'One'),
+                (2100,'M'),(2116,'Two'),(4200,'M'),(4216,'Three')]:
+        actions[i]=['Input.+key '+k+' 1']
+        actions[i+1]=['Input.-key '+k]
+    last=6350
+for i in range(-10,last+1):
+    step=actions.get(i,[])
+    step.append('quit' if i==last else 'defer exec '+(scripts/('%05d.txt'%(i+11))).as_posix())
+    (scripts/('%05d.txt'%(i+10))).write_text('\n'.join(step)+'\n')
+log=out/'run.log'
+args=[str(c.UE/'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'),str(c.PROJECT),'/Game/FirstCatch/Kinneret',
+      '-game','-nullrhi','-NoShaderCompile','-nosound','-unattended','-nop4','-NoSplash','-NoTrace',
+      '-NoLoadingScreen','-UseFixedTimeStep','-FPS=24','-corelimit=4','-WitnessPreview','-BanksPreview',
+      '-Exec='+(scripts/'00000.txt').as_posix(),'-abslog='+str(log),'-forcelogflush',
+      '-DDC=(InstalledEnginePak,Local)','-LocalDataCachePath='+(c.PROJECT.parent/'DerivedDataCache/Playback').as_posix(),
+      '-DDC-ForceMemoryCache','-NoZenAutoLaunch','-Multiprocess']
+print('Testing fisher' if c.NIGHT else 'Testing roads',out,flush=True)
+if c.MARKET:args+=['-MarketPreview']
+if '--voice' in sys.argv:
+    args.remove('-nosound')
+    args+=['-sound','-DeterministicAudio']
+with open(out/'stdout.log','w') as f:
+    p=subprocess.Popen(args,cwd=c.PROJECT.parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+    print(p.pid,flush=True)
+    try:p.wait(190)
+    except subprocess.TimeoutExpired:
+        p.terminate()
+        raise
+msg=log.read_text(errors='ignore')
+for line in msg.splitlines():
+    if 'WEST ' in line or (c.NIGHT and 'FISHER ' in line) or 'Fatal error' in line or 'save=0' in line:
+        print(line.split('Display: ')[-1])
+assert p.returncode==0 and 'save=0' not in msg and 'Ensure condition failed' not in msg
+if '--voice' in sys.argv:
+    played=re.findall(r'FISHER_VO (\w+) duration=[\d.]+ audio=1',msg)
+    assert played and 'Missing Fisher VO' not in msg, 'Offline mixer failed'
+    required=['Sort0','Widow1','Clerk'] if c.MARKET else ['Nets','Gale','Dawn']
+    if '--full' in sys.argv:required+=['Scene7','Scene12','Scene15','Scene22','Scene25']
+    assert set(required)<=set(played),played
+    if '--full' in sys.argv and not c.MARKET:
+        assert 'FACIAL sections=84' in msg and 'UV=8' in msg and 'Missing face' not in msg
+        hits=set(re.findall(r'FACE_CUE (\w+ \w+) parts=[1-9]',msg))
+        for pair in ('Gale Hanan','Haul Eleazar','Widow1 Widow','Scene10 Wounded','Scene15 Menahem','Scene21 Miriam'):
+            assert pair in hits, 'Missing facial performance for '+pair
+        print('Facial playback verified across five missions',len(hits),'distinct matches')
+    print('Mixer verified',len(set(played)),'distinct cues')
+if c.NIGHT:
+    states=re.findall(r'FISHER mode=(\d+) scene=(\d+)\b',msg)
+    expected=('4','28') if '--full' in sys.argv else ('2','0')
+    if c.MARKET:
+        expected=('2','7' if '--market-only' in sys.argv else '17')
+        assert 'joints=35/35 sections=71' in msg and 'STALL 30 mesh sections' in msg
+        if '--market-only' not in sys.argv:
+            assert msg.count('SUPPORT steadied')>=2
+            assert re.findall(r'ARBEL bend=(\d+)',msg)==list('12345')
+            if '--rest' in sys.argv:
+                # Check the focused pawn actually stops moving before F and
+                # proceeds beyond that point on the way to Simon's stairs.
+                feet=[int(x) for x in re.findall(r'FEET 11/0 (-?\d+)',msg)]
+                assert feet and feet[-1]>100,feet
+        print(*[line.split('Display: ')[-1] for line in msg.splitlines() if any(k in line for k in ('FEET ','ARBEL ','STALL '))][-21:],sep='\n')
+    assert states and states[-1]==expected, f'Expected FISHER mode, scene {expected}, last states {states[-3:]}'
+    assert 'save=1' in msg, 'Missing successful save round trip'
+    if '--clerk' in sys.argv:
+        assert re.search(r'FISHER mode=4 scene=28 .*route=4 save=1',msg), 'Clerk route was not open'
+    if '--full' in sys.argv:
+        assert 'NIGHT family skiff seized=1' in msg
+        if '--clerk' not in sys.argv:
+            assert 'NIGHT family skiff seized=0' in msg
+    if '--retry' in sys.argv:
+        assert msg.count('FISHER mode=1 scene=0 watch=8 catch=2')>=2
+    if '--pentecost' in sys.argv:
+        assert re.search(r'BANKS stage=17 origin=0 page=20 .*report=1 save=1',msg), 'Missing Pentecost'
+elif '--errands' in sys.argv:
+    for role in [113,115,120,124,128,130]:
+        assert msg.count(f'ERRAND depart id={role} ')==1,role
+        assert re.search(rf'ERRAND arrival id={role} leg=3 ',msg),role
+    assert 'ERRAND depart id=119 ' not in msg
+    print('All six town routes reached their stops. The Tiberias mission contact stayed in place.')
+elif '--walk' in sys.argv:
+    assert 'WEST loop complete' in msg
+    assert re.findall(r'WEST walked into (\d+)',msg)==list("4267351")
+    assert msg.count('WEST travel area=')==1, 'Unexpected respawn on foot'
+elif '--feast' in sys.argv:
+    assert re.findall(r'WEST complete job=(\d+)',msg)==['6','7','8']
+    assert 'WEST returned to campaign stage=16' in msg
+    assert 'BANKS stage=16 origin=0 page=1' in msg
+    assert re.search(r'BANKS stage=16 .*report=[123] save=1',msg)
+else:
+    assert sorted(map(int,re.findall(r'WEST complete job=(\d+)',msg)))==list(range(13))
+    assert 'WEST returned to campaign stage=0' in msg
+print('Fisher route passed.' if c.NIGHT else 'Road route passed.')

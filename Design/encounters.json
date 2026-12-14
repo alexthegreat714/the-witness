@@ -1,0 +1,234 @@
+[
+  {
+    "act": 1,
+    "title": "The net-mender",
+    "place": "Jordan, fishing nets",
+    "body": "A fisherman's son from Capernaum works a knot loose with his thumb. 'At home I can tell whose boat it is by the way the oar catches. Here I have to ask a man his name twice.'",
+    "options": [
+      {
+        "label": "Hold the wet line while he mends it.",
+        "result": "The knot slips free. He mends the frayed strap of your bag before he goes back to work.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Introduce him to a family from the lake.",
+        "result": "A woman knows his older brother. She draws him aside and gives him a length of blue thread.",
+        "faction": 0,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Sell his place in the queue for bread.",
+        "result": "He comes back with a clean net and an empty bowl. A trader breaks his new loaf with you.",
+        "faction": 6,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The runner",
+    "place": "Jordan, shade cloth",
+    "body": "A boy from the high priest's house holds up a broken strap. 'My friend Malchus counted out two sandals for me. How do I tell him the river kept one?' A mule driver has a spare.",
+    "options": [
+      {
+        "label": "Stand surety for the borrowed sandal.",
+        "result": "The driver writes down both your names. The runner leaves you his place in the shade.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Find the lost sandal among the reeds.",
+        "result": "You come back soaked to the waist. The runner ties up your bundle with a strip of linen.",
+        "faction": 1,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Demand his place before you help.",
+        "result": "He moves his bag out into the sun. The driver gives him the sandal himself.",
+        "faction": 1,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The tally keeper",
+    "place": "Jordan, pack train",
+    "body": "The collector's son turns a little weight in his palm. 'My father wants the number of loaded animals. A donkey carrying a sick woman. Would you count that as freight?'",
+    "options": [
+      {
+        "label": "Carry her bundle and leave the line blank.",
+        "result": "She takes your arm when she gets down. The boy marks one fewer load in his book.",
+        "faction": 6,
+        "delta": -1,
+        "honor": 1
+      },
+      {
+        "label": "Help him count the freight separately.",
+        "result": "He rules a new column. At the bottom he draws you a map of the free watering places.",
+        "faction": 6,
+        "delta": 2,
+        "honor": 0
+      },
+      {
+        "label": "Call it freight and ask for a share.",
+        "result": "He passes a copper across. The woman empties her last coins into a driver's hand.",
+        "faction": 6,
+        "delta": 1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The recruit",
+    "place": "Jordan, upper bank",
+    "body": "A recruit from Sebaste is trying to fold a blanket over a sleeping man. 'There's room for six of us under this in winter. You wouldn't think it to look at it. Take that end, will you?'",
+    "options": [
+      {
+        "label": "Hold the edge until the wind drops.",
+        "result": "He eases the cloth under the sleeper. You get a little barley from the common bag.",
+        "faction": 4,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Ask a family to make room in their tent.",
+        "result": "The sleeper wakes to a dry bed. The family asks you to fetch their water before you go.",
+        "faction": 7,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Trade his spare corner for a dry seat.",
+        "result": "The recruit gives up his own seat. He spends the next hour on his feet.",
+        "faction": 4,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The steward's boy",
+    "place": "Jordan, bread baskets",
+    "body": "The servant from Chuza's house looks down a list. 'Joanna will ask who went hungry. The baker gives me the names of the men who paid. Can you see the difficulty?'",
+    "options": [
+      {
+        "label": "Help him count the empty bowls.",
+        "result": "You find two girls holding one bowl between them. He divides his own loaf and gives each a piece.",
+        "faction": 3,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Find the baker and check his measure.",
+        "result": "The baker opens the last basket. He pays for the missing bread himself.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Offer him a clean copy without the girls.",
+        "result": "He takes your shorter list. Two girls at the back are still waiting when the baskets go.",
+        "faction": 3,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The salter",
+    "place": "Jordan, baggage heap",
+    "body": "The salter's son has a key tied in wool. 'I know which letter is for the potter. It's the one my father put down on a wet fish.' He holds five letters out to you. They all smell of fish.",
+    "options": [
+      {
+        "label": "Read the marks aloud with him.",
+        "result": "The potter hears his name and comes running. You help carry a reply to the boats.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Ask a desert scribe to sort the letters.",
+        "result": "The scribe matches every mark. He lends you a scrap for a message of your own.",
+        "faction": 5,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Tell him to charge for each delivery.",
+        "result": "One man cannot pay. His unopened letter goes back into the wool beside the key.",
+        "faction": 6,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The student",
+    "place": "Jordan, tamarisk shade",
+    "body": "A student from Jerusalem has ink on his chin. 'I wrote what he said. Then I crossed it out and wrote what I thought he meant. My teacher will have my ears. Can you still read the first line?'",
+    "options": [
+      {
+        "label": "Help him trace the words that remain.",
+        "result": "He makes a copy with a gap. A second student offers a line that fits.",
+        "faction": 2,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Ask a copyist for a second account.",
+        "result": "Two versions lie side by side on a folded cloak. The copyist gives you the shorter one.",
+        "faction": 5,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Supply a line that will please his school.",
+        "result": "He fills the gap in fresh ink. A boy who stood closer reads it back and laughs.",
+        "faction": 2,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  },
+  {
+    "act": 1,
+    "title": "The guide",
+    "place": "Jordan, animal pens",
+    "body": "A guide from Sychar shakes a cup until a loose bell drops out. 'Nine animals. Ten bells. That trick only works on me once.' A girl tugs his sleeve. She wants the little bell for a song.",
+    "options": [
+      {
+        "label": "Find the owner and ask for the bell.",
+        "result": "The owner ties it to the girl's wrist. The guide teaches you the first verse.",
+        "faction": 7,
+        "delta": 1,
+        "honor": 1
+      },
+      {
+        "label": "Help him get the pack train in order.",
+        "result": "He checks each lead and counts again. You get a place beside the driver for the next climb.",
+        "faction": 6,
+        "delta": 1,
+        "honor": 0
+      },
+      {
+        "label": "Keep the bell as your fee.",
+        "result": "The guide offers the girl his cup to tap instead. She turns her back on you when she sings.",
+        "faction": 7,
+        "delta": -1,
+        "honor": -1
+      }
+    ]
+  }
+]

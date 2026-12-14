@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Tiberias_Bark",
+    "file": "Tiberias_Bark.bin",
+    "material": "/Game/Galilee/Surfaces/M_Bark",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Braid",
+    "file": "Tiberias_Braid.bin",
+    "material": "/Game/Galilee/Surfaces/M_Reed",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Brick",
+    "file": "Tiberias_Brick.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Cloth",
+    "file": "Tiberias_Cloth.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Canvas",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Cuts",
+    "file": "Tiberias_Cuts.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Drums",
+    "file": "Tiberias_Drums.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Limewash",
+    "collision": true
+  },
+  {
+    "name": "Tiberias_Foliage",
+    "file": "Tiberias_Foliage.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Patio",
+    "file": "Tiberias_Patio.bin",
+    "material": "/Game/Galilee/Surfaces/M_Ashlar",
+    "collision": true
+  },
+  {
+    "name": "Tiberias_Pigment",
+    "file": "Tiberias_Pigment.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Talus",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Plaster",
+    "file": "Tiberias_Plaster.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Limewash",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Posts",
+    "file": "Tiberias_Posts.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": true
+  },
+  {
+    "name": "Tiberias_Pot_Mud",
+    "file": "Tiberias_Pot_Mud.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Tiberias_Render",
+    "file": "Tiberias_Render.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Limewash",
+    "collision": true
+  },
+  {
+    "name": "Tiberias_Walls",
+    "file": "Tiberias_Walls.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": true
+  },
+  {
+    "name": "Tiberias_Wood",
+    "file": "Tiberias_Wood.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": false
+  }
+]

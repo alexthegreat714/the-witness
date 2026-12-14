@@ -1,0 +1,174 @@
+{
+  "Carob": {
+    "species": "Carob",
+    "seed": 572,
+    "detail": 0.105,
+    "options": {
+      "species": "Carob",
+      "seed": 572,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "surfaceRoots": 0.82,
+      "leaf": "#3b592a",
+      "tips": "#a1ae6a"
+    },
+    "height": 712.4256610870361,
+    "parts": [
+      {
+        "file": "CarobBark",
+        "material": "CarobBark",
+        "verts": 9326,
+        "triangles": 8680,
+        "leaf": false
+      },
+      {
+        "file": "CarobLeaf",
+        "material": "CarobLeaf",
+        "verts": 22000,
+        "triangles": 11000,
+        "leaf": true
+      }
+    ]
+  },
+  "Myrtle": {
+    "species": "Myrtle",
+    "seed": 620,
+    "detail": 0.035,
+    "options": {
+      "species": "Myrtle",
+      "seed": 620,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 207.51700401306152,
+    "parts": [
+      {
+        "file": "MyrtleBark",
+        "material": "MyrtleBark",
+        "verts": 8385,
+        "triangles": 6860,
+        "leaf": false
+      },
+      {
+        "file": "MyrtleLeaf",
+        "material": "MyrtleLeaf",
+        "verts": 13780,
+        "triangles": 6890,
+        "leaf": true
+      }
+    ]
+  },
+  "Rockrose": {
+    "species": "Sage-leaved Rockrose",
+    "seed": 366,
+    "detail": 0.025,
+    "options": {
+      "species": "Sage-leaved Rockrose",
+      "seed": 366,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 85.94332933425903,
+    "parts": [
+      {
+        "file": "RockroseBark",
+        "material": "RockroseBark",
+        "verts": 1452,
+        "triangles": 1238,
+        "leaf": false
+      },
+      {
+        "file": "RockroseLeaf",
+        "material": "RockroseLeaf",
+        "verts": 8324,
+        "triangles": 4162,
+        "leaf": true
+      }
+    ]
+  },
+  "Poppy": {
+    "species": "Common Poppy",
+    "seed": 173,
+    "detail": 0.5,
+    "options": {
+      "species": "Common Poppy",
+      "seed": 173,
+      "resolution": 256,
+      "barkResolution": 256,
+      "tips": "#c73926"
+    },
+    "height": 65.13161659240723,
+    "parts": [
+      {
+        "file": "PoppyLeaf",
+        "material": "PoppyLeaf",
+        "verts": 12,
+        "triangles": 6,
+        "leaf": true
+      }
+    ]
+  },
+  "Yarrow": {
+    "species": "Common Yarrow",
+    "seed": 294,
+    "detail": 0.5,
+    "options": {
+      "species": "Common Yarrow",
+      "seed": 294,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 67.00000166893005,
+    "parts": [
+      {
+        "file": "YarrowLeaf",
+        "material": "YarrowLeaf",
+        "verts": 12,
+        "triangles": 6,
+        "leaf": true
+      }
+    ]
+  },
+  "Brome": {
+    "species": "Cheatgrass",
+    "seed": 15,
+    "detail": 0.7,
+    "options": {
+      "species": "Cheatgrass",
+      "seed": 15,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 53.36012244224548,
+    "parts": [
+      {
+        "file": "BromeLeaf",
+        "material": "BromeLeaf",
+        "verts": 12,
+        "triangles": 6,
+        "leaf": true
+      }
+    ]
+  },
+  "Reed": {
+    "species": "Common Reed",
+    "seed": 251,
+    "detail": 0.55,
+    "options": {
+      "species": "Common Reed",
+      "seed": 251,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 235.99998950958252,
+    "parts": [
+      {
+        "file": "ReedLeaf",
+        "material": "ReedLeaf",
+        "verts": 12,
+        "triangles": 6,
+        "leaf": true
+      }
+    ]
+  }
+}

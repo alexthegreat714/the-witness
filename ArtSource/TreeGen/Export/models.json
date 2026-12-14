@@ -1,0 +1,436 @@
+{
+  "Courtyard": {
+    "species": "Mediterranean Olive",
+    "seed": 413,
+    "detail": 1,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 413,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.32,
+      "leafSize": 0.246,
+      "density": 1.79,
+      "spread": 0.755,
+      "leaf": "#57643c",
+      "tips": "#bac395"
+    },
+    "height": 611.1258029937744,
+    "parts": [
+      {
+        "file": "CourtyardBark",
+        "material": "CourtyardBark",
+        "verts": 29072,
+        "triangles": 42464,
+        "leaf": false
+      },
+      {
+        "file": "CourtyardLeaf",
+        "material": "CourtyardLeaf",
+        "verts": 137178,
+        "triangles": 91452,
+        "leaf": true
+      }
+    ],
+    "sourceOnly": true
+  },
+  "CourtyardGrove": {
+    "species": "Mediterranean Olive",
+    "seed": 413,
+    "detail": 0.044,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 413,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.32,
+      "leafSize": 0.246,
+      "density": 1.79,
+      "spread": 0.755,
+      "leaf": "#57643c",
+      "tips": "#bac395"
+    },
+    "height": 611.1258029937744,
+    "parts": [
+      {
+        "file": "CourtyardGroveBark",
+        "material": "CourtyardBark",
+        "verts": 7916,
+        "triangles": 6512,
+        "leaf": false
+      },
+      {
+        "file": "CourtyardGroveLeaf",
+        "material": "CourtyardLeaf",
+        "verts": 15612,
+        "triangles": 7806,
+        "leaf": true
+      }
+    ]
+  },
+  "Netshade": {
+    "species": "Mediterranean Olive",
+    "seed": 732,
+    "detail": 1,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 732,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.34,
+      "leafSize": 0.253,
+      "density": 1.78,
+      "spread": 0.82,
+      "twist": 1.1,
+      "leaf": "#515f3a",
+      "tips": "#bbc89a"
+    },
+    "height": 637.0458602905273,
+    "parts": [
+      {
+        "file": "NetshadeBark",
+        "material": "NetshadeBark",
+        "verts": 28987,
+        "triangles": 42304,
+        "leaf": false
+      },
+      {
+        "file": "NetshadeLeaf",
+        "material": "NetshadeLeaf",
+        "verts": 136968,
+        "triangles": 91312,
+        "leaf": true
+      }
+    ],
+    "sourceOnly": true
+  },
+  "NetshadeGrove": {
+    "species": "Mediterranean Olive",
+    "seed": 732,
+    "detail": 0.044,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 732,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.34,
+      "leafSize": 0.253,
+      "density": 1.78,
+      "spread": 0.82,
+      "twist": 1.1,
+      "leaf": "#515f3a",
+      "tips": "#bbc89a"
+    },
+    "height": 637.0458602905273,
+    "parts": [
+      {
+        "file": "NetshadeGroveBark",
+        "material": "NetshadeBark",
+        "verts": 7910,
+        "triangles": 6502,
+        "leaf": false
+      },
+      {
+        "file": "NetshadeGroveLeaf",
+        "material": "NetshadeLeaf",
+        "verts": 15588,
+        "triangles": 7794,
+        "leaf": true
+      }
+    ]
+  },
+  "Quay": {
+    "species": "Date Palm",
+    "seed": 801,
+    "detail": 1,
+    "options": {
+      "species": "Date Palm",
+      "seed": 801,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "leaf": "#586b3e",
+      "tips": "#c6c780",
+      "lean": 0.06
+    },
+    "height": 1410.5335235595703,
+    "parts": [
+      {
+        "file": "QuayBark",
+        "material": "QuayBark",
+        "verts": 12600,
+        "triangles": 22336,
+        "leaf": false
+      },
+      {
+        "file": "QuayLeaf",
+        "material": "QuayLeaf",
+        "verts": 46080,
+        "triangles": 30720,
+        "leaf": true
+      }
+    ]
+  },
+  "QuayGrove": {
+    "species": "Date Palm",
+    "seed": 801,
+    "detail": 0.044,
+    "options": {
+      "species": "Date Palm",
+      "seed": 801,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "leaf": "#586b3e",
+      "tips": "#c6c780",
+      "lean": 0.06
+    },
+    "height": 1410.5335235595703,
+    "parts": [
+      {
+        "file": "QuayGroveBark",
+        "material": "QuayBark",
+        "verts": 1784,
+        "triangles": 2540,
+        "leaf": false
+      },
+      {
+        "file": "QuayGroveLeaf",
+        "material": "QuayLeaf",
+        "verts": 21816,
+        "triangles": 10908,
+        "leaf": true
+      }
+    ]
+  },
+  "Oasis": {
+    "species": "Date Palm",
+    "seed": 37,
+    "detail": 0.31,
+    "options": {
+      "species": "Date Palm",
+      "seed": 37,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "leaf": "#506141",
+      "tips": "#aaaf6c",
+      "lean": 0.11
+    },
+    "height": 1407.8154563903809,
+    "parts": [
+      {
+        "file": "OasisBark",
+        "material": "OasisBark",
+        "verts": 4812,
+        "triangles": 7920,
+        "leaf": false
+      },
+      {
+        "file": "OasisLeaf",
+        "material": "OasisLeaf",
+        "verts": 30720,
+        "triangles": 15360,
+        "leaf": true
+      }
+    ]
+  },
+  "Rosemary": {
+    "species": "Rosemary",
+    "seed": 932,
+    "detail": 0.047,
+    "options": {
+      "species": "Rosemary",
+      "seed": 932,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 160.840904712677,
+    "parts": [
+      {
+        "file": "RosemaryBark",
+        "material": "RosemaryBark",
+        "verts": 8889,
+        "triangles": 7394,
+        "leaf": false
+      },
+      {
+        "file": "RosemaryLeaf",
+        "material": "RosemaryLeaf",
+        "verts": 15888,
+        "triangles": 7944,
+        "leaf": true
+      }
+    ]
+  },
+  "Oleander": {
+    "species": "Oleander",
+    "seed": 677,
+    "detail": 0.12,
+    "options": {
+      "species": "Oleander",
+      "seed": 677,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 317.63415336608887,
+    "parts": [
+      {
+        "file": "OleanderBark",
+        "material": "OleanderBark",
+        "verts": 5961,
+        "triangles": 5270,
+        "leaf": false
+      },
+      {
+        "file": "OleanderLeaf",
+        "material": "OleanderLeaf",
+        "verts": 18836,
+        "triangles": 9418,
+        "leaf": true
+      }
+    ]
+  },
+  "Thyme": {
+    "species": "Garden Thyme",
+    "seed": 215,
+    "detail": 0.008,
+    "options": {
+      "species": "Garden Thyme",
+      "seed": 215,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 25,
+    "parts": [
+      {
+        "file": "ThymeLeaf",
+        "material": "ThymeLeaf",
+        "verts": 4896,
+        "triangles": 3936,
+        "leaf": true
+      }
+    ]
+  },
+  "Bulrush": {
+    "species": "Common Bulrush",
+    "seed": 461,
+    "detail": 0.11,
+    "options": {
+      "species": "Common Bulrush",
+      "seed": 461,
+      "resolution": 256,
+      "barkResolution": 256
+    },
+    "height": 157.00000524520874,
+    "parts": [
+      {
+        "file": "BulrushLeaf",
+        "material": "BulrushLeaf",
+        "verts": 3456,
+        "triangles": 3392,
+        "leaf": true
+      }
+    ]
+  },
+  "CourtyardEaves": {
+    "species": "Mediterranean Olive",
+    "seed": 413,
+    "detail": 1,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 413,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.32,
+      "leafSize": 0.246,
+      "density": 1.79,
+      "spread": 0.755,
+      "leaf": "#57643c",
+      "tips": "#bac395"
+    },
+    "height": 611.1258029937744,
+    "parts": [
+      {
+        "file": "CourtyardBarkEaves",
+        "material": "CourtyardBark",
+        "verts": 29072,
+        "triangles": 42464,
+        "leaf": false
+      },
+      {
+        "file": "CourtyardLeafEaves",
+        "material": "CourtyardLeaf",
+        "verts": 137178,
+        "triangles": 91452,
+        "leaf": true
+      }
+    ]
+  },
+  "NetshadeEaves": {
+    "species": "Mediterranean Olive",
+    "seed": 732,
+    "detail": 1,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 732,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.34,
+      "leafSize": 0.253,
+      "density": 1.78,
+      "spread": 0.82,
+      "twist": 1.1,
+      "leaf": "#515f3a",
+      "tips": "#bbc89a"
+    },
+    "height": 637.0458602905273,
+    "parts": [
+      {
+        "file": "NetshadeBarkEaves",
+        "material": "NetshadeBark",
+        "verts": 28987,
+        "triangles": 42304,
+        "leaf": false
+      },
+      {
+        "file": "NetshadeLeafEaves",
+        "material": "NetshadeLeaf",
+        "verts": 136968,
+        "triangles": 91312,
+        "leaf": true
+      }
+    ]
+  },
+  "CourtyardGroveEaves": {
+    "species": "Mediterranean Olive",
+    "seed": 413,
+    "detail": 0.044,
+    "options": {
+      "species": "Mediterranean Olive",
+      "seed": 413,
+      "resolution": 512,
+      "barkResolution": 1024,
+      "start": 0.32,
+      "leafSize": 0.246,
+      "density": 1.79,
+      "spread": 0.755,
+      "leaf": "#57643c",
+      "tips": "#bac395"
+    },
+    "height": 611.1258029937744,
+    "parts": [
+      {
+        "file": "CourtyardGroveBarkEaves",
+        "material": "CourtyardBark",
+        "verts": 7916,
+        "triangles": 6512,
+        "leaf": false
+      },
+      {
+        "file": "CourtyardGroveLeafEaves",
+        "material": "CourtyardLeaf",
+        "verts": 15612,
+        "triangles": 7806,
+        "leaf": true
+      }
+    ]
+  }
+}

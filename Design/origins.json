@@ -1,0 +1,828 @@
+[
+  [
+    {
+      "act": 1,
+      "title": "Cold ash",
+      "place": "Jerusalem, house of Caiaphas",
+      "body": "You and Malchus sleep beside the bakehouse. Both of you belong to the high priest. Today the steward counts one loaf short. A girl from the laundry has crumbs in her hair.",
+      "options": [
+        {
+          "label": "Trade your breakfast for her silence",
+          "result": "She gives you half in the stairwell. The steward marks your ration paid.",
+          "faction": 1,
+          "delta": 0,
+          "honor": 0
+        },
+        {
+          "label": "Tell Malchus who took the loaf",
+          "result": "He finds a place for her at the ovens and pays for the bread himself.",
+          "faction": 1,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Name her before the whole yard",
+          "result": "The steward gives you the pantry key. She loses a day's food.",
+          "faction": 1,
+          "delta": 2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The western stair",
+      "place": "Jerusalem, Antonia Fortress",
+      "body": "The steward sends you up with a pot of dates. Coins shift under the fruit. At the gate a clerk promises to free three detained mule drivers if you leave the pot off his list.",
+      "options": [
+        {
+          "label": "Deliver it and wait for all three",
+          "result": "The clerk lets them out. On the stairs the youngest asks who owns him now.",
+          "faction": 1,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Insist he record the payment",
+          "result": "He writes 'fruit' and calls the next man. The drivers stay behind the gate.",
+          "faction": 4,
+          "delta": -1,
+          "honor": 1
+        },
+        {
+          "label": "Accept his offer of a share",
+          "result": "Two drivers walk free. The third has no one here to speak for him.",
+          "faction": 4,
+          "delta": 1,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A seat at supper",
+      "place": "Jerusalem, outer courtyard",
+      "body": "Malchus has saved you a seat by the fire. A visitor from the desert wants the mule drivers' names copied before the steward burns the day's scraps. One name belongs to a woman you know.",
+      "options": [
+        {
+          "label": "Read her name to him alone",
+          "result": "He takes news of her to her father. There is no paper left to show a magistrate.",
+          "faction": 5,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Take the scraps back to the steward",
+          "result": "He puts them in the coals. He trusts you now with orders for the night watch.",
+          "faction": 1,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Sell all the names to a creditor",
+          "result": "A man is waiting at a driver's door when the family brings supper out.",
+          "faction": 6,
+          "delta": 1,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The road below",
+      "place": "Jerusalem, eastern road",
+      "body": "A priest has heard of a man calling people to wash in the river. He sends you to count the travelers. Malchus straps a spare sandal to your pack. 'Come back before the hearings.'",
+      "options": [
+        {
+          "label": "Travel with the priest's men",
+          "result": "They teach you which names to ask for at each inn. The road drops toward Jericho.",
+          "faction": 1,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Walk with the muleteers",
+          "result": "You take a turn leading their smallest mule. They ask if the priest owns your ears too.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Offer the desert visitor a ride",
+          "result": "You both go down on foot, carrying his sick companion in the litter.",
+          "faction": 5,
+          "delta": 1,
+          "honor": 1
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "act": 1,
+      "title": "The near booth",
+      "place": "Capernaum, toll road",
+      "body": "Your father sets a weight on your wrist. 'Learn what a man can hide in a cuff.' Levi opens the next booth. A woman from the shore leaves a fish between you and asks which of you owns it now.",
+      "options": [
+        {
+          "label": "Weigh it before her and take the due",
+          "result": "She watches the scale settle, then makes you carry the fish to her buyer.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Give it back and pay from your purse",
+          "result": "Levi smiles. Father puts your empty purse where every customer can see it.",
+          "faction": 6,
+          "delta": -1,
+          "honor": 1
+        },
+        {
+          "label": "Charge it to her twice",
+          "result": "Your father has you count the money again. The woman spits on the road outside.",
+          "faction": 6,
+          "delta": 2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A net for a debt",
+      "place": "Capernaum, fisher's yard",
+      "body": "Your first collection is a loan, separate from the toll. A fisher's youngest son is mending a net. His mother asks you to leave enough line for one last night on the water.",
+      "options": [
+        {
+          "label": "Take the patched net at its full value",
+          "result": "Your father closes the account. The boy borrows work on another boat.",
+          "faction": 6,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Give them until dawn on your own credit",
+          "result": "His mother calls you by your name for the first time in months.",
+          "faction": 6,
+          "delta": -1,
+          "honor": 1
+        },
+        {
+          "label": "Ask after the missing older son",
+          "result": "She shuts the gate. A neighbor says the rebels might pay to keep the family quiet.",
+          "faction": 0,
+          "delta": -1,
+          "honor": 0
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The table at the end",
+      "place": "Capernaum, market court",
+      "body": "You carry two bowls of lentils between the stalls. The benches fill one seat at a time until only the space beside your father is empty. A teacher beckons you over to his students.",
+      "options": [
+        {
+          "label": "Sit beside your father",
+          "result": "He never lifts his eyes. He breaks his bread and leaves you the bigger piece.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Ask the teacher to share the bowls",
+          "result": "Two students walk out. A third passes salt to your father.",
+          "faction": 2,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Name the neighbors who owe him money",
+          "result": "Suddenly there is plenty of room. The teacher takes his students elsewhere.",
+          "faction": 2,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A mark in the dust",
+      "place": "Capernaum, southern road",
+      "body": "Levi has drawn the road south with a reed. A preacher is drawing crowds to the river. Your father wants a count of loaded animals. Levi asks what the preacher says to men like him.",
+      "options": [
+        {
+          "label": "Agree to bring Levi an answer",
+          "result": "You tuck your tally under your belt. Levi keeps his booth open to cover yours.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Promise Father a complete account",
+          "result": "The work buys you a bed with a caravan. Its master wants a look at your figures.",
+          "faction": 6,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Take along a fisher's unpaid note",
+          "result": "You plan to ask the preacher about the debt. Father will miss the paper by dusk.",
+          "faction": 6,
+          "delta": -1,
+          "honor": 0
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "act": 1,
+      "title": "Pay day",
+      "place": "Sebaste, upper market",
+      "body": "Your mother leaves a place for your father each night though he is buried on the hill. You sign on for pay in an auxiliary unit under Pilate. The clerk offers to send your money home.",
+      "options": [
+        {
+          "label": "Have a neighbor witness the arrangement",
+          "result": "Your mother sends back a scrap of the cloth she bought. The two of you have new tunics.",
+          "faction": 7,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Keep it for your first winter away",
+          "result": "You get a thick blanket. Your sister takes in other people's washing.",
+          "faction": 4,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Pool your money with the other recruits",
+          "result": "Six men agree to feed the family of any man who goes unpaid.",
+          "faction": 4,
+          "delta": 2,
+          "honor": 1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "Faces in the dark",
+      "place": "Jerusalem, north gate",
+      "body": "You enter the city at night with the column. By morning people have seen the images of Caesar on the standards. An old man asks you to read the inscription twice so he can tell the others.",
+      "options": [
+        {
+          "label": "Read it slowly in the street",
+          "result": "He repeats it perfectly. Your superior asks how word spread so quickly.",
+          "faction": 4,
+          "delta": -1,
+          "honor": 1
+        },
+        {
+          "label": "Refer him to the officer",
+          "result": "He waits outside the gate until evening. The officer has you posted there too.",
+          "faction": 4,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Laugh and tell him it is a new tax",
+          "result": "A crowd gathers around a money changer's house. A scribe has to undo your joke.",
+          "faction": 2,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The long audience",
+      "place": "Caesarea, governor's court",
+      "body": "You see petitioners lie on the ground rather than accept the images. Pilate yields. A man wearing a fisher's blue thread is accused of starting a different quarrel. His little brother lives up north.",
+      "options": [
+        {
+          "label": "Bring him in for a hearing",
+          "result": "He gives his family name. A clerk tells you to remember it if trouble comes from the lake.",
+          "faction": 4,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Vouch for what you saw him do",
+          "result": "Another man began the quarrel. The fisher walks away. His friends ask where you serve.",
+          "faction": 0,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Refuse to name either man",
+          "result": "They wait all day for someone to speak. Your company leaves without you.",
+          "faction": 4,
+          "delta": -1,
+          "honor": 0
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A letter for the ford",
+      "place": "Road east of Caesarea",
+      "body": "You are sent east to learn why crowds gather beyond the towns. A woman presses a letter into your hands. Her son went to hear the preacher and missed his brother's wedding.",
+      "options": [
+        {
+          "label": "Agree to find her son",
+          "result": "She draws the shape of his scar on your palm. You have until the company moves on.",
+          "faction": 7,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Give it to a courier named Neri",
+          "result": "He asks a fee, then hands you a fig for the road. You can still make the evening roll.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Hand it unopened to your superior",
+          "result": "He asks for the family's village. The company sets out with a second errand.",
+          "faction": 4,
+          "delta": 1,
+          "honor": -1
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "act": 1,
+      "title": "The white hem",
+      "place": "Tiberias, house of Chuza",
+      "body": "You bring Joanna a basin. She has crossed the building yard and her hem is white with dust. Chuza needs you at the new wall with the pay list. She asks why the women carrying rubble are missing from it.",
+      "options": [
+        {
+          "label": "Ask the foreman for their names",
+          "result": "He has you write down fourteen names. You will be back at the house after dark.",
+          "faction": 3,
+          "delta": -1,
+          "honor": 1
+        },
+        {
+          "label": "Take the list straight to the wall",
+          "result": "The foreman pays the men before noon. The women leave with empty baskets.",
+          "faction": 3,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Offer the women a fee to stay silent",
+          "result": "The oldest empties your purse at Joanna's feet. She keeps one coin for her walk.",
+          "faction": 3,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The sound of a stone",
+      "place": "Tiberias, building yard",
+      "body": "A mason taps a block for you. One end rings, the other gives a dull knock. A court official has promised the wall will be ready for a banquet. The next stone cart is days away.",
+      "options": [
+        {
+          "label": "Bring Chuza to hear for himself",
+          "result": "He orders a second count. The mason keeps his work and the banquet moves indoors.",
+          "faction": 3,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Put your mark beside the full delivery",
+          "result": "The contractor gives you two days' wages. A mason quietly removes your marked stone.",
+          "faction": 6,
+          "delta": 2,
+          "honor": -1
+        },
+        {
+          "label": "Ask the carter for a credit",
+          "result": "He agrees if you unload his next cart yourself. The foreman lends you gloves.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 0
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A second purse",
+      "place": "Tiberias, lakeside stairs",
+      "body": "You see Joanna count money into two purses. One pays the baker. The other goes to a widow feeding travelers. A man who works for Antipas wants to know what leaves this house.",
+      "options": [
+        {
+          "label": "Tell him the value of the bread",
+          "result": "The man checks with the baker and leaves. Joanna trusts you with tomorrow's errand.",
+          "faction": 3,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Give him both names",
+          "result": "He copies the widow's address. That evening she moves her pots inside.",
+          "faction": 3,
+          "delta": 2,
+          "honor": -1
+        },
+        {
+          "label": "Ask Joanna what you may repeat",
+          "result": "She gives you the account for her own household. The widow offers you a bowl.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A vacant place",
+      "place": "Tiberias, south quay",
+      "body": "A boatman tells you that people leave steady work to hear a voice in the wilderness. Chuza wants a report for the court. Joanna asks you to remember what the poorest listener brings home.",
+      "options": [
+        {
+          "label": "Go with the household messenger",
+          "result": "He offers you wax for your report. The king's business buys the best seat in the boat.",
+          "faction": 3,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Travel in the bakers' cart",
+          "result": "You trade a morning's help for a place among the loaves going south.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Walk with a family keeping the fast",
+          "result": "The youngest gives you a stone from the road to remember the first mile.",
+          "faction": 5,
+          "delta": 1,
+          "honor": 1
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "act": 1,
+      "title": "Salt in a cut",
+      "place": "Magdala, curing yard",
+      "body": "You know a cracked jar by the salt bloom around its foot. A whole row has begun to turn white. Your father has promised the cargo to a merchant at the first call from the quay.",
+      "options": [
+        {
+          "label": "Open the jars with the merchant present",
+          "result": "He takes the sound fish at a lower price and pays you for repacking it.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Trade your share for spare jars",
+          "result": "The potter sets you to carrying clay after the tide of boats has passed.",
+          "faction": 6,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Let the merchant find out in Tiberias",
+          "result": "He sends back the whole row. Your father puts the loss against the next catch.",
+          "faction": 6,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The wrong seal",
+      "place": "Magdala, counting room",
+      "body": "Your merchant owes a creditor close to Antipas. He has offered your family's shed against his debt. The seal on the pledge belongs to your grandfather, who has been dead for six years.",
+      "options": [
+        {
+          "label": "Demand a hearing before the neighbors",
+          "result": "Two men know the seal. The creditor grants a week before he takes the keys.",
+          "faction": 3,
+          "delta": -1,
+          "honor": 1
+        },
+        {
+          "label": "Work the debt off in his stores",
+          "result": "He gives you his colors for the journey. Your family can stay while you serve him.",
+          "faction": 3,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Put the merchant's son down as surety",
+          "result": "He learns of his debt from a stranger. His father sends you a purse of small coins.",
+          "faction": 6,
+          "delta": 1,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A place in the shade",
+      "place": "Magdala, well court",
+      "body": "You hear a girl sing to drown the talk about Mary of Magdala. Two women call Mary tormented. A third says they have forgotten what she was like before. A bowl sits untouched beside the wall.",
+      "options": [
+        {
+          "label": "Ask the singer what Mary likes",
+          "result": "The girl hums another tune. You learn the refrain on the walk to the shore.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Ask a teacher to visit the household",
+          "result": "He asks the family first. That evening he sits outside with them until the lamps go out.",
+          "faction": 2,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Tell the men on the quay what you heard",
+          "result": "By night the story has seven endings. The girl no longer comes to the well.",
+          "faction": 6,
+          "delta": -1,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "Southbound freight",
+      "place": "Magdala, landing",
+      "body": "A load of salt is going south. You have a place aboard if you can tell the creditor how many customers a preacher has drawn to the crossing. Your father wraps a house key in a scrap of wool.",
+      "options": [
+        {
+          "label": "Take the creditor's tally",
+          "result": "The pilot puts you beside the cargo. You can see every landing from your seat.",
+          "faction": 3,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Offer to carry letters for the families",
+          "result": "You leave with a packet under your tunic and a promise to bring answers back.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Join laborers going on foot",
+          "result": "You give up the paid passage. Nobody asks you to account for anyone else.",
+          "faction": 3,
+          "delta": -1,
+          "honor": 0
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "act": 1,
+      "title": "A bench in the sun",
+      "place": "Jerusalem, school court",
+      "body": "You want a seat on the council one day. For now your teacher gives you a seat beside the gate. A dyer has brought a case about a borrowed cloak. His neighbor insists it was a gift.",
+      "options": [
+        {
+          "label": "Let each repeat the other's account",
+          "result": "The dyer corrects a single word. Your teacher moves you a little nearer his bench.",
+          "faction": 2,
+          "delta": 2,
+          "honor": 1
+        },
+        {
+          "label": "Ask a priest to judge the case",
+          "result": "The priest sends for the dyer's apprentice. You have to wait outside.",
+          "faction": 1,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Favor the man who pays for your oil",
+          "result": "He brings you a new lamp. Your teacher asks why it burns so brightly.",
+          "faction": 2,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "An unanswered question",
+      "place": "Jerusalem, colonnade",
+      "body": "Your Pharisee teacher sends you to hear a Sadducee argue against resurrection. You are meant to answer him. A widow interrupts to ask who will return her husband's tools.",
+      "options": [
+        {
+          "label": "Ask the widow to speak first",
+          "result": "The Sadducee knows the borrower. The two of you go with her to his door.",
+          "faction": 1,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Defend your teacher's reading",
+          "result": "A student asks you to return tomorrow. The widow carries her petition elsewhere.",
+          "faction": 2,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Turn the widow's loss into a joke",
+          "result": "A ripple of laughter brings more listeners. She turns away before you can finish.",
+          "faction": 2,
+          "delta": -1,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The borrowed line",
+      "place": "Jerusalem, lamp seller's lane",
+      "body": "You hear a boy repeating your argument in the street. In his version the priest has conceded everything. Your teacher wants a fair copy for friends near the desert.",
+      "options": [
+        {
+          "label": "Write down both readings",
+          "result": "A visitor asks for a second copy. There is just enough oil left for a page.",
+          "faction": 5,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Leave the difficult line out",
+          "result": "Your copy is short enough to learn by heart. The other school sends back a correction.",
+          "faction": 1,
+          "delta": -1,
+          "honor": 0
+        },
+        {
+          "label": "Claim the victory in your own name",
+          "result": "A patron offers you a place at dinner. The priest's pupil arrives with the original notes.",
+          "faction": 2,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A reed for the road",
+      "place": "Jerusalem, descent to Jericho",
+      "body": "Your teacher gives you a reed and a little ink. Men are returning from the wilderness talking about repentance. 'One day I will send you for a man's exact words. Begin with this one.'",
+      "options": [
+        {
+          "label": "Travel with the other students",
+          "result": "You divide the work of listening. Each wants the opening line.",
+          "faction": 2,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Share a meal with the priest's pupil",
+          "result": "He packs a second reed. You agree to compare accounts before leaving the river.",
+          "faction": 1,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Accept a place with the desert visitors",
+          "result": "They ask you to listen for a sign. The youngest walks beside you in silence.",
+          "faction": 5,
+          "delta": 1,
+          "honor": 0
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "act": 1,
+      "title": "Under Gerizim",
+      "place": "Sychar, guest court",
+      "body": "You wake to the knock of a bucket against stone. Tirzah has promised you will guard a caravan as far as the valley. Two of the travelers hesitate when she offers them water from her own cup.",
+      "options": [
+        {
+          "label": "Offer to fill their own cups",
+          "result": "They drink. Tirzah counts out your wages and adds a fig for each guest.",
+          "faction": 7,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Ask them to draw their own water",
+          "result": "They struggle with the rope until a child shows them how. You leave late.",
+          "faction": 7,
+          "delta": 1,
+          "honor": 0
+        },
+        {
+          "label": "Send them out thirsty",
+          "result": "One faints on the first rise. The caravan master takes the delay from your wages.",
+          "faction": 6,
+          "delta": -1,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The missing bell",
+      "place": "Hills above Sychar",
+      "body": "You count nine pack animals. Ten bells answer. A boy is leading a stray donkey with a merchant's brand. He says he found her alone and wants to bring her home to his mother.",
+      "options": [
+        {
+          "label": "Walk back with him to look for the owner",
+          "result": "An old man is still calling for her. He gives the boy a coin to lead her to the road.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Leave the donkey with a village elder",
+          "result": "The elder takes both names. The boy walks with you until you lose sight of the mountain.",
+          "faction": 7,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Claim her for your own family",
+          "result": "Your uncle recognizes the brand. At supper he makes you tell him the whole story.",
+          "faction": 7,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "A shut gate",
+      "place": "Village on the ridge",
+      "body": "An inn refuses your caravan a place because some are bound for Jerusalem. A Judean trader calls your people thieves. You can hear his daughter crying for a bed through the rain.",
+      "options": [
+        {
+          "label": "Offer your own place under the awning",
+          "result": "She falls asleep before the rain stops. Her father asks how to say your town's name.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Ask the elder to open a common yard",
+          "result": "He makes the trader apologize. The whole company sleeps beside the animals.",
+          "faction": 7,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Tell the trader to go on alone",
+          "result": "Other families follow him out. By dawn you have lost half your pay.",
+          "faction": 6,
+          "delta": -2,
+          "honor": -1
+        }
+      ]
+    },
+    {
+      "act": 1,
+      "title": "The valley wind",
+      "place": "Eastern descent from Samaria",
+      "body": "You have reached the end of your hire. A group going down to hear a preacher wants a guide for one more day. Tirzah sends word to bring home news of how strangers are received there.",
+      "options": [
+        {
+          "label": "Take the whole company down",
+          "result": "You start before sunrise. A girl takes up the counting song you use for the animals.",
+          "faction": 6,
+          "delta": 1,
+          "honor": 1
+        },
+        {
+          "label": "Go with the people from Sychar",
+          "result": "They ask you to remember every village where they can expect a welcome.",
+          "faction": 7,
+          "delta": 2,
+          "honor": 0
+        },
+        {
+          "label": "Carry a desert scribe's question",
+          "result": "He wants to know why the crowds have come. You fold his letter into your belt.",
+          "faction": 5,
+          "delta": 1,
+          "honor": 0
+        }
+      ]
+    }
+  ]
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "from": 0,
+    "to": 3,
+    "lines": [
+      "Tirzah saves you a seat on the grass. She says she still owes you for the bench.",
+      "Tirzah recognizes you from the road and leaves you space at the edge.",
+      "Tirzah sees you by the baskets. 'Nobody pays for bread today.'"
+    ]
+  },
+  {
+    "from": 1,
+    "to": 2,
+    "lines": [
+      "The deckhand you rescued waves to you from the town gate.",
+      "The rescued deckhand passes you in silence, looking behind you for Neri.",
+      "The deckhand greets you and asks if you ever learned the passenger's name."
+    ]
+  },
+  {
+    "from": 2,
+    "to": 4,
+    "lines": [
+      "The centurion's friends sent word ahead that you can be trusted with a message.",
+      "The sick man's sister sends a cup for mourners. You know the chip in the rim.",
+      "You recognize the runner who took your place among the mourners."
+    ]
+  },
+  {
+    "from": 4,
+    "to": 5,
+    "lines": [
+      "A servant points to the mark beneath the list. He knows who made it.",
+      "Martha recognizes you from supper and waves you over.",
+      "A teacher has sent back your sheet. The blank space is still there."
+    ]
+  },
+  {
+    "from": 5,
+    "to": 6,
+    "lines": [
+      "A man from Bethany recognizes you. He goes to another window.",
+      "Someone has written 'unreliable' beside your name in the toll book.",
+      "Martha's relative shows you which window hears complaints."
+    ]
+  },
+  {
+    "from": 6,
+    "to": 7,
+    "lines": [
+      "The widow's worn receipt is in your belt when the crowd presses in.",
+      "Your employer has sent you to check his stall before nightfall.",
+      "Neri refuses to carry your purse. 'I know whose money that is.'"
+    ]
+  },
+  {
+    "from": 7,
+    "to": 8,
+    "lines": [
+      "The bird seller lets you listen from the shade of her stall.",
+      "The steward who saw you on the steps introduces you to a court messenger.",
+      "The child's mother pulls him back when she sees you in the court."
+    ]
+  },
+  {
+    "from": 8,
+    "to": 9,
+    "lines": [
+      "A teacher sends a second copy of the whole answer back with you.",
+      "A witness to your false report asks Neri what your word costs.",
+      "The palace messenger ignores you. A temple clerk takes you on for the day."
+    ]
+  },
+  {
+    "from": 9,
+    "to": 10,
+    "lines": [
+      "You recognize two of the men you met by the brazier.",
+      "The servant who lost his wages steps away from you on the path.",
+      "Neri meets you going the other way. 'They've already left the room.'"
+    ]
+  },
+  {
+    "from": 3,
+    "to": 11,
+    "lines": [
+      "The man who asked for a king on the hillside is calling out another name.",
+      "The father you helped on the hill lifts his boy above the crush.",
+      "The recruiter's wife is searching the prisoners' faces."
+    ]
+  },
+  {
+    "from": 10,
+    "to": 12,
+    "lines": [
+      "Mattan knows your voice from the garden. He calls out for you.",
+      "Mattan recognizes the oil stain on your sleeve from the guard's lamp.",
+      "You recognize the man you left behind on the garden path."
+    ]
+  },
+  {
+    "from": 11,
+    "to": 13,
+    "lines": [
+      "The fish seller tells everyone you helped free Barabbas.",
+      "The stranger who shouted with you offers to carry a message.",
+      "The woman who asked about the sentence has another question today."
+    ]
+  },
+  {
+    "from": 12,
+    "to": 14,
+    "lines": [
+      "Mattan brings your shoulder cloth back, washed and neatly mended.",
+      "Mattan's sister sits alone. His place beside her is empty.",
+      "Mattan stands between the two pilgrims who helped carry him home."
+    ]
+  }
+]

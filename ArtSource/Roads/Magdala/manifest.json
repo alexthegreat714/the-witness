@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Magdala_Bond",
+    "file": "Magdala_Bond.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Brine",
+    "file": "Magdala_Brine.bin",
+    "material": "River",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Clay",
+    "file": "Magdala_Clay.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Cloth",
+    "file": "Magdala_Cloth.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Canvas",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Flax",
+    "file": "Magdala_Flax.bin",
+    "material": "/Game/Galilee/Surfaces/M_Rope",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Groundcover",
+    "file": "Magdala_Groundcover.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Keels",
+    "file": "Magdala_Keels.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Hull",
+    "collision": true
+  },
+  {
+    "name": "Magdala_Piers",
+    "file": "Magdala_Piers.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": true
+  },
+  {
+    "name": "Magdala_Pigment",
+    "file": "Magdala_Pigment.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Talus",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Render",
+    "file": "Magdala_Render.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Limewash",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Thatch",
+    "file": "Magdala_Thatch.bin",
+    "material": "/Game/Galilee/Surfaces/M_Reed",
+    "collision": false
+  },
+  {
+    "name": "Magdala_Walls",
+    "file": "Magdala_Walls.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": true
+  },
+  {
+    "name": "Magdala_Wood",
+    "file": "Magdala_Wood.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": false
+  }
+]

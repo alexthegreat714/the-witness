@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Jordan_Current",
+    "file": "Jordan_Current.bin",
+    "material": "River",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Gravel",
+    "file": "Jordan_Gravel.bin",
+    "material": "/Game/Galilee/Surfaces/M_Rock",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Cloth",
+    "file": "Jordan_Cloth.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Canvas",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Poles",
+    "file": "Jordan_Poles.bin",
+    "material": "/Game/Galilee/Surfaces/M_Wood",
+    "collision": true
+  },
+  {
+    "name": "Jordan_Cords",
+    "file": "Jordan_Cords.bin",
+    "material": "/Game/Galilee/Surfaces/M_Rope",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Mat",
+    "file": "Jordan_Mat.bin",
+    "material": "/Game/Galilee/Surfaces/M_Reed",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Pot_Mud",
+    "file": "Jordan_Pot_Mud.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": true
+  },
+  {
+    "name": "Jordan_Weave_Reed",
+    "file": "Jordan_Weave_Reed.bin",
+    "material": "/Game/Galilee/Surfaces/M_Reed",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Bread_Lime",
+    "file": "Jordan_Bread_Lime.bin",
+    "material": "/Game/Galilee/Surfaces/M_Lime",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Rushes",
+    "file": "Jordan_Rushes.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Meadow",
+    "file": "Jordan_Meadow.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Terraces",
+    "file": "Jordan_Terraces.bin",
+    "material": "/Game/Galilee/Surfaces/M_Ground",
+    "collision": true
+  },
+  {
+    "name": "Jordan_PilgrimRoad",
+    "file": "Jordan_PilgrimRoad.bin",
+    "material": "/Game/Galilee/Surfaces/M_Ground",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Outcrops",
+    "file": "Jordan_Outcrops.bin",
+    "material": "/Game/Galilee/Surfaces/M_Ashlar",
+    "collision": true
+  },
+  {
+    "name": "Jordan_Scrub",
+    "file": "Jordan_Scrub.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Talus",
+    "collision": false
+  },
+  {
+    "name": "Jordan_Verge",
+    "file": "Jordan_Verge.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Cana_Bark",
+    "file": "Cana_Bark.bin",
+    "material": "/Game/Galilee/Surfaces/M_Bark",
+    "collision": false
+  },
+  {
+    "name": "Cana_Block",
+    "file": "Cana_Block.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": false
+  },
+  {
+    "name": "Cana_Braid",
+    "file": "Cana_Braid.bin",
+    "material": "/Game/Galilee/Surfaces/M_Reed",
+    "collision": false
+  },
+  {
+    "name": "Cana_Chalk",
+    "file": "Cana_Chalk.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Limewash",
+    "collision": true
+  },
+  {
+    "name": "Cana_Cloth",
+    "file": "Cana_Cloth.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Canvas",
+    "collision": false
+  },
+  {
+    "name": "Cana_Garden",
+    "file": "Cana_Garden.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Cana_Kitchen",
+    "file": "Cana_Kitchen.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Cana_Lugs",
+    "file": "Cana_Lugs.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": true
+  },
+  {
+    "name": "Cana_Pigment",
+    "file": "Cana_Pigment.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Talus",
+    "collision": false
+  },
+  {
+    "name": "Cana_Plaster",
+    "file": "Cana_Plaster.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Limewash",
+    "collision": true
+  },
+  {
+    "name": "Cana_Pot_Mud",
+    "file": "Cana_Pot_Mud.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Cana_Roof",
+    "file": "Cana_Roof.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Cana_Stone",
+    "file": "Cana_Stone.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": true
+  },
+  {
+    "name": "Cana_Wood",
+    "file": "Cana_Wood.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": false
+  }
+]

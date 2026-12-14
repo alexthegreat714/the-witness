@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Lane_Bark",
+    "file": "Lane_Bark.bin",
+    "material": "/Game/Galilee/Surfaces/M_Bark",
+    "collision": false
+  },
+  {
+    "name": "Lane_Block",
+    "file": "Lane_Block.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Masonry",
+    "collision": false
+  },
+  {
+    "name": "Lane_Braid",
+    "file": "Lane_Braid.bin",
+    "material": "/Game/Galilee/Surfaces/M_Reed",
+    "collision": false
+  },
+  {
+    "name": "Lane_Clay",
+    "file": "Lane_Clay.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Lane_Cloth",
+    "file": "Lane_Cloth.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Canvas",
+    "collision": false
+  },
+  {
+    "name": "Lane_Garden",
+    "file": "Lane_Garden.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Orchard",
+    "collision": false
+  },
+  {
+    "name": "Lane_Pigment",
+    "file": "Lane_Pigment.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Talus",
+    "collision": false
+  },
+  {
+    "name": "Lane_Pot_Mud",
+    "file": "Lane_Pot_Mud.bin",
+    "material": "/Game/Galilee/Surfaces/M_Mud",
+    "collision": false
+  },
+  {
+    "name": "Lane_Wood",
+    "file": "Lane_Wood.bin",
+    "material": "/Game/FirstCatch/Finish/Near/Surfaces/M_Timber",
+    "collision": false
+  }
+]
