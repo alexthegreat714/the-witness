@@ -102,6 +102,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
     TSet<FKey> Held;
     bool Streaming=false;
     float StreamProbe=0;
+#include "ResidentMotion.inl"
 #include "BanksRuntime.inl"
 #include "Dialogue.inl"
 #include "Performance.inl"
@@ -163,6 +164,8 @@ class FWitnessModule final : public FDefaultGameModuleImpl
                 }
                 Rotation=Tilt*FQuat(FVector::UpVector,Yaw-Pose.Heading);
             }
+            const bool Conversing=Walk.Remaining>0 && ((I==0 && Walk.Stage==1) || (I==2 && Walk.Stage==4) || (I==1 && Walk.Stage==5));
+            PerformResident(Cast[I],I,I,World->GetTimeSeconds(),Dt,Pier[I].Blend,Conversing);
             const FVector Delta=Place-Rotation.RotateVector(Pose.Feet);
             for(auto& Part:Cast[I])
                 if(Part.IsValid()) Part->SetActorLocationAndRotation(Delta,Rotation,false,nullptr,ETeleportType::TeleportPhysics);
@@ -195,6 +198,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
     void Start(UWorld* World)
     {
         Active=World;
+        for(auto& M:Moves)M=FResidentMotion{};
         Lake=Kinneret::FLake{};
         Lake.Setup(World,Test);
         Held.Reset();
@@ -209,6 +213,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
             const int32 Index=Name[9]-'0';
             if(Index<0 || Index>=UE_ARRAY_COUNT(Shore::Bodies))continue;
             It->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+            It->GetStaticMeshComponent()->SetBoundsScale(1.42f);
             Cast[Index].Add(*It);
             ++PartCount;
         }

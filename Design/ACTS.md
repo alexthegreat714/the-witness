@@ -166,7 +166,7 @@ Stop here. Free exploration after this scene revisits the earlier locations. It 
 
 ## Continuity checks for future scenes
 
-- Load each of the eight origins at the Jordan. The last prologue decision should be recognizable even after the player has forgotten its wording.
+- Bring all three playable characters to the Jordan and load old checkpoints for all eight households. The last prologue decision should be recognizable even after the player has forgotten its wording.
 - With the same origin and allegiance, compare losing Mattan with saving him. Preserve the separate fates of the wounded man, the brother and the porter.
 - Make contradictory decisions in the tax and tomb scenes. A public reputation may change. Every Pentecost option must remain available.
 - Supply subtitles when a clue depends on a cry, a footfall, a jar rattling or two voices being heard in sequence. Critical lines need a repeat action independent of the moving crowd.

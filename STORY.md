@@ -8,12 +8,14 @@ Six fish buy two loaves. One goes home to your mother. The other is still warm w
 
 ### Reading the campaign
 
-- [Eight beginnings](Design/ORIGINS.md) follows each household from the first job to the Jordan, including shared characters, prologue choices and what returns at Pentecost.
+- [Three beginnings](Design/ORIGINS.md) follows the fisherman's son, the Pharisee's student and the Roman auxiliary recruit. Their families and five other households meet at the Jordan.
 - [The road to Pentecost](Design/ACTS.md) follows all sixteen convergence points in play order. It identifies the witnesses, the fixed events, the inventions and the outcomes a player can change.
 - [A working world](Design/WORLD.md) maps the travel corridors, settlements, trades, factions, competing testimony and schedules. It also records the limits of the historical evidence.
 - [Western Galilee](WESTERN-GALILEE.md) adds a walkable detour. A potter at Magdala has a single cart and two customers. The seal he presses into the clay can earn you a welcome in Tiberias or Cana. At the wedding court, what you hear depends on whether you have given your report at the Jordan.
 
-The new Unreal campaign combines a walkable fisherman's opening and Jordan sequence with interactive text scenes for the other seven prologues and the later journey. The English scenes, decisions and callbacks are authored in [Design](Design/). The full regional map, extended prologues, physical staging of the later acts, voice work and additional simulations in the design notes are production targets. A short choice scene covers a much longer sequence of action in that plan.
+The fisherman's son starts on foot in Capernaum. The student and recruit each make four decisions in the story journal before arriving at the same walkable riverbank. All three can enter the towns of western Galilee and follow the story through Pentecost. Everyone begins with zero experience. A student can earn money repairing nets. A recruit can learn from the copyist. The fisherman's son can develop a reputation for settling disputes.
+
+The English scenes, decisions and callbacks live in [Design](Design/). The later acts use interactive text scenes. The full regional map, extended prologues, staging of later acts, voice work and additional simulations in the design notes are production targets.
 
 ### Rules for the story
 
@@ -26,7 +28,7 @@ The new Unreal campaign combines a walkable fisherman's opening and Jordan seque
 
 ### What changed from the earlier treatment
 
-The first build's fishing work, bread, the boy's eye height and his mother's question survive. The healing at the crowded house moves to the Galilean ministry in Act III. The older eight-chapter treatment below records the first prototype and its art direction. It also describes the separate Eli build. The player's selected name, eight origin routes, seven acts and Pentecost govern the new campaign.
+The first build's fishing work, bread, the boy's eye height and his mother's question survive. The healing at the crowded house moves to the Galilean ministry in Act III. The older eight-chapter treatment below records the first prototype and its art direction. It also describes the separate Eli build. The new campaign has three starting choices, seven acts and an epilogue at Pentecost.
 
 ---
 

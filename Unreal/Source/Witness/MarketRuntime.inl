@@ -162,13 +162,15 @@
             const bool Clerk=M==4;
             double Yaw=Clerk?-90.:M==0?124.:90.;
             if(Market && M<4)AfterSale(M,I,Dt,Feet[M],Yaw);
+            // Give the player some room to step back without constantly
+            // retriggering the opening wave at the edge of the stall.
+            const double GreetingRange=Merchants[M].Action==1?403.:315.;
             int Gesture=Watch?Reply?(Fisher.Record[LastSale]==3?6:5):
                 I==1?5:I==2?(Counter.Units>1?6:4):I==3?(Counter.Units==3?6:2):I==4?4:I==5?(Counter.Phase==2?6:3):1:
-                FVector::Dist2D(Feet[M],View)<360 && Talker==M?1:0;
+                FVector::Dist2D(Feet[M],View)<GreetingRange && Talker==M?1:0;
             const bool Passing=M<4 && Shopping[M].Leg>=0 && !Shopping[M].Finished;
             if(Passing)Gesture=0;
-            const FVector Look=!Passing && (Watch || FVector::Dist2D(View,Feet[M])<340) ?View:Feet[M]+FRotator(0,Yaw+16.*FMath::Sin(Sec*.55+M),0).Vector()*221.+FVector(0,0,145);
-            MerchantPose(M,Market,Feet[M],Yaw,Look,Gesture,Sec,Dt);
+            MerchantPose(M,Market,Feet[M],Yaw,View,Gesture,Sec,Dt);
         }
         Move(Mat,Market && I==0,BeachMat());
         double Slide=Counter.Slide>0?1.-Counter.Slide/.45:0;

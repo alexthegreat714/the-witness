@@ -100,6 +100,7 @@ struct FValley
     {
         if(I<0||I>=13||N<1||N>3||Done[I]||Next(Area)!=I)return false;
         Done[I]=N; const auto& Task=Work[I];const auto& Reply=Task.Reply[N-1];
+        S.Practice.Gain(FExperience::Western(I,N,I==7?!S.Testimony:!Learned),2);
         S.Reputation(Reply.Group,Reply.Delta);S.Honor+=Reply.Honor;S.Coins+=Task.Copper[N-1];S.Advance(15);
         if((I==8&&N==2)||(I==10&&N==1))S.Bread++;
         // A return visit must recall the version of the feast the player saw.

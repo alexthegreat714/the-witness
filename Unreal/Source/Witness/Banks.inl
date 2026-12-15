@@ -10,8 +10,21 @@ static const TCHAR* const Factions[]={
     TEXT("Rebels"),TEXT("Temple households"),TEXT("Pharisees"),TEXT("Herod's court"),
     TEXT("Rome"),TEXT("Desert community"),TEXT("Traders"),TEXT("Samaritans")};
 static const TCHAR* const Names[]={TEXT("Simon"),TEXT("Eleazar"),TEXT("Yohanan"),TEXT("Matthias"),TEXT("Judah"),TEXT("Yosef")};
-static const TCHAR* const Origins[]={TEXT("Fisherman's son"),TEXT("High priest's servant"),TEXT("Tax collector's son"),TEXT("Auxiliary recruit"),
+static const TCHAR* const Origins[]={TEXT("Fisherman's son"),TEXT("High priest's servant"),TEXT("Tax collector's son"),TEXT("Roman auxiliary recruit"),
     TEXT("Steward's servant"),TEXT("Salter's son"),TEXT("Pharisee's student"),TEXT("Samaritan")};
+// The eight household IDs also index NPCs, past decisions, voices and old saves.
+// A new game only offers these three. Never store a menu number as a route ID.
+struct FBeginning { int Route; const TCHAR* Hook; };
+constexpr FBeginning Beginnings[]={
+    {0,TEXT("Your family owes money on its boat. A storm is coming.")},
+    {6,TEXT("Two neighbors tell different stories about a borrowed cloak.")},
+    {3,TEXT("Your first pay could feed your family or get you through winter.")}
+};
+constexpr int BeginningCount=sizeof(Beginnings)/sizeof(*Beginnings);
+constexpr int StartingRoute(int Digit)
+{
+    return Digit>=1 && Digit<=BeginningCount?Beginnings[Digit-1].Route:-1;
+}
 static const TCHAR* const Towns[]={TEXT("Capernaum"),TEXT("Jerusalem"),TEXT("Capernaum"),TEXT("Sebaste"),TEXT("Tiberias"),TEXT("Magdala"),TEXT("Jerusalem"),TEXT("Sychar")};
 static const TCHAR* const Trades[]={TEXT("the net-mender"),TEXT("the runner"),TEXT("the tally keeper"),TEXT("the recruit"),TEXT("the steward's boy"),TEXT("the salter"),TEXT("the student"),TEXT("the guide")};
 static const TCHAR* const Acts[]={TEXT(""),TEXT("I    /    Origins"),TEXT("II    /    The wilderness"),TEXT("III    /    Galilee"),TEXT("IV    /    The prophet's head"),TEXT("V    /    Blood in the courts"),TEXT("VI    /    Passover"),TEXT("VII    /    Three days"),TEXT("Epilogue    /    Pentecost")};
@@ -24,12 +37,15 @@ static const TCHAR* const Truth[]={
 enum EStage { Uncle,Net,Fish,Hannah,Neighbor,Home,Customs,Refuge,Market,Copyist,Caravan,Gate,Jordan,Water,Report,Crossing,Road,End,Origin,After };
 enum EJob { Repair,Scales,Letters,Haul };
 constexpr int NetOrder[]={2,1,3};
+#include "Experience.inl"
 struct FStory
 {
     int Stage=0,Route=0,Name=0,Style=0,Young=0,Knots=0,Day=4,Minute=480,Coins=1,Bread=0,Debt=4;
     int Trust[8]={},Honor=0,Wanted=0,DebtChoice=0,Aid=0,Allegiance=0,Testimony=0,News=0;
     int Jobs=0,Worked=0,Rested=0,Page=0,Picked[48]={},Side=-1,Bank=0,Departed=0;
     int Friends[8]={};
+    // The original field order stays fixed. Experience is a trailing save extension.
+    FExperience Practice;
     template<typename F> void Values(F Visit)
     {
         Visit(Stage); Visit(Route); Visit(Name); Visit(Style); Visit(Young); Visit(Knots); Visit(Day); Visit(Minute);
@@ -52,7 +68,7 @@ struct FStory
            (Stage>=Crossing && Stage!=Origin && !Testimony))return false;
         for(int V:Picked) if(V<0 || V>3)return false;
         for(int V:Friends) if(V<0 || V>3)return false;
-        if(Friends[Route])return false;
+        if(Friends[Route] || !Practice.Valid())return false;
         return true;
     }
     bool Meet(int Other,int Choice)
@@ -60,6 +76,7 @@ struct FStory
         if(!Bank || Other<0 || Other>=8 || Route==Other || Friends[Other] || Choice<1 || Choice>3)return false;
         const auto& Option=Travelers[Other].Options[Choice-1];
         Honor+=Option.Honor; Reputation(Option.Group,Option.Delta);
+        Practice.Gain(FExperience::Dialogue(48+Other,Choice));
         Friends[Other]=Choice;return true;
     }
     void Begin(int R,int N,int S,bool Safe)
@@ -95,9 +112,13 @@ struct FStory
         if(Sabbath())Rested++;
         Advance(Minute<420?420-Minute:Minute<1020?1020-Minute:Minute<1200?1200-Minute:1860-Minute);
     }
+    bool AtWorksite() const
+    {
+        return !Bank && (Stage==After || (!Route && Stage>=Neighbor && Stage<=Gate));
+    }
     bool CanWork(int J) const
     {
-        return J>=0 && J<4 && !Route && Stage>=Neighbor && !Bank && !(Worked&(1<<J)) &&
+        return J>=0 && J<4 && AtWorksite() && !(Worked&(1<<J)) &&
             ((J==Repair || J==Haul) || Open());
     }
     int Pattern(int J,int I) const
@@ -109,15 +130,17 @@ struct FStory
     {
         if(!CanWork(J))return;
         if(Sabbath()){Honor--; Reputation(2,-1);}
-        Coins+=J==Haul?3:2;
+        Coins+=Practice.Wage(J);
         if(J==Scales)News|=1;
         if(J==Letters)News|=2;
-        Worked|=1<<J; Jobs++; Reputation(J==Letters?5:6,1); Advance(60);
+        Worked|=1<<J; Jobs++; Reputation(J==Letters?5:6,1);
+        Advance(Practice.WorkMinutes(J));
+        Practice.Gain(FExperience::Job(J),2);
     }
     bool Knot(int N)
     {
         if(Stage!=Net || N!=NetOrder[Knots])return false;
-        if(++Knots==3){Stage=Fish; Advance(15);}
+        if(++Knots==3){Stage=Fish; Advance(15); Practice.Gain(FExperience::Craft);}
         return true;
     }
     bool Available(int N) const
@@ -135,6 +158,7 @@ struct FStory
         if(K>=0)
         {
             const FOption& Opt=Book[K].Options[N-1];
+            Practice.Gain(FExperience::Dialogue(K,N));
             Picked[K]=N; Honor+=Opt.Honor; Reputation(Opt.Group,Opt.Delta);
             if(K==Commitment)Side=Opt.Group;
             if(K==0 && N==3)Coins+=2;
@@ -150,20 +174,23 @@ struct FStory
         case Neighbor: News|=1;break;
         case Home: --Bread;break;
         case Customs:
+            Practice.Gain(N==1?FExperience::Trade:N==2?FExperience::Fellowship:FExperience::Insight);
             DebtChoice=N;
             if(N==1){Coins-=Debt;Debt=0;Reputation(6,2);Honor++;}
             if(N==2){Debt=2;Reputation(3,1);Reputation(6,1);}
             if(N==3){Wanted++;Reputation(0,2);Reputation(6,-2);}
             break;
         case Refuge:
+            Practice.Gain(N==1?FExperience::Fellowship:N==2?FExperience::Insight:FExperience::Trade);
             Aid=N;
             if(N==1){Bread--;Honor++;Reputation(0,2);Wanted++;}
             if(N==2){Reputation(2,1);Honor++;}
             if(N==3){Reputation(3,2);Honor--;Coins+=2;}
             break;
-        case Market: News|=1;Coins++;break;
-        case Copyist: News|=2;Reputation(5,1);break;
+        case Market: News|=1;Coins++;Practice.Gain(FExperience::Trade);break;
+        case Copyist: News|=2;Reputation(5,1);Practice.Gain(FExperience::Insight);break;
         case Caravan:
+            Practice.Gain(N==1?FExperience::Fellowship:N==2?FExperience::Insight:FExperience::Trade);
             Allegiance=N;
             if(N==1){Reputation(0,3);Wanted+=2;Reputation(3,-2);}
             if(N==2){Debt=0;Reputation(3,3);Reputation(4,1);Wanted=0;}
@@ -175,6 +202,7 @@ struct FStory
         case Jordan: News|=4;break;
         case Water: break;
         case Report:
+            Practice.Gain(N==1?FExperience::Insight:N==2?FExperience::Trade:FExperience::Fellowship);
             Testimony=N;
             if(N==1){Honor++;Reputation(5,2);}
             if(N==2){Honor--;Reputation(3,2);Coins+=2;}
@@ -203,4 +231,5 @@ struct FStory
 #include "TallyScenes.inl"
 #include "Fisher.inl"
 #include "Market.inl"
+#include "CampaignSave.inl"
 }

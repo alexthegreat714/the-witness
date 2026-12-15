@@ -29,6 +29,12 @@ if(Fisher.Active() && Panel==EPanel::Outside && !Walk.Journal && !Valley.Area)
                     Rect(32,30,408,63,Ink);Rect(32,30,3,63,Amber);
                     Text(Beat.Speaker,51,38,16,Amber,false,370);
                     Text(Beat.Title,51,62,21,Paper,false,370);
+                    if(AfterBeat)
+                    {
+                        const int Skill=FExperience::FisherChoice(Id,Fisher.Record[Id]);
+                        if(Skill!=FExperience::SkillCount)
+                            Text(FString::Printf(TEXT("+1 %s XP"),FExperience::Name(Skill)),W-128,42,18,Amber,true,214);
+                    }
                     Rect(C-494,BaseY,988,H-BaseY-22,Ink);
                     Rect(C-494,BaseY,988,2,Amber);
                     auto Subtitle=[&](FString Message)

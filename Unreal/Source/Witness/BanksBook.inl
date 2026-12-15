@@ -9,7 +9,8 @@
                 const auto& Reply=Stranger.Options[Tale.Friends[Visitor]-1];
                 Lines(Reply.Label,297,20,Amber);
                 Lines(Reply.Result,352,22,Paper,66);
-                Lines(FString::Printf(TEXT("%s    %+d         /         Honor    %+d"),Factions[Reply.Group],Reply.Delta,Reply.Honor),474,17,Mist);
+                const int Skill=FExperience::Dialogue(48+Visitor,Tale.Friends[Visitor]);
+                Lines(FString::Printf(TEXT("%s   %+d      /      Honor   %+d      /      %s   %d XP"),Factions[Reply.Group],Reply.Delta,Reply.Honor,FExperience::Name(Skill),Tale.Practice.XP[Skill]),474,17,Mist);
             }
             return;
         }
@@ -27,7 +28,8 @@
                 Lines(Signed(),155,19,Amber);
                 Lines(Cut?TEXT("You leave the hardest part of that day outside the telling."):A.Label,198,21);
                 Lines(Cut?(K==CrossIndex && LastDecision==2?TEXT("Mattan's family asks you to sit with them. He will not be coming home."):TEXT("You hear what happened later, in a quiet room. The city remembers your decision.")):A.Result,262,24,Paper,62);
-                if(A.Delta || A.Honor)Lines(FString::Printf(TEXT("%s    %+d        /        Honor    %+d"),Factions[A.Group],A.Delta,A.Honor),409,20,Amber);
+                const int Skill=FExperience::Dialogue(K,LastDecision);
+                Lines(FString::Printf(TEXT("%s   %+d      /      Honor   %+d      /      +1 %s XP"),Factions[A.Group],A.Delta,A.Honor,FExperience::Name(Skill)),409,20,Amber);
                 if(K==Commitment)Lines(TEXT("Your place in Jerusalem is settled."),460,18,Mist);
                 return;
             }

@@ -1,12 +1,22 @@
-# Eight beginnings
+# Three beginnings and the people at the ford
 
 [Story](../STORY.md) · [Acts](ACTS.md) · [World](WORLD.md)
 
-These boys can arrive at the same river for eight different reasons. The first route uses the Capernaum walk. Routes 2–8 use four interactive scenes each in [origins.json](origins.json). The next scene remembers the last choice through [origin_echoes.json](origin_echoes.json). The fourth decision also selects a specific reunion from [payoffs.json](payoffs.json) years later. For the fisherman, the cart decision carries that weight.
+| Key | Playable character | First decision |
+| --- | --- | --- |
+| 1 | Fisherman's son in Capernaum | Whom do you trust with the wounded stranger? |
+| 2 | Pharisee's student in Jerusalem | Two neighbors disagree about a cloak. Who gets to speak? |
+| 3 | Roman auxiliary recruit in Sebaste | How much of your first pay goes home? |
+
+Your beginning gives you a family, a place and a reason to travel. Your actions develop your skills. Any of the three can earn a living by the lake, learn from the merchants, make friends on the road and choose whom to support in Jerusalem.
+
+The household numbers below identify the eight stories preserved for travelers and old saves. Menu keys 1, 2 and 3 correspond to households 1, 7 and 4. The other households remain in the crowd. The student and recruit each make four decisions in [origins.json](origins.json). The next scene remembers the last choice through [origin_echoes.json](origin_echoes.json). The fourth decision selects a reunion from [payoffs.json](payoffs.json) years later.
 
 The longer quests, encounters between off-route boys, performance lines and expanded locations below are directions for staging the playable choices in 3D. A fully staged prologue should run about two to three hours. Budget a quarter hour for a first task learned by watching, half an hour for the first contact outside the household, a half hour of freely chosen work, another half hour for the public dispute and half an hour for departure. Let a player who already knows the way travel faster. No required wait for a clock to run down.
 
 ## 1 · The fisherman's son
+
+Choose **1** to play [Night Catch and the five-mission opening](../FISHERMAN.md). The convoy decision determines who walks south with you. The earlier cart story below remains for existing checkpoints.
 
 **Capernaum · The net-mender**  
 Uncle can identify the boat by the sound of an oar. Mother can identify a collector's knock. The older son has joined a company that will later answer to Barabbas. The younger still thinks he can settle this with work.
@@ -48,7 +58,7 @@ Father thinks his son can earn a place at any table by keeping a straight accoun
 
 **Performance.** Father leaves two bowls on the bench. “They'll come over as soon as they want something.” He waits long enough for the lentils to cool.
 
-## 4 · The auxiliary recruit
+## 4 · The Roman auxiliary recruit
 
 **Sebaste · The recruit**  
 A father is gone. A mother needs a steady remittance. Service in Pilate's forces makes the boy's pay depend on the same government others ask him to petition. The first order he doubts concerns an image on a standard.

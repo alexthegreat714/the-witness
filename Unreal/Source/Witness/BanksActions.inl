@@ -1,7 +1,7 @@
 int AvailableJob()const
     {
         using namespace Banks;
-        if(Fisher.Active() || Tale.Stage<Neighbor || Tale.Bank || Tale.Route)return -1;
+        if(Fisher.Active() || Valley.Area || !Tale.AtWorksite())return -1;
         if(Lake.Aboard)return Lake.Pos.X>2700.?Haul:-1;
         if(CloseTo(Shore::Stops[1]))return Repair;
         if(CloseTo(Lane[3]))return Scales;
@@ -132,7 +132,11 @@ int AvailableJob()const
         {
             if(Key(EKeys::R) && (PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift)))
             {Walk.Journal=false;BeforeMap=Panel;Panel=EPanel::Again;}
-            else if(N>=1 && N<=4)Spread=N-1;
+            else if(N>=1 && N<=5)
+            {
+                Spread=N-1;
+                if(Test && Spread==4)UE_LOG(LogTemp,Display,TEXT("PRACTICE journal open"));
+            }
             else if(Cancel)Walk.Journal=false;
             return;
         }
@@ -151,9 +155,19 @@ int AvailableJob()const
             else if(N==2 || Cancel)Panel=BeforeMap;
             return;
         case EPanel::Select:
+        {
             if(Key(EKeys::Y))YoungMode=!YoungMode;
-            if(N || Key(EKeys::L)){NewFisher=N==1;ChosenRoute=N?N-1:0;Panel=EPanel::Given;}
+            // The retired tutorial is only used by isolated regression captures.
+            const bool Tutorial=Survey && !N && Key(EKeys::L);
+            const int RouteId=Tutorial?0:StartingRoute(N);
+            if(RouteId>=0)
+            {
+                ChosenRoute=RouteId;
+                NewFisher=RouteId==0 && !Tutorial;
+                Panel=EPanel::Given;
+            }
             return;
+        }
         case EPanel::Given:
             if(Cancel)Panel=EPanel::Select;
             else if(N && N<=6){ChosenName=N-1;Panel=EPanel::Byname;}
@@ -163,6 +177,7 @@ int AvailableJob()const
             else if(N && N<=3)
             {
                 Tale.Begin(ChosenRoute,ChosenName,N-1,YoungMode); Walk={};Baptism=0;Valley={};Trade=-1;
+                Clock=0;Visitor=-1;ChatRead=false;LastScene=-1;LastDecision=0;Travelling=false;ArrivalCover=0;
                 Fisher={};ResetWatch();ResetErrands();if(NewFisher)Fisher.Begin(Tale);
                 ReturnToLand(PC);Panel=Tale.Route?EPanel::Chronicle:EPanel::Outside;
                 if(NewFisher){CallByName();Walk.Say(TEXT("MIRIAM"),*FString::Printf(TEXT("%s! Your father and Eleazar are waiting. Take the lamp. I filled it."),Names[Tale.Name]),6);}
@@ -221,7 +236,10 @@ int AvailableJob()const
             if(N!=Tale.Pattern(Job,JobMark)){JobMark=0;return;}
             if(++JobMark==3)
             {
-                Tale.Work(Job);Walk.Say(TEXT("A DAY'S WORK"),Job==Haul?TEXT("Three coppers for the catch."):TEXT("You pocket two coppers."));Job=-1;SaveCamp();
+                const int Pay=Tale.Practice.Wage(Job),Minutes=Tale.Practice.WorkMinutes(Job);
+                Tale.Work(Job);
+                Walk.Say(TEXT("A DAY'S WORK"),*FString::Printf(TEXT("%d coppers in %d minutes.   +2 %s XP"),Pay,Minutes,FExperience::Name(FExperience::Job(Job))));
+                Job=-1;SaveCamp();
             }
             return;
         }

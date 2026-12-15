@@ -12,11 +12,12 @@ def performance(name,node,link,prop,vertex,custom,uv):
     for k,label in enumerate(('Jaw','Roundness','Corner','BrowLift','Blink','EyeYaw','EyePitch','Market','Heading')):
         args[label]=node('ScalarParameter',-1250,1580+144*k,parameter_name=label,
                     use_custom_primitive_data=True,primitive_data_index=k,default_value=0.)
+    import resident_joint as joint
+    args['Bind']=node('LocalPosition',-1510,250,included_offsets=u.PositionIncludedOffsets.EXCLUDE_OFFSETS)
+    joint.inputs(node,args)
     code="""
         float id=floor((Coord.x+.2)/4.);
-        float a=Seconds*(1.18+frac(id*.37)*.55)+.18*sin(Seconds*.95+id*3.)+.23*sin(.49*Seconds+id*7.8);
-        float3 P=float3(U0.xy,U1.x)*sin(a)+float3(U1.y,U2.xy)*cos(a);
-        P*=1.-Market;
+        float3 P=float3(0.,0.,0.);
         P+=float3(U3.xy,U4.x)*Jaw+float3(U4.y,U5.xy)*Corner;
         P.z+=U6.x*BrowLift;
     """
@@ -29,7 +30,6 @@ def performance(name,node,link,prop,vertex,custom,uv):
         P-=float3(U4.y,U5.xy)*Roundness*.56;
         """
     elif name=='Cloth':
-        args['Bind']=node('LocalPosition',-1510,250,included_offsets=u.PositionIncludedOffsets.EXCLUDE_OFFSETS)
         code+="""
         // Mantle follows gravity with a loose, delayed response below the sash.
         float loose=(1.-smoothstep(67.,102.,Bind.z))*smoothstep(13.,18.,abs(Bind.x));
@@ -38,7 +38,9 @@ def performance(name,node,link,prop,vertex,custom,uv):
         """
     elif name=='Iris':
         code='return float3(U0.xy,U1.x)*EyeYaw+float3(U1.y,U2.xy)*EyePitch;'
-    wpo=custom('Articulation in head space',code+'return P;' if name!='Iris' else code,-550,820,**args)
+    if name!='Iris':
+        code+='float3 detailDelta=P; P+=(float3(U0.xy,U1.x)*ReachS+float3(U1.y,U2.xy)*ReachC)*(1.-Market);'+joint.JOINT
+    wpo=custom('Articulation in head space',code,-550,820,**args)
     transform=node('Transform',-250,790,transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     link(wpo,transform,'')
     prop(transform,'WORLD_POSITION_OFFSET')

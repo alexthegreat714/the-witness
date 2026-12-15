@@ -1,24 +1,36 @@
 # The Witness
 
-**Capernaum, AD 27.** You are seventeen. Your family has one fishing boat, a growing debt and a wounded stranger tangled in the nets. Your father wants to tell the elders. Your brother knows the man's name and wants you to keep quiet.
+**AD 27.** In Capernaum, a wounded stranger is tangled in your family’s nets. In Jerusalem, two neighbors are waiting for you to hear their dispute. In Sebaste, your first pay could help your mother make it through the winter. Which road will you take to the Jordan?
 
 [Play the alpha](https://alex-blythe.com/games/witness/) · [Watch the market scene in 1080p](https://media.githubusercontent.com/media/alexthegreat714/the-witness/main/Captures/The-Witness-Market-Performances.mp4) · [Build from source](SETUP.md)
 
 ![A buyer at the Capernaum fish market in the Unreal Engine alpha](Captures/20261214-134905/view0391.png)
 
-## Start at the lake
+## Choose your beginning
 
-Choose **1** for the fisherman's son, then pick a name and byname. Move with **WASD**, look with the mouse and press **E** to interact. Open the journal with **J**. On a phone, turn the screen sideways and use the [touch controls](Design/SkyPlay.md).
+| Key | Character | Opening |
+| --- | --- | --- |
+| **1** | Fisherman's son | Carry a lamp down to your family's boat in Capernaum before the storm. |
+| **2** | Pharisee's student | Hear two neighbors argue over a cloak in Jerusalem. Decide whom to question. |
+| **3** | Roman auxiliary recruit | Sign on in Sebaste and decide how much of your first pay to send home. |
 
-Follow the catch from the lake to the scales. Decide what to charge a widow, bargain with a buyer from Magdala and watch the clerk enter your family's debt. Your choices shape who trusts you when the soldiers arrive.
+Press **Y** before choosing for gentler scenes. Pick a name and byname. Walk with **WASD**, look with the mouse and press **E** to interact or continue. Choose replies with **1–3**. On a phone, turn the screen sideways and use the [touch controls](Design/SkyPlay.md).
+
+## How you learn
+
+All three begin with zero XP. Press **F** at a work site in Capernaum to take a job. Completing it earns two XP. Mending nets builds **Craft**, weighing goods builds **Trade** and copying records builds **Insight**. Your answers in conversations can also build **Fellowship**, which shortens journeys in Western Galilee. Every four XP in a skill adds a rank, up to rank three. Any character can learn all four skills.
+
+Press **J**, then **5** to see your progress and bonuses. Older saves keep their original household and decisions, including the five households that no longer appear on the opening screen. They start tracking XP at zero. To start over, press **J**, then **Shift + R** and confirm.
+
+[Watch the updated residents in Unreal](https://media.githubusercontent.com/media/alexthegreat714/the-witness/main/Captures/The-Witness-Resident-Motion.mp4) · [Download the Windows alpha](https://sky.alex-blythe.com/games/witness/download/windows)
 
 ## Inside the alpha
 
-The Unreal Engine 5.9 project includes a walkable opening and a journey to the Jordan. Seven other origins and the later acts use interactive story scenes. The design documents also describe places and missions still in development.
+The Unreal Engine 5.9 project opens on foot for the fisherman's son. The student and recruit each make four decisions in the story journal before reaching the same walkable Jordan ford. All three can explore Western Galilee and continue through Pentecost. The later acts use interactive text scenes. The design notes also describe places and missions still in development.
 
 - [The fisherman's son](FISHERMAN.md) follows the first five missions.
 - [Western Galilee](WESTERN-GALILEE.md) and [the Jordan](JORDAN.md) cover the playable routes.
-- [Story](STORY.md) introduces the eight origins and the larger campaign.
+- [Story](STORY.md) introduces the three beginnings and the larger campaign.
 - [Development notes](BUILD_NOTES.md) cover the environment, character work and earlier prototypes.
 - [Sources and credits](REFERENCES.md) list references and third-party materials.
 

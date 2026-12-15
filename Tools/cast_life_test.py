@@ -35,7 +35,9 @@ def shader_checks():
     if not compilers:
         print('Skipping HLSL check, install a Windows SDK with dxc to enable')
         return
+    import resident_joint as joint
     def expression(name):
+        if name in joint.CONTROL_NAMES:return 'float'
         if name=='Role': return 'float'
         if name in ('Coord','Coordinates','Mask','Eye') or re.fullmatch('U[0-9]',name): return 'float2'
         if name in ('Portrait','Clerk','Spread','Hold','Point','Seconds','Jaw','Corner','Market','BrowLift','Heading','Roundness','Blink','EyeYaw','EyePitch','AxisX','AxisY','Swing','LeftLift','RightLift','FootX','FootY'): return 'float'
@@ -65,6 +67,8 @@ def shader_checks():
             noop=lambda *args,**kwargs:None
             for name in ('Young','Iris','Cloth','Skin'):
                 scope[fn.name](name,noop,noop,noop,None,captured,noop)
+    for name in ('Young','Iris','Cloth','Skin','Brow'):
+        joint.resident(name,{'Young'},noop,noop,noop,None,captured,noop,Enum())
     with tempfile.TemporaryDirectory() as folder:
         p=Path(folder)/'pass.hlsl'
         p.write_text('\n'.join(functions))

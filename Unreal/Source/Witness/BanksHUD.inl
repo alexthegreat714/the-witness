@@ -63,7 +63,29 @@ using namespace Banks;
         if(SaveError){Rect(0,0,W,28,Ink);Text(TEXT("Checkpoint failed. This session is still playable."),C,4,18,Amber,true);}
         if(Walk.Journal)
         {
-            PaperPage(FString(TEXT("THE WITNESS     /     "))+Origins[Tale.Route],Signed(),TEXT("1   Journey      2   Reports      3   Standing      4   Places      J   Close      Shift + R   Restart"));
+            PaperPage(FString(TEXT("THE WITNESS     /     "))+Origins[Tale.Route],Signed(),TEXT("1 Journey    2 Reports    3 Standing    4 Places    5 Skills    J Close    Shift + R Restart"));
+            if(Spread==4)
+            {
+                const auto& Skills=Tale.Practice;
+                Text(TEXT("SKILLS     /     Every four XP earns a rank, up to rank three."),L+42,Y0+150,18,Amber,false,730);
+                const FString Notes[]={
+                    FString::Printf(TEXT("Mend or haul nets at the landing in %d minutes."),Skills.WorkMinutes(Repair)),
+                    FString::Printf(TEXT("Earn %d coppers for sorting market weights."),Skills.Wage(Scales)),
+                    FString::Printf(TEXT("Copy marks for the scribe in %d minutes."),Skills.WorkMinutes(Letters)),
+                    FString::Printf(TEXT("Reach a western stop by map in %d minutes."),Skills.TripMinutes())
+                };
+                for(int I=0;I<FExperience::SkillCount;++I)
+                {
+                    const float Y=Y0+193+70*I;
+                    Text(FExperience::Name(I),L+42,Y,23,Paper,false,165);
+                    Text(FString::Printf(TEXT("Rank %d    /    %d XP"),Skills.Rank(I),Skills.XP[I]),L+218,Y+2,18,Amber,false,236);
+                    for(int B=0;B<FExperience::Top*FExperience::Step;++B)
+                        Rect(L+474+24*B+(B/FExperience::Step)*6,Y+10,20,6,B<Skills.XP[I]?Amber:Pine);
+                    Text(Notes[I],L+42,Y+29,18,Mist,false,730);
+                }
+                Text(TEXT("Make things, bargain, check accounts or help others. Every origin can learn all four."),L+42,Y0+484,17,Amber,false,738);
+                return;
+            }
             if(Spread==0)
             {
                 Lines(DateLine(),153,20,Amber);
@@ -127,16 +149,25 @@ using namespace Banks;
                 Lines(TEXT("M   WESTERN GALILEE     /     MAGDALA, TIBERIAS AND CANA"),154,18,Amber);
                 const TCHAR* Places[]={TEXT("Boat and rack     F   Fish offshore or mend nets by the landing"),TEXT("Olive tree and bread table     Uncle, Hannah, neighbor"),TEXT("Home     Customs booth     Shelter"),TEXT("Market     F   Weigh salt       Copyist     F   Copy marks"),TEXT("Caravan     West gate     Three days to the Jordan"),TEXT("Jordan camp     Travelers     Baptism     Courier")};
                 for(int I=0;I<6;I++){Gem(L+53,Y0+208+43*I,5,Amber);Text(Places[I],L+77,Y0+196+43*I,20,Paper,false,694);}
-                Lines(TEXT("Stalls open from 06:00 to 18:00 except on the Sabbath. The net rack and skiff are available after you speak to the neighbor."),464,17,Mist,85);
+                Lines(Tale.Route || Fisher.Mode?TEXT("After your report at the Jordan, return to Capernaum for work. Stalls open from 06:00 to 18:00 except on the Sabbath."):TEXT("Stalls open from 06:00 to 18:00 except on the Sabbath. The net rack and skiff are available after you speak to the neighbor."),464,17,Mist,85);
             }
             return;
         }
         if(Panel==EPanel::Select)
         {
-            PaperPage(TEXT("THE WITNESS     /     I     /     AD 27"),TEXT("Where did you begin?"),YoungMode?TEXT("1 - 8   Choose an origin       Y   Younger audience on     /     gentler scenes"):TEXT("1 - 8   Choose an origin       Y   Younger audience off     /     full story"));
-            Lines(TEXT("Eight roads lead to the Jordan. Choose your first home."),152,23);
-            for(int I=0;I<8;I++)Pick(I+1,Origins[I],208+63*(I/2),true,42+378*(I%2),362);
-            Text(TEXT("1   Night Catch          2 - 8   Story prologues          L   The Weight of a Net"),L+42,Y0+474,17,Mist,false,740);
+            PaperPage(TEXT("THE WITNESS     /     I     /     AD 27"),TEXT("Where do you begin?"),YoungMode?TEXT("1 - 3   Choose a beginning       Y   Younger audience on     /     gentler scenes"):TEXT("1 - 3   Choose a beginning       Y   Younger audience off     /     full story"));
+            Text(TEXT("Choose where you start. You gain experience through what you do."),L+42,Y0+152,22,Mist,false,740);
+            for(int I=0;I<BeginningCount;I++)
+            {
+                const auto& Opening=Beginnings[I];
+                const float Y=Y0+209+103*I;
+                if(I)Rect(L+42,Y-16,740,1,Rule);
+                Gem(L+61,Y+25,18,Rule);
+                Text(FString::FromInt(I+1),L+61,Y+14,20,Amber,true);
+                Text(Origins[Opening.Route],L+103,Y,29,Paper,false,425);
+                Text(Towns[Opening.Route],L+563,Y+5,19,Amber,false,216);
+                Text(Opening.Hook,L+103,Y+39,19,Mist,false,677);
+            }
             return;
         }
         if(Panel==EPanel::Given || Panel==EPanel::Byname)
@@ -150,7 +181,7 @@ using namespace Banks;
         if(Panel==EPanel::Again)
         {
             PaperPage(TEXT("THE WITNESS"),TEXT("Begin another life?"),TEXT("Backspace   Keep this journey"));
-            Lines(TEXT("Choosing your new name will replace this campaign's checkpoint. The original fishing errand save stays separate."),168);
+            Lines(TEXT("Confirming a new byname will replace your current checkpoint. Your new character starts with no experience."),168);
             Pick(1,TEXT("Choose another origin"),327);Pick(2,TEXT("Stay with this journey"),388);return;
         }
 #include "BanksBook.inl"

@@ -31,27 +31,11 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
         if tiling:
             link(node('TextureCoordinate',-1320,-695,u_tiling=tiling,v_tiling=tiling),t,'UVs')
         return t
-    # Preserve the timing and basis packing in cast_shaders, including head orientation.
-    code="""
-        float id=floor((Coord.x+.2)/4.);
-        float a=Seconds*(1.18+frac(id*.37)*.55)+.18*sin(Seconds*.95+id*3.)+.23*sin(.49*Seconds+id*7.8);
-        float3 P=float3(U0.xy,U1.x)*sin(a)+float3(U1.y,U2.xy)*cos(a);
-        P+=float3(U3.xy,U4.x)*sin(2*a)+float3(U4.y,U5.xy)*cos(2*a);
-    """
-    if name in skin:
-        code+="""
-        float eyephase=Seconds*(1.33+frac(.72*id)*.58)+id*1.59+.48*sin(.69*Seconds+id);
-        float blink=smoothstep(.982,.99965,cos(eyephase));
-        float3 morph=(Tint.rgb-.50196)*float3(2.54,1.72,3.64);
-        float az=(id<1.5?.595:id<2.5?3.60:id<3.5?-1.10:id<4.5?-1.82:id<5.5?1.955:id<6.5?-1.495:-2.16);
-        P+=blink*float3(morph.x*cos(az)-morph.y*sin(az),morph.x*sin(az)+morph.y*cos(az),morph.z);
-        """
     if performance:
         performance(name,node,link,prop,vertex,custom,uv)
     else:
-        prop(custom('Gesture and eyelids',code+'return P;',-524,810,
-            Seconds=node('Time',-1245,230),Coord=uv(0),Tint=vertex,
-            **{'U'+str(k):uv(k+2) for k in range(6)}),'WORLD_POSITION_OFFSET')
+        import resident_joint as joint
+        joint.resident(name,skin,node,link,prop,vertex,custom,uv,u)
     if name in skin:
         base=tex('/Game/FirstCatch/Maps/'+name+'Color')
         swatch=node('Constant3Vector',-1153,-464,constant=u.LinearColor(*skin[name],1))

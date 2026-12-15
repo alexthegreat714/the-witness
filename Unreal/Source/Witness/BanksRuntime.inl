@@ -73,18 +73,12 @@
            Seal!=FString::Printf(TEXT("%08x"),FCrc::StrCrc32(*Body)))return false;
         TArray<FString> Fields;
         Body.ParseIntoArrayWS(Fields);
-        int I=0;
-        Banks::FStory Read;
-        Read.Values([&](int& V){if(Fields.IsValidIndex(I))V=FCString::Atoi(*Fields[I]); ++I;});
         Banks::FValley Region;
-        if(I<Fields.Num())Region.Values([&](int& V){if(Fields.IsValidIndex(I))V=FCString::Atoi(*Fields[I]); ++I;});
         Banks::FFisher Family;
-        if(I<Fields.Num())Family.Values([&](int& V){if(Fields.IsValidIndex(I))V=FCString::Atoi(*Fields[I]); ++I;});
-        if(I!=Fields.Num() || !Read.Valid() || !Region.Valid() || !Family.Valid() ||
-            (Family.Mode && Read.Route) || (Region.Area && (Family.Mode==1 || Family.Mode==2)))return false;
+        if(!Banks::ReadCampaign(S,Region,Family,Fields.Num(),[&](int I){return FCString::Atoi(*Fields[I]);}))return false;
         if(Origin)*Origin=Family;
         if(Destination)*Destination=Region;
-        S=Read;return true;
+        return true;
     }
     void SaveCamp()
     {
@@ -92,13 +86,13 @@
         Walk.Knots=Tale.Knots;
         Refresh();
         FString Body;
-        Tale.Values([&](int& V){Body+=FString::FromInt(V)+TEXT(" ");});
-        Valley.Values([&](int& V){Body+=FString::FromInt(V)+TEXT(" ");});
-        Fisher.Values([&](int& V){Body+=FString::FromInt(V)+TEXT(" ");});
+        Banks::WriteCampaign(Tale,Valley,Fisher,[&](int V){Body+=FString::FromInt(V)+TEXT(" ");});
         Body+=FString::Printf(TEXT("#%08x"),FCrc::StrCrc32(*Body));
         const FString Path=JournalPath(),Temp=Path+(Test?FString::Printf(TEXT(".qa-%u.tmp"),FPlatformProcess::GetCurrentProcessId()):FString(TEXT(".tmp"))),Prev=Path+TEXT(".bak");
         Banks::FStory Check;
-        bool OK=Tale.Valid()&&Valley.Valid()&&FFileHelper::SaveStringToFile(Body,*Temp)&&Restore(Temp,Check);
+        bool OK=Tale.Valid()&&Valley.Valid()&&FFileHelper::SaveStringToFile(Body,*Temp)&&Restore(Temp,Check)&&Check.Practice.Same(Tale.Practice);
+        if(Test)UE_LOG(LogTemp,Display,TEXT("PRACTICE craft=%d trade=%d insight=%d fellowship=%d save=%d"),
+            Tale.Practice.XP[0],Tale.Practice.XP[1],Tale.Practice.XP[2],Tale.Practice.XP[3],int(OK));
         if(OK && !Test)
         {
             auto& Files=IFileManager::Get();
@@ -167,6 +161,7 @@
                 C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                 C->SetStaticMesh(Src->GetStaticMesh());
                 for(int Slot=0;Slot<Src->GetNumMaterials();++Slot)C->SetMaterial(Slot,Src->GetMaterial(Slot));
+                C->SetBoundsScale(1.42f);
                 Other->SetActorScale3D(FVector(Banks::People[I].Scale));
                 Other->SetActorHiddenInGame(true);
                 Extras[I].Add(Other);
@@ -239,9 +234,9 @@
                 LocalErrand(I,Dt,Loc,Facing);
                 Footfall(Extras[I],LaneWalk[I],V.Model);
             }
-            FQuat Sway(FVector::RightVector,.013*FMath::Sin(Sec*(1.1+I*.01)+I*1.7));
+            FQuat Sway=FQuat::Identity;
             if(Show && V.Duty!=3 && !Mate)MerchantStride(I,Sec,Dt,Loc,Facing,Sway);
-            const FQuat Turn(FVector::UpVector,Facing-Source.Heading+.034*FMath::Sin(Sec*.72+I));
+            const FQuat Turn(FVector::UpVector,Facing-Source.Heading);
             FQuat Q=V.Duty==3?FQuat(FVector::RightVector,-1.57)*Turn:Sway*Turn;
             FVector Base=Loc+FVector(0,0,V.Duty==3?58.:0.)-Q.RotateVector(Source.Feet*V.Scale);
             if(Supporting() && (I==3 || (I==2 && Fisher.Record[10]==1)))
@@ -261,11 +256,14 @@
                 const auto Body=FQuat(FVector::UpVector,Lake.Bearing)*FQuat(FVector::RightVector,-Lake.Pitch.X)*FQuat(FVector::ForwardVector,Lake.Roll.X);
                 const FVector Place=I==2?FVector(-136,-17,9):FVector(102,25,8);
                 const double LookAt=I==2?-.37:Fisher.Watch==Banks::FFisher::Rescue?-1.86:3.25;
-                Q=Body*FQuat(FVector::UpVector,LookAt-Source.Heading+.09*FMath::Sin(Sec*.9+I))*Sway;
+                Q=Body*FQuat(FVector::UpVector,LookAt-Source.Heading)*Sway;
                 Base=Lake.Pos+Body.RotateVector(Place)-Q.RotateVector(Source.Feet*V.Scale);
             }
             if(Show && (FVector::DistSquared(Loc,Walk.Location)<1600.*1600. || Mate || Supporting()))
                 DriveFace(Villagers[I],I,ResidentRole(I),Sec,Dt,false);
+            if(Show)
+                PerformResident(Extras[I],PierCount+I,V.Model,Sec,Dt,FMath::Max(double(StreetStep[I].Pace),LaneWalk[I].Blend),
+                    Villagers[I].Attention>.2f,Villagers[I].Accent,V.Duty==3);
             for(auto& P:Extras[I])if(P.IsValid())
             {
                 if(P->IsHidden()==Show)P->SetActorHiddenInGame(!Show);

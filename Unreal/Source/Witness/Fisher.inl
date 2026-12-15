@@ -40,6 +40,12 @@ struct FFisher
     }
     void NextWatch(FStory& S,int Step)
     {
+        // A missed cast, partial pull or capsize restores a challenge without an award.
+        if(Watch==Haul && (Step==CastNet || Step==Gale) && Pull==4)
+            S.Practice.Gain(FExperience::Craft);
+        if(Watch==Gale && Step==Rescue)S.Practice.Gain(FExperience::Craft);
+        if(Watch==Rescue && Step==Secret)S.Practice.Gain(FExperience::Fellowship);
+        if(Watch==Patrol && Step==Land && !Spotted)S.Practice.Gain(FExperience::Insight);
         Watch=Step;Pull=0;
         if(Step==Row)S.Minute=1110;
         if(Step==Gale)S.Minute=1285;
@@ -64,6 +70,7 @@ struct FFisher
         if((Mode!=2 && Mode!=3) || N<1 || N>Count())return false;
         if(((Scene==9 && N==2)||(Scene==18 && N==1)) && S.Coins<1)return false;
         Record[Scene]=N;
+        S.Practice.Gain(FExperience::FisherChoice(Scene,N));
         int Next=Scene+1;
         switch(Scene)
         {

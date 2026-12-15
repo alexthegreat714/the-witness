@@ -2,7 +2,7 @@
 
 ## A day on the road
 
-Open [Witness.uproject](Unreal/Witness.uproject) in Unreal Engine 5.9, press Play and give the game window keyboard focus. In [Night Catch](FISHERMAN.md), travel opens after the fifth mission. For immediate access press **L** on the origin screen, choose a name and byname, then press **M** and **1**. Look for the cloth above Miriam's stall. She has a weight in her hand and a line of customers waiting. If you want to see how cargo changes hands on the lake, finish Dan's order before you leave the port.
+Open [Witness.uproject](Unreal/Witness.uproject) in Unreal Engine 5.9, press Play and give the game window keyboard focus. In [Night Catch](FISHERMAN.md), travel opens after the fifth mission. The student and recruit can open the map during their journal scenes. Press **M**, then **1** to visit Magdala. Look for the cloth above Miriam's stall. She has a weight in her hand and a line of customers waiting. If you want to see how cargo changes hands on the lake, finish Dan's order before you leave the port.
 
 | Map key | Place | What to look for |
 | --- | --- | --- |

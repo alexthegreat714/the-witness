@@ -7,7 +7,7 @@ UE=Path(os.environ.get("UE_WITNESS","D:/Games/Epic Games/UE_5.9"))
 PROJECT=ROOT/"Unreal"/"Witness.uproject"
 EDITOR=UE/"Engine/Binaries/Win64"/("UnrealEditor-Cmd.exe" if '--console-editor' in sys.argv else "UnrealEditor.exe")
 FPS=24
-PILGRIM='--pilgrim' in sys.argv
+PILGRIM='--pilgrim' in sys.argv or '--recruit' in sys.argv
 ROADS='--roads' in sys.argv
 MARKET='--market' in sys.argv
 NIGHT='--night' in sys.argv or '--full' in sys.argv or MARKET
@@ -77,7 +77,24 @@ if SEVEN:
         cuts=[('The toll',start-33,start+231),('Bread',stops['Supplies']+304,stops['Supplies']+352)]
     LENGTH=cuts[-1][2]+1
     SAMPLES={i:n for n,i in enumerate(i for _,a,b in cuts for i in range(a,b))}
+# Offscreen regression shot list. Only the isolated editor test world
+# receives these camera moves. Include both a relocated face and the original.
+if '--residents' in sys.argv:
+    assert BANKS and not (MARKET or NIGHT or PILGRIM or ROADS)
+    WARM=156
+    LENGTH=608
+    SAMPLES={i:n for n,i in enumerate([1,18,31,*range(89,281),*range(320,440),*range(480,600)])}
 def banks_route(frame):
+    if '--residents' in sys.argv:
+        keys={5:'L',15:'Three',24:'Three',36:'H'}
+        views={44:'-476 -69 102 -11 -90 0',281:'494 -208 103 -9 18 0',440:'117 84 104 -11 119 0'}
+        steps=[]
+        if frame in keys:steps.append('Input.+key '+keys[frame]+' 1')
+        if frame-1 in keys:steps.append('Input.-key '+keys[frame-1])
+        if frame in views:steps+=['BugItGo '+views[frame],'FOV 45']
+        if frame in (79,317,477):steps.append('GetPlayerViewPoint')
+        return steps
+
     # P steers the first-person pawn toward the active objective using movement
     # input. Only the three-day journey to the Jordan changes map coordinates.
     keys={14:'L',23:'Three',32:'Three',45:'P',103:'E',108:'P',165:'E',
@@ -93,7 +110,7 @@ def banks_route(frame):
         keys[1240+i*6]=['Two','One','Three'][i%3]
         keys[1243+i*6]='E'
     if PILGRIM:
-        keys={2:'Y',6:'Eight',10:'Five',14:'Two',
+        keys={2:'Y',6:'Three' if '--recruit' in sys.argv else 'Two',10:'Five',14:'Two',
               24:'Three',30:'E',38:'One',46:'E',54:'Two',62:'E',70:'Three',78:'E',
               80:'P',170:'Q',180:'One',190:'E',197:'J',201:'Two',206:'J',212:'P',265:'E'}
     result=[]

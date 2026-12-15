@@ -47,6 +47,7 @@ Shore::FStop WestMark{};
                 C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
                 C->SetStaticMesh(Source->GetStaticMesh());
                 for(int J=0;J<Source->GetNumMaterials();J++)C->SetMaterial(J,Source->GetMaterial(J));
+                C->SetBoundsScale(1.42f);
                 Townsperson->SetActorScale3D(FVector(.89+.026*((I*7)%6)));
                 Townsperson->SetActorHiddenInGame(true);
                 TownParts[I].Add(Townsperson);
@@ -97,7 +98,7 @@ Shore::FStop WestMark{};
         WestGoal();
         if(PassTime)
         {
-            Tale.Advance(30);
+            Tale.Advance(Tale.Practice.TripMinutes());
             Walk.Say(West::Names[I],I==1?TEXT("A line has formed outside the weigh-house. The salt dealer is looking for a second pair of hands."):
                 I==2?TEXT("Listen for the men in the scaffold yard. The last carrier has not been paid."):
                 I==3?TEXT("At the top of the road you can smell the grapes on the stones."):
@@ -125,15 +126,13 @@ Shore::FStop WestMark{};
             const auto& Body=Shore::Bodies[West::Faces[I]];
             double Heading=FMath::DegreesToRadians(A.Angle);
             if(Distance<370 && Distance>30)Heading=FMath::Atan2(Walk.Location.Y-Feet.Y,Walk.Location.X-Feet.X);
-            else if(I>=13)Heading+=.15*FMath::Sin(.45*Now+I);
-            FQuat Leaning(FVector::RightVector,.014*FMath::Sin(Now*(.94+I*.007)+I*.72));
+            FQuat Leaning=FQuat::Identity;
             TownErrand(I,Dt,Feet,Heading);
-            if(WestWalk[I].Started)
-            {
-                Footfall(TownParts[I],WestWalk[I],West::Faces[I]);
-                MerchantStride(UE_ARRAY_COUNT(Banks::People)+I,Now,Dt,Feet,Heading,Leaning);
-            }
-            const FQuat Spin(FVector::UpVector,Heading-Body.Heading+.034*FMath::Sin(.74*Now+I*.87));
+            if(WestWalk[I].Started)Footfall(TownParts[I],WestWalk[I],West::Faces[I]);
+            MerchantStride(LaneCount+I,Now,Dt,Feet,Heading,Leaning);
+            PerformResident(TownParts[I],PierCount+LaneCount+I,West::Faces[I],Now,Dt,WestWalk[I].Blend,
+                Distance<370 && InConversation());
+            const FQuat Spin(FVector::UpVector,Heading-Body.Heading);
             const FQuat Q=Leaning*Spin;
             const FVector Base=Feet-Q.RotateVector(Body.Feet*(.89+.026*((I*7)%6)));
             for(auto& Part:TownParts[I])if(Part.IsValid())Part->SetActorLocationAndRotation(Base,Q,false,nullptr,ETeleportType::TeleportPhysics);

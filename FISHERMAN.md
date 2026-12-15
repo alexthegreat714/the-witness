@@ -13,7 +13,7 @@ You are seventeen. The boat belongs to your father Hanan. Some days it feels as 
 
 ## Start
 
-Open Witness.uproject with Unreal Engine 5.9 and press **Play**. Click the viewport. Choose **1**, a name and a byname. The father's name gives you *bar Hanan*. Press **Y** at the origin screen for gentler descriptions. **L** plays the earlier opening, *The Weight of a Net*. Other origins still use **2–8**.
+Open Witness.uproject with Unreal Engine 5.9 and press **Play**. Click the viewport. Choose **1** for the fisherman's son, then a name and a byname. Your father's name gives you *bar Hanan*. Press **Y** at the opening screen for gentler descriptions. **2** starts the Pharisee's student in Jerusalem and **3** starts the Roman auxiliary recruit in Sebaste. All three start with zero experience and learn through their actions.
 
 A returning campaign loads automatically. To switch stories on foot, open **J**, hold **Shift** and press **R**, then choose **1**. Confirming a new name replaces the current campaign checkpoint. Keep a copy of `Unreal/Saved/Jordan-v1.txt` if you want two independent campaigns. The game retains a rolling backup, which changes with each save.
 

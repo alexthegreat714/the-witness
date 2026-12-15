@@ -14,11 +14,10 @@ def gait(name,node,link,prop,vertex,custom,uv):
         args[label]=node('ScalarParameter',-1250,1580+144*i,parameter_name=label,
                          use_custom_primitive_data=True,primitive_data_index=10+i,default_value=0.)
     # Resident geometry was baked facing different directions. Market roots use +X.
-    code="""
+    import resident_joint as joint
+    joint.inputs(node,args)
+    code=joint.POSE+"""
         float id=floor((Coord.x+.2)/4.);
-        float a=Seconds*(1.18+frac(id*.37)*.55)+.18*sin(Seconds*.95+id*3.)+.23*sin(.49*Seconds+id*7.8);
-        float3 P=float3(U0.xy,U1.x)*sin(a)+float3(U1.y,U2.xy)*cos(a);
-        P+=float3(U3.xy,U4.x)*sin(2*a)+float3(U4.y,U5.xy)*cos(2*a);
         float2 axis=float2(AxisX,AxisY);
         float lateral=dot(Bind.xy-float2(FootX,FootY),float2(-AxisY,AxisX));
         float side=clamp(lateral/3.4,-1.,1.);
@@ -37,8 +36,8 @@ def gait(name,node,link,prop,vertex,custom,uv):
     code+="""
         P.xy+=axis*Swing*side*weight;
         P.z+=lift*weight;
-        return P;
-    """
+        float3 detailDelta=float3(0.,0.,0.);
+    """+joint.JOINT
     offset=custom('Stride in bind space',code,-555,825,**args)
     world=node('Transform',-240,800,transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)

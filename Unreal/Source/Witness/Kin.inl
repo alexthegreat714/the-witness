@@ -202,6 +202,7 @@ struct FKin
                 const int Right[]={1,2,1};
                 S.Advance(20);
                 if(N!=Right[Layer])return 1;
+                S.Practice.Gain(FExperience::Craft);
                 if(++Layer==3)
                 {
                     Roof=Beam;
@@ -214,7 +215,7 @@ struct FKin
             if(Leper)
             {
                 if(N==2)return 0;
-                Clue=1; S.News|=1; S.Advance(20);
+                Clue=1; S.News|=1; S.Advance(20);S.Practice.Gain(FExperience::Insight);
                 return 2;
             }
             if(N==2)
@@ -224,6 +225,7 @@ struct FKin
                 else return -1;
             }
             Leper=N;
+            if(N!=1)S.Practice.Gain(FExperience::Fellowship);
             if(Network()){S.Reputation(6,-1); S.Advance(45);}
             if(Leper==4){Unclean=1;ClearDay=S.Day+1;}
             return 2;
@@ -231,7 +233,7 @@ struct FKin
             if(!Search)
             {
                 if(N==2)return 0;
-                Search=1; S.Advance(Clue?15:60); return 3;
+                Search=1; S.Advance(Clue?15:60); S.Practice.Gain(FExperience::Insight); return 3;
             }
             if(N==2||N==4)
             {
@@ -255,6 +257,7 @@ struct FKin
                 S.Advance(60); S.Bread++;
             }
             Lamb=N;
+            S.Practice.Gain(N==1?FExperience::Fellowship:N==3?FExperience::Insight:FExperience::Trade);
             Tamar+=N==4?-2:N==1?2:1;
             return 3;
         case 4:
@@ -263,6 +266,7 @@ struct FKin
                 if(N==2)return 0;
                 if(Visits==1)S.Advance(1440);
                 else S.Advance(30);
+                S.Practice.Gain(Visits==2?FExperience::Insight:FExperience::Fellowship);
                 Visits+=!Visits&&Clerk?2:1;
                 return 4;
             }
@@ -272,6 +276,7 @@ struct FKin
                 // Commit each evening separately so an interrupted evening
                 // cannot grant the convoy option before the signatures.
                 S.Advance(Corrections?1440:(S.Minute<1080?1080-S.Minute:60));
+                S.Practice.Gain(FExperience::Insight);
                 if(++Corrections==3)
                 {
                     Ledger=3;
@@ -281,6 +286,7 @@ struct FKin
                 return 4;
             }
             Ledger=N;
+            if(N<3)S.Practice.Gain(N==1?FExperience::Insight:FExperience::Trade);
             if(N==1)
             {
                 if(S.Debt>1)S.Debt-=S.Debt>3?3:S.Debt-1;
@@ -294,6 +300,7 @@ struct FKin
         case 6:
             if(N==2)return 0;
             S.Coins-=S.Debt; S.Debt=0; Boat=1;
+            S.Practice.Gain(FExperience::Trade);
             S.Advance(20);
             return 6;
         case 7:
@@ -309,7 +316,10 @@ struct FKin
             JobsDone|=JobBit(Scene);
             {
                 const int Wages[]={3,2,3,5,3,4};
+                const FExperience::ESkill Skills[]={FExperience::Fellowship,FExperience::Craft,FExperience::Trade,
+                    FExperience::Craft,FExperience::Trade,FExperience::Craft};
                 S.Coins+=Wages[Scene-51];
+                S.Practice.Gain(Skills[Scene-51],2);
                 S.Jobs++;
                 S.Advance(120);
                 if(Scene==51)Crewing=1;

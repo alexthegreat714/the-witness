@@ -53,7 +53,7 @@ if(Panel==EPanel::Map)
                 auto Here=Plot(Walk.Location.X,Walk.Location.Y-West::South);
                 Rect(Here.X-4,Here.Y-4,8,8,Paper);
             }
-            Text(FString::Printf(TEXT("%d copper%s     /     %02d:%02d"),Tale.Coins,Tale.Coins==1?TEXT(""):TEXT("s"),Tale.Minute/60,Tale.Minute%60),L+475,Y0+482,17,Mist);
+            Text(FString::Printf(TEXT("%d copper%s   /   %02d:%02d   /   %d min trip"),Tale.Coins,Tale.Coins==1?TEXT(""):TEXT("s"),Tale.Minute/60,Tale.Minute%60,Tale.Practice.TripMinutes()),L+475,Y0+482,17,Mist,false,307);
             return;
         }
         if(ArrivalCover>0.f&&(Valley.Area||Fisher.InCity())&&Panel==EPanel::Outside&&!Walk.Journal)
@@ -83,7 +83,8 @@ if(Panel==EPanel::Map)
                 Lines(ChoiceText(K),165,22,Amber);
                 Lines(Early?Prepared[K]:Harvest?Picked[K]:Answer.Result,234,23,Paper,63);
                 Lines(FString::Printf(TEXT("%s   %+d       /       Honor   %+d       /       Purse   %d"),Factions[Answer.Group],Answer.Delta,Answer.Honor,Tale.Coins),357,20,Amber);
-                Lines(FString::Printf(TEXT("%d of 13 stops complete. Open the map with M after this conversation."),Valley.Count()),444,18,Mist);
+                const int Skill=FExperience::Western(Trade,K+1,Early||Harvest);
+                Lines(FString::Printf(TEXT("%d of 13 stops complete     /     %s   %d XP     /     M   Map after this visit"),Valley.Count(),FExperience::Name(Skill),Tale.Practice.XP[Skill]),444,18,Mist,85);
             }
             else
             {
