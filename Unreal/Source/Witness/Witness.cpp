@@ -20,6 +20,7 @@
 #include "Misc/Crc.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
+#include "Sound/SoundAttenuation.h"
 #include "Components/AudioComponent.h"
 #include "Banks.inl"
 #include "Components/StaticMeshComponent.h"
@@ -106,11 +107,21 @@ class FWitnessModule final : public FDefaultGameModuleImpl
 #include "BanksRuntime.inl"
 #include "Dialogue.inl"
 #include "Performance.inl"
+#include "StreetRuntime.inl"
     void Lean(UWorld* World,float Dt)
     {
         constexpr int32 Count=UE_ARRAY_COUNT(Shore::SwayFrames);
         for(int32 I=0; I<UE_ARRAY_COUNT(Shore::Bodies); ++I)
         {
+            // The net crew uses the two permanent pier outfits. While those
+            // residents are at the rack, leave their old stations vacant.
+            const bool AtRack=Campaign && Pairs[0].Visible;
+            if(Campaign && (I==3 || I==4))
+            {
+                for(auto& Part:Cast[I])
+                    if(Part.IsValid() && Part->IsHidden()!=AtRack)Part->SetActorHiddenInGame(AtRack);
+                if(AtRack)continue;
+            }
             const auto& Pose=Shore::Bodies[I];
             const double Sample=FMath::Fmod(double(World->GetTimeSeconds())*(18.0+I*.58)+I*93.,double(Count));
             const auto& From=Shore::SwayFrames[int32(Sample)];
@@ -244,7 +255,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
         Walk.Location=PC->GetPawn()->GetActorLocation();
         Lean(World,Dt);
         Walk.Remaining-=Dt;
-        if(Campaign){RunBanks(World,PC,Dt);return;}
+        if(Campaign){StreetTick(World,PC,Dt);RunBanks(World,PC,Dt);return;}
         if(PC->WasInputKeyJustPressed(EKeys::B) && !Walk.Journal && !Walk.Weaving)
         {
             if(Lake.Aboard)Lake.Leave();

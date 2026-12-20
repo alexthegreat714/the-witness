@@ -32,23 +32,23 @@ A returning campaign loads automatically. To switch stories on foot, open **J**,
 
 ![At the fish market](Captures/20261214-134905/view0157.png)
 
-Approach the gold marker and press **E** to begin. **Backspace** lets you step away from an unfinished exchange. Completed sales stay in your account.
+Approach the gold marker and press **E** to begin. Move with **WASD** and look around while bargaining. Walk away or press **Backspace** to leave. Only a completed sale changes your purse.
 
 | Place | Controls |
 | --- | --- |
 | On the shore | Send small fish left with **A**, large fish right with **D**. Decide whether to return the catfish or keep it for the cook. |
-| Miriam’s stall | Carry the basket to market. Use **A/D** to adjust the weights. Press **E** to check the balance. Set the asking price the same way and press **E** to post it. |
-| Widow and salter | **A/D** changes your offer. Watch the buyer’s response before pressing **E** to settle. You can trade a lower price for a promise of work. |
+| Miriam’s stall | Carry the basket to market. Use **A/D** to adjust the weights. Press **E** to check the balance. Set the asking price with **Q/F** and press **E** to post it. |
+| Widow and salter | **Q** lowers your offer and **F** raises it. Watch the buyer’s response before pressing **E** to settle. You can trade a lower price for a promise of work. |
 | Centurion’s cook | **E** takes the coin, **Q** trades for bread and **F** turns him down. He pays more for the catfish. |
 | Customs | **E** offers the toll. Inspect the two leaves with **A** and **D**. Decide whether to invite the clerk to supper. |
 | At the oven | Take bread with **A** and oil with **D**. **E** pays for what you need. Bartered bread is already packed. |
 
 ## The search and the journey
 
-Use **E** at the marker, a number to answer, and **E** to read on. **Backspace** steps away from a conversation. Answers already given stand. **J** shows your immediate family, accounts, reports and faction standing. **H** toggles the display.
+Use **E** at the marker, a number to answer, and **E** to read on. Walk away or press **Backspace** to leave. Answers already given stand. **J** shows your immediate family, accounts, reports and faction standing. **H** toggles the display.
 
 - **Hide Him.** Go to the shed and choose a shelter. **C** toggles the porter's coat during the search. Supporting the man drains your grip as you walk. Ask Eleazar to help for a longer stride between rests. Press **F** to steady the man when the gauge dips or to get moving after a stop. **E** sets him down at the marker.
-- **Fish Baskets.** Take the halter with **E**. Walk west and let the donkey catch up before pressing **E** at the gate. Release the halter at the trailhead. Walk the switchbacks and speak to Menahem. Compare marks with **A/D**, choose a load with **E** and remember his words for the market in Tiberias.
+- **Fish Baskets.** Take the halter with **E**. Walk west and let the donkey catch up before pressing **E** at the gate. Release the halter at the trailhead. Walk the switchbacks and speak to Menahem. Compare marks with **Q/F**, choose a load with **E** and remember his words for the market in Tiberias.
 - **Seizure.** Decide what to say to the collector, what to do about Eleazar, and how to answer Tamar over supper. You cannot keep the boat that night.
 
 ## After the family meal

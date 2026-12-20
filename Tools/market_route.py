@@ -12,9 +12,9 @@ def schedule(tap,start=0,film=False):
     def action(name,walk,keys):
         sequence(name,[(28 if film else 12,'P'),(walk,'E')]+[(wait if film else max(14,wait//4),k) for wait,k in keys])
     action('Shore',98 if film else 280,[(52,'A'),(30,'D'),(49,'D')])
-    action('Stall',321,[(42,'D'),(15,'D'),(18,'D'),(31,'E'),(38,'D'),(31,'E')])
-    action('Widow',20,[(51,'D'),(49,'A'),(34,'E')])
-    action('Salter',43,[(50,'A'),(43,'D'),(36,'E')])
+    action('Stall',321,[(42,'D'),(15,'D'),(18,'D'),(31,'E'),(38,'F'),(31,'E')])
+    action('Widow',20,[(51,'F'),(49,'Q'),(34,'E')])
+    action('Salter',43,[(50,'Q'),(43,'F'),(36,'E')])
     action('Cook',68,[(65,'E')])
     action('Booth',148,[(52,'E'),(29,'A'),(22,'D'),(53,'E')])
     action('Supplies',105,[(40,'A'),(22,'D'),(39,'E')])
@@ -31,7 +31,7 @@ def schedule(tap,start=0,film=False):
     sequence('Gate',[(29,'P'),(360,'E')])
     action('Arbel',141,[])
     sequence('Climb',[(29,'P'),(383,'E'),(48 if film else 10,'Two'),(28 if film else 8,'BackSpace')])
-    action('Cave',30,[(39,'D'),(44,'E')])
+    action('Cave',30,[(39,'F'),(44,'E')])
     return t+44,stops
 keys={}
 def tap(f,k):

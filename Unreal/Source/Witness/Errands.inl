@@ -12,6 +12,7 @@
 
     void ResetErrands()
     {
+        ResetStreet();
         for(auto& V:Pier)V=FVisit{};
         for(auto& V:LaneWalk)V=FVisit{};
         for(auto& V:WestWalk)V=FVisit{};

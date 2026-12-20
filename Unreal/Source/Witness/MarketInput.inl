@@ -27,13 +27,20 @@ void ArbelStart(APlayerController* PC)
         if(Cancel){ResetCast();EndCounter(PC);return;}
         Counter.Tick(Dt);
         using CounterType=Banks::FCounter;
+        // While walking, the stick and WASD must never alter an offer.
+        // Q/F remain available next to E on touch as well as keyboard.
+        const bool Haggle=Fisher.Scene==2 || Fisher.Scene==3 || Fisher.Scene==16 ||
+            (Fisher.Scene==1 && Counter.Phase==1);
+        const bool Inspect=InspectingCounter();
+        const int OldPhase=Counter.Phase;
         int Answer=0;
         if(Confirm)Answer=Counter.Act(Fisher,CounterType::Take);
-        else if(Key(EKeys::A)||Key(EKeys::Left))Answer=Counter.Act(Fisher,CounterType::Left);
-        else if(Key(EKeys::D)||Key(EKeys::Right))Answer=Counter.Act(Fisher,CounterType::Right);
+        else if(Haggle?Key(EKeys::Q):Inspect && (Key(EKeys::A)||Key(EKeys::Left)))Answer=Counter.Act(Fisher,CounterType::Left);
+        else if(Haggle?Key(EKeys::F):Inspect && (Key(EKeys::D)||Key(EKeys::Right)))Answer=Counter.Act(Fisher,CounterType::Right);
         else if(Key(EKeys::Q))Answer=Counter.Act(Fisher,CounterType::Swap);
         else if(Key(EKeys::F))Answer=Counter.Act(Fisher,CounterType::Offer);
         if(Answer)SetActorMarket(PC,Answer);
+        else if(OldPhase!=Counter.Phase)CameraAtCounter(PC);
     }
     bool UpHill(APlayerController* PC)
     {

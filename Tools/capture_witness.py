@@ -30,7 +30,13 @@ if BANKS:
     MAP='FirstCatch/Kinneret'
     LENGTH=284 if PILGRIM else 1376
 PORTRAITS='--portraits' in sys.argv
-if MARKET:
+STREET='--street' in sys.argv
+if STREET:
+    assert MARKET and not PORTRAITS
+    import street_route as night_route
+    LENGTH=night_route.LENGTH
+    WARM=88
+elif MARKET:
     if PORTRAITS:import portrait_route as night_route
     elif '--dialogue' in sys.argv:import dialogue_route as night_route
     else:import market_route as night_route
@@ -47,6 +53,7 @@ elif ROADS:
     WARM=480
 STRIDE=3 if ROADS or NIGHT else 2 if BANKS else 1
 if MARKET:STRIDE=2
+if STREET:STRIDE=1
 if MARKET and '--errands' in sys.argv:
     STRIDE=60
     WARM=90
@@ -252,7 +259,9 @@ def main():
     if not current():sys.exit('No verified initiating task for this capture')
     blocked=forge_gpu_block('desktop')
     if blocked:sys.exit(blocked)
-    if shutil.disk_usage(ROOT).free<8*2**30:sys.exit('Insufficient disk headroom')
+    target=Path(os.environ.get('WITNESS_CAPTURES',str(ROOT/'Captures'))).resolve()
+    target.mkdir(parents=True,exist_ok=True)
+    if shutil.disk_usage(target).free<8*2**30:sys.exit('Insufficient capture disk headroom')
     import psutil
     for p in psutil.process_iter(['pid','name']):
         if p.info['name'] in ('UnrealEditor-Cmd.exe','UnrealEditor.exe'):
@@ -260,7 +269,7 @@ def main():
                 if str(PROJECT).lower() in [arg.lower() for arg in p.cmdline()] and '-RenderOffscreen' in p.cmdline():
                     sys.exit('A Witness capture is already active')
             except psutil.NoSuchProcess:pass
-    out=ROOT/'Captures'/datetime.now().strftime('%Y%m%d-%H%M%S')
+    out=target/datetime.now().strftime('%Y%m%d-%H%M%S')
     macro=out/'Binaries'
     macro.mkdir(parents=True)
     (out/'frames.txt').write_text(str(count))
@@ -290,7 +299,9 @@ def main():
     if ERRAND or WATER:cmd+=['-WitnessPreview']
     if BANKS:cmd+=['-WitnessPreview','-BanksPreview']
     if MARKET:cmd+=['-MarketPreview']
-    if '--dialogue' in sys.argv or '--errands' in sys.argv or SEVEN or PORTRAITS:
+    if PORTRAITS:cmd+=['-PortraitPreview']
+    if STREET:cmd+=['-StreetPreview']
+    if '--dialogue' in sys.argv or '--errands' in sys.argv or SEVEN or PORTRAITS or STREET:
         cmd.remove('-nosound')
         cmd+=['-sound','-DeterministicAudio']
     if PORTRAITS and '--hd' in sys.argv:

@@ -6,9 +6,15 @@
 
 ![A buyer at the Capernaum fish market in the Unreal Engine alpha](Captures/20261214-134905/view0391.png)
 
+## Rev 01 · Life in Capernaum
+
+[Watch both ways the net repair can play out](https://alex-blythe.com/games/witness/#rev-01). At dawn, Hanan and another fisherman discover a tear in the net. Stop to listen, lend a hand or carry on to market. They finish the conversation even if you never press a key.
+
+There are 15 optional encounters across Capernaum, Magdala, Tiberias and Cana. Keep walking and looking around as people talk. Move close and press **Q** to join, then **1** to help or **2** to ask a question. Press **Q** again or walk away to leave before answering. Press **J**, then **6** to see your notes. [Build Rev 01 from source](SETUP.md). The Windows download is an earlier build.
+
 ## Market performances
 
-[Watch all ten gameplay videos](https://alex-blythe.com/games/witness/#footage) or [compare the facial animation on a phone](https://alex-blythe.com/games/witness/footage/mouth-and-sunlight-phone.mp4). The December 19 source update adds independent lip movement, softer skin highlights, and new hair and facial animation for villagers. The Windows download is an earlier build.
+[Browse the ten earlier recordings](https://alex-blythe.com/games/witness/#footage) or [compare the facial animation on a phone](https://alex-blythe.com/games/witness/footage/mouth-and-sunlight-phone.mp4). The December 19 source update adds independent lip movement, softer skin highlights, and new hair and facial animation for villagers.
 
 ## Choose your beginning
 

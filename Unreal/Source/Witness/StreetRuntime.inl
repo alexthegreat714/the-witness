@@ -1,0 +1,331 @@
+// A reservation belongs to a place, never to the player's view target.
+// Advancing a beat, hearing a line, and accepting a prompt are independent.
+    using FBeat=Banks::FStreetBeat;
+    struct FStreetPair
+    {
+        FBeat Beat;
+        FVisit Feet[2];
+        FVector Mark[2],Home[2];
+        float FrameDebt=0;
+        bool Visible=false;
+    };
+    FStreetPair Pairs[Banks::StreetCount];
+    TArray<TWeakObjectPtr<AStaticMeshActor>> StreetBodies[Banks::StreetCount*2];
+    float StreetTime=0,SecondLeft=1,NextVisit[7]={},StreetHint=0;
+    int ClosestPair=-1,HeardPair=-1,HeardLine=-1,SpokeTo=-1,HintId=-1;
+    bool StreetPreview=false;
+    static FVector StreetCenter(int I)
+    {
+        const auto& Site=Banks::StreetSites[I];
+        return FVector(Site.X,Site.Y+(Site.Region?West::South:0.),Site.Region==3?680.:0.);
+    }
+    static int PairModel(int I,int Side)
+    {
+        const auto& Site=Banks::StreetSites[I];
+        return Side?Site.ModelB:Site.ModelA;
+    }
+    static double PairScale(int I,int Side)
+    {
+        if(I==9 || (I==3 && !Side))return Side?.71:.75;
+        return .92+.023*((I*3+Side)%5);
+    }
+    void StreetShow(int I,bool Show)
+    {
+        auto& P=Pairs[I];
+        if(P.Visible==Show)return;
+        for(int Side=0;Side<2;++Side)
+            for(auto& Part:StreetBodies[2*I+Side])if(Part.IsValid())Part->SetActorHiddenInGame(!Show);
+        P.Visible=Show;
+    }
+    void ResetStreet()
+    {
+        StopStreet();
+        for(int I=0;I<Banks::StreetCount;I++){StreetShow(I,false);Pairs[I]=FStreetPair{};}
+        for(float& Wait:NextVisit)Wait=0;
+        SpokeTo=HeardPair=HeardLine=HintId=ClosestPair=-1;
+        StreetTime=StreetHint=0;SecondLeft=1;
+    }
+    void PrepareStreet()
+    {
+        StreetPreview=Survey && FParse::Param(FCommandLine::Get(),TEXT("StreetPreview"));
+        for(auto& Parts:StreetBodies)Parts.Reset();
+        // The original pier cast already has the fitted heads. Copy the fitted
+        // sections lazily, never spawn a second pawn, camera, or input receiver.
+    }
+    void DressPair(int I)
+    {
+        for(int Side=0;Side<2;++Side)
+        {
+            auto& Parts=StreetBodies[2*I+Side];
+            if(!Parts.IsEmpty())continue;
+            for(auto& Person:Cast[PairModel(I,Side)])if(Person.IsValid())
+            {
+                auto* Source=CastChecked<AStaticMeshActor>(Person.Get())->GetStaticMeshComponent();
+                auto* Other=Active->SpawnActor<AStaticMeshActor>();
+                if(!Other)continue;
+                Other->SetActorHiddenInGame(true);
+                auto* C=Other->GetStaticMeshComponent();
+                C->SetMobility(EComponentMobility::Movable);
+                C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                C->SetStaticMesh(Source->GetStaticMesh());
+                for(int Slot=0;Slot<Source->GetNumMaterials();++Slot)C->SetMaterial(Slot,Source->GetMaterial(Slot));
+                C->SetBoundsScale(1.42f);
+                Other->SetActorScale3D(FVector(PairScale(I,Side)));
+                Parts.Add(Other);
+            }
+            FitSteps(Parts);
+        }
+    }
+    void OpenStreet(int I)
+    {
+        const auto& Site=Banks::StreetSites[I];
+        FStreetPair& P=Pairs[I];
+        P.Beat.Start();
+        const FVector Mid=StreetCenter(I);
+        const bool Gate=Site.Region==2;
+        const FVector Axis=Gate?FVector(0,1,0):I==0?FVector(.80,-.60,0):FVector(1,0,0);
+        for(int Side=0;Side<2;++Side)
+        {
+            auto& V=P.Feet[Side];V=FVisit{};
+            double Sign=Side?-1.:1.;
+            P.Mark[Side]=Mid+Axis*Sign*(I==9?55.:76.);
+            P.Home[Side]=P.Mark[Side]+(Gate?FVector(47,Sign*224,0):FVector(Sign*(Side?216:147),Site.Y>0?-67:65,0));
+            if(I==0)P.Home[Side]=Side?FVector(778,137,0):FVector(1250,199,0);
+            V.Position=P.Home[Side];
+            V.Heading=(P.Mark[Side]-V.Position).Rotation().Yaw*UE_DOUBLE_PI/180.;
+        }
+        if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_OPEN id=%d"),I);
+    }
+    bool StreetFree()const
+    {
+        return Panel==EPanel::Outside && !FishPanel && !Walk.Journal && !Walk.Weaving && Job<0 &&
+            !Counter.Working && !Lake.Aboard && !Supporting() && !Walk.Hide && (!Tale.Bank || Valley.Area) &&
+            !AtArbel() && !Fisher.InCity() && Walk.Remaining<=0 && ArrivalCover<=0;
+    }
+    bool StreetAddressed(const FVector& Place)const
+    {
+        if(FVector::DistSquared2D(Place,Walk.Location)>365.*365.)return false;
+        const auto* Goal=Target();
+        return Panel==EPanel::Trade?Trade>=0 && FVector::DistSquared2D(Place,West::Feet(Trade))<110.*110.:
+            Goal && (FishPanel || Panel==EPanel::Choice || Walk.Remaining>0) &&
+            FVector::DistSquared2D(Place,Goal->Where)<180.*180.;
+    }
+    void WatchStreet(const FVector& Place,int Index,double& Facing)const
+    {
+        // A raised voice catches a few bystanders for a beat. Avoid a chorus
+        // of heads all pivoting at once, or tracking the player walking by.
+        if(HeardPair<0 || HeardLine<0 || InConversation() || (Index+HeardPair)%3==1)return;
+        const auto& P=Pairs[HeardPair];
+        const float Delay=.21f+.12f*(Index%5);
+        if(P.Beat.Age<Delay || P.Beat.Age>Delay+1.36f)return;
+        const FVector Delta=P.Feet[HeardLine%2].Position-Place;
+        if(Delta.SizeSquared2D()>530.*530.)return;
+        const auto Look=FMath::Atan2(Delta.Y,Delta.X);
+        Facing+=FMath::Clamp(FMath::UnwindRadians(Look-Facing),-1.1,1.1);
+    }
+    void MovePair(int I,int Side,float Dt,double Distance,double Sec)
+    {
+        auto& P=Pairs[I];auto& V=P.Feet[Side];auto& Beat=P.Beat;
+        const int Model=PairModel(I,Side),Member=2*I+Side;
+        const bool Returning=Beat.Phase>=FBeat::Departure;
+        const bool Walking=Returning || Beat.Phase==FBeat::Approach;
+        const FVector Dest=Returning?P.Home[Side]:P.Mark[Side];
+        const FVector Delta=Dest-V.Position;
+        const double Gap=Delta.Size2D();
+        const bool Going=Walking && Gap>1 && Beat.Age>(Returning?.22+Side*.58:Side*.24);
+        FVector Toward=P.Feet[1-Side].Position-V.Position;
+        const bool WithPlayer=Beat.Joined && !Returning && Distance<430;
+        if(WithPlayer)Toward=Walk.Location-V.Position;
+        if(Returning && !Going && Gap<=1)Toward=P.Mark[Side]-V.Position;
+        if(Going || (Beat.Phase==FBeat::Approach && Beat.Age<0))Toward=Delta;
+        double Pace=(89.+(I*11+Side*7)%29)*(I==10?.73:1.);
+        FVector Aim=Toward.GetSafeNormal2D();
+        // Yield a shoulder of the lane to the first-person pawn.
+        const FVector Player=Walk.Location-V.Position;
+        if(Going && Player.Size2D()<100. && Player.Dot(Aim)>0 && Gap>65 && V.Blocked<1.6)
+        {
+            const FVector Across(-Aim.Y,Aim.X,0.);
+            if(!V.Offset)V.Offset=Player.Dot(Across)>0?-1.:1.;
+            V.Blocked+=Dt;
+            Aim=(Aim*.55+Across*V.Offset).GetSafeNormal2D();
+        }
+        const double Turn=FMath::UnwindRadians(FMath::Atan2(Aim.Y,Aim.X)-V.Heading);
+        V.Heading+=FMath::Clamp(Turn,-3.2*Dt,3.2*Dt);
+        const double Desired=Going?FMath::Min(Pace,FMath::Sqrt(420.*Gap))*FMath::Clamp(1.-FMath::Abs(Turn)*.63,0.,1.):0.;
+        V.Speed+=FMath::Clamp(Desired-V.Speed,-Dt*330.,Dt*242.);
+        const double Stride=Going?FMath::Min(Gap,V.Speed*Dt):0.;
+        V.Travel+=Stride;
+        V.Position+=Stride*Aim;
+        V.Blend+=(V.Speed/Pace-V.Blend)*(1.-FMath::Exp(-9.*Dt));
+        if(!P.Visible)return;
+        const auto& Source=Shore::Bodies[Model];
+        FVector Feet=V.Position;
+        if(!Banks::StreetSites[I].Region)
+            Feet.Z=StreetHeight(Feet.X,Feet.Y)-StreetHeight(Source.Feet.X,Source.Feet.Y)*PairScale(I,Side);
+        const int Line=Beat.Line();
+        const bool Speaks=Line>=0 && Side==Line%2 && Beat.Age<StreetDuration(I,Line);
+        float Pose[14]={};
+        float Stress=Speaks?StreetPose(I,Line,Beat.Age,Pose):0;
+        double Yaw=V.Heading;
+        FQuat Leaning=FQuat::Identity;
+        MerchantStride(StreetBase-PierCount+Member,Sec,Dt,Feet,Yaw,Leaning);
+        if(!Going && Beat.Phase>=FBeat::Opening && Beat.Phase<=FBeat::Ending)
+        {
+            // Open the shoulders a little toward the aisle. A listener nods
+            // after a line, rather than mimicking each syllable.
+            const double TurnOut=WithPlayer?0.:(Side?-1.:1.)*(Banks::StreetSites[I].Y>0?.26:-.26);
+            Yaw+=TurnOut;
+            auto& Motion=Moves[StreetBase+Member];
+            if(Speaks || WithPlayer)
+            {
+                Motion.AimYaw=-TurnOut*.6;
+                Motion.AimPitch=WithPlayer?.025:-.06;
+                Motion.NextLook=Sec+.32;
+            }
+            const double Nod=(!Speaks && Beat.Phase==FBeat::Pause)?MarketBeat(Beat.Age,.07,.30,.38,.71):0.;
+            Leaning=FQuat(FVector(-FMath::Sin(Yaw),FMath::Cos(Yaw),0.),.035*Nod+.023*Stress)*Leaning;
+        }
+        auto& Parts=StreetBodies[Member];
+        Footfall(Parts,V,Model);
+        if(Distance<4000.)PerformResident(Parts,StreetBase+Member,Model,Sec,Dt,V.Blend,Speaks,Stress,
+            false,Speaks && Distance<1500.?I:-1,Line,Beat.Age);
+        const FQuat Q=Leaning*FQuat(FVector::UpVector,Yaw-Source.Heading);
+        FVector Base=Feet-Q.RotateVector(Source.Feet*PairScale(I,Side));
+        for(auto& Part:Parts)if(Part.IsValid())Part->SetActorLocationAndRotation(Base,Q,false,nullptr,ETeleportType::TeleportPhysics);
+    }
+    void StreetTick(UWorld* World,APlayerController* PC,float Dt)
+    {
+        if(StreetPreview)
+        {
+            const FVector Ear=PC->GetPawn()->GetPawnViewLocation();
+            UE_LOG(LogTemp,Display,TEXT("STREET_EAR xyz=%.1f,%.1f,%.1f yaw=%.1f"),Ear.X,Ear.Y,Ear.Z,PC->GetControlRotation().Yaw);
+        }
+        if(Walk.Journal || Panel==EPanel::Map || Panel==EPanel::Again || Panel==EPanel::Given ||
+           Panel==EPanel::Byname || Panel==EPanel::Select || Panel==EPanel::Chronicle || Panel==EPanel::Receipts || Panel==EPanel::Finish)
+        {
+            if(HeardPair>=0){StopStreet();HeardPair=HeardLine=-1;}
+            return;
+        }
+        const float Step=FMath::Min(.15f,Dt);
+        StreetTime+=Step;StreetHint-=Step;
+        if((SecondLeft-=Step)<=0){Tale.Street.Second();SecondLeft+=1;}
+        ClosestPair=-1;
+        int Audible=-1,Line=-1;
+        bool Write=false;
+        double Nearest=980;
+        const bool Free=StreetFree();
+        const int Region=AtArbel() || Fisher.InCity() || (!Valley.Area && Tale.Bank) || Fisher.Offshore()?-1:Valley.Area;
+        for(int I=0;I<Banks::StreetCount;I++)
+        {
+            const auto& Site=Banks::StreetSites[I];auto& P=Pairs[I];auto& Beat=P.Beat;
+            auto& Next=NextVisit[Site.Group];
+            const bool Present=Region==Site.Region;
+            if(Beat.Phase==FBeat::Rest || Beat.Phase==FBeat::Home)
+            {
+                // The player may already be facing the pier on arrival. Stage the
+                // crew at their work positions before their first walk begins.
+                const bool AtRack=I==0 && Beat.Phase==FBeat::Rest;
+                if(!Present || !Banks::StreetOpen(Tale,Fisher,I) || (!AtRack && StreetTime<Site.First) || StreetTime<Next ||
+                    (Fisher.Mode==2 && Fisher.Scene<=12 && (I==1 || I==6 || I==8)) ||
+                    (I==0 && Fisher.Mode==1 && Fisher.Watch!=FNet::Family))
+                {
+                    if(P.Visible)
+                    {
+                        const double D=FVector::Dist2D(StreetCenter(I),Walk.Location);
+                        if(!Present || D>1300.)StreetShow(I,false);
+                        else for(int Side=0;Side<2;++Side)MovePair(I,Side,Step,D,World->GetTimeSeconds());
+                    }
+                    continue;
+                }
+                Next=StreetTime+60.f;
+                OpenStreet(I);
+                if(AtRack)Beat.Age=FMath::Min(0.f,StreetTime-Site.First);
+            }
+            const FVector Mid=StreetCenter(I);
+            const double D=Present?FVector::Dist2D(Mid,Walk.Location):1.e6;
+            if(D<5100. && !P.Visible)DressPair(I);
+            StreetShow(I,D<5100.);
+            if(SpokeTo==I && (!Free || D>435.))
+            {
+                Beat.Leave();SpokeTo=-1;
+                if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_LEAVE id=%d distance=%.0f"),I,D);
+            }
+            P.FrameDebt+=Step;
+            const float Period=D<1500.?0.f:D<4000.?.065f:D<10000.?.15f:D<30000.?.45f:1.f;
+            if(P.FrameDebt<Period)continue;
+            // Distant residents retain the same walk and speech clock, with no
+            // mesh writes outside the visible strip. Bound travel integration.
+            const float Total=P.FrameDebt;P.FrameDebt=0;
+            bool Arrived=true;
+            for(int Side=0;Side<2;++Side)
+            {
+                for(float T=Total;T>0;T-=.1f)
+                    MovePair(I,Side,FMath::Min(.1f,T),D,World->GetTimeSeconds());
+                const auto Dest=Beat.Phase==FBeat::Departure?P.Home[Side]:P.Mark[Side];
+                Arrived&=FVector::Dist2D(P.Feet[Side].Position,Dest)<1.5;
+            }
+            const int Was=Beat.Phase;
+            Beat.Tick(Total,Arrived,Beat.Line()<0?0.f:StreetDuration(I,Beat.Line()));
+            if(SpokeTo==I && !Beat.Answer && Beat.Phase==FBeat::Ending)
+            {
+                // The invitation expired. Let the pair finish without a stale choice prompt.
+                SpokeTo=-1;Beat.Joined=false;
+            }
+            if(Test && Was!=Beat.Phase)UE_LOG(LogTemp,Display,TEXT("STREET_PHASE id=%d phase=%d answer=%d distance=%.0f"),I,Beat.Phase,Beat.Answer,D);
+            if(Beat.Phase==FBeat::Departure && Was!=Beat.Phase)
+            {
+                if(SpokeTo==I)SpokeTo=-1;
+                if(!Beat.Answer){Tale.Street.Pass(I,Beat.Seen,Beat.Interrupted);Write|=Beat.Seen;}
+            }
+            if(Beat.Phase==FBeat::Home)
+            {
+                Next=StreetTime+7.f+I%6;
+                if(D>1200.)StreetShow(I,false);
+                continue;
+            }
+            if(Beat.Phase<FBeat::Opening || Beat.Phase>FBeat::Ending)continue;
+            if(Free && D<340. && Beat.CanJoin() && (SpokeTo<0 || SpokeTo==I))
+            {
+                const double Aim=(Mid-Walk.Location).GetSafeNormal2D().Dot(PC->GetControlRotation().Vector());
+                if(Aim>.12 || D<145 || Beat.Joined)ClosestPair=I;
+            }
+            if(D<Nearest && !Lake.Aboard && (SpokeTo<0 || I==SpokeTo))
+            {
+                Nearest=D;Audible=I;Line=Beat.Line();
+            }
+        }
+        if(Audible>=0 && Nearest<685. && Free && Line>=0)Pairs[Audible].Beat.Seen=true;
+        if(Audible!=HeardPair || Line!=HeardLine)
+        {
+            HeardPair=Audible;HeardLine=Line;
+            if(Line<0)StopStreet();
+            else SpeakStreet(Audible,Line,Pairs[Audible].Feet[Line%2].Position,Pairs[Audible].Beat.Age);
+        }
+        if(Write)SaveCamp();
+    }
+    bool StreetInput(APlayerController* PC)
+    {
+        if(!StreetFree())return false;
+        auto Hit=[&](const FKey& K){return PC->WasInputKeyJustPressed(K);};
+        if(SpokeTo>=0)
+        {
+            auto& Beat=Pairs[SpokeTo].Beat;
+            if(Hit(EKeys::BackSpace) || Hit(EKeys::E) || Hit(EKeys::Q))
+            {
+                Beat.Leave();SpokeTo=-1;
+                return !Hit(EKeys::E);
+            }
+            const int N=Hit(EKeys::One)?1:Hit(EKeys::Two)?2:0;
+            if(!N || !Beat.CanJoin())return false;
+            if(!Banks::StreetAnswer(Tale,Fisher,SpokeTo,N)){StreetHint=2.f;HintId=SpokeTo;return true;}
+            Beat.Answer=N;StreetHint=0;
+            if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_ANSWER id=%d answer=%d pawn=%d move=%d look=%d"),
+                SpokeTo,N,int(PC->GetViewTarget()==PC->GetPawn()),int(!PC->IsMoveInputIgnored()),int(!PC->IsLookInputIgnored()));
+            SaveCamp();return true;
+        }
+        if(ClosestPair<0 || !Hit(EKeys::Q))return false;
+        SpokeTo=ClosestPair;
+        Pairs[SpokeTo].Beat.Join();
+        if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_JOIN id=%d"),SpokeTo);
+        return true;
+    }

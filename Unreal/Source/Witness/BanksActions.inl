@@ -54,7 +54,8 @@ int AvailableJob()const
         case Gate:Walk.Say(TEXT("THREE DAYS LATER    /    THE JORDAN"),Tale.Wanted>=2?TEXT("They searched your bag at the gate. You catch up with the caravan at the river."):TEXT("The road disappears into reeds. You hear voices over the running water."),6);break;
         case Jordan:Walk.Say(TEXT("A TRAVELER"),TEXT("I was here yesterday. John told the man beside me to share his second tunic. Look down there."),7);break;
         case Water:
-            Baptism=6;PC->SetControlRotation((FVector(-16600,-178,80)-Walk.Location).Rotation());
+            Baptism=6;
+            if(Survey)PC->SetControlRotation((FVector(-16600,-178,80)-Walk.Location).Rotation());
             Walk.Say(TEXT("THE WILDERNESS    /    AD 28"),TEXT("A stranger goes down into the water. For once the crowd is quiet."),6);break;
         case Report:Panel=EPanel::Choice;break;
         case Crossing:case After:case End:
@@ -86,6 +87,49 @@ int AvailableJob()const
         }
         Resolve(PC,1);
     }
+    // Walk off without answering. Use an outer radius so a step away from
+    // a stall doesn't cancel a negotiation, or looking away end a visit.
+    bool LeftConversation(APlayerController* PC)
+    {
+        if(Walk.Journal || Lake.Aboard)return false;
+        const auto Away=[&](const FVector& Where,double Reach)
+        {
+            return FVector::Dist2D(Walk.Location,Where)>Reach+150.;
+        };
+        if(Counter.Working && !InspectingCounter() && Away(NetMark.Where,NetMark.Reach))
+        {
+            if(Test)UE_LOG(LogTemp,Display,TEXT("WALKAWAY stall=%d coins=%d debt=%d distance=%.0f pawn=%d move=%d look=%d"),
+                Fisher.Scene,Tale.Coins,Tale.Debt,FVector::Dist2D(Walk.Location,NetMark.Where),
+                int(PC->GetViewTarget()==PC->GetPawn()),int(!PC->IsMoveInputIgnored()),int(!PC->IsLookInputIgnored()));
+            EndCounter(PC);
+            return true;
+        }
+        if(Panel==EPanel::Outside && FishPanel && KinPage>=0 && Away(FisherTalkAt.Where,FisherTalkAt.Reach))
+        {
+            if(ReadBeat>=0)CloseFisherReply(PC,false,true);
+            else{FishPanel=false;KinPage=0;Grace=0;}
+            return true;
+        }
+        if(Panel==EPanel::Visitor)
+        {
+            const auto& V=Banks::People[Banks::Pilgrim[Visitor]];
+            if(!Away(FVector(V.X,V.Y,0),290))return false;
+            Visitor=-1;
+        }
+        else if(Panel==EPanel::Trade)
+        {
+            if(!Away(West::Feet(Trade),381))return false;
+            Trade=-1;
+        }
+        else if(Panel==EPanel::Choice && Tale.Stage!=Banks::Crossing)
+        {
+            const auto* Here=Target();
+            if(!Here || !Away(Here->Where,Here->Reach))return false;
+        }
+        else return false;
+        Panel=EPanel::Outside;
+        return true;
+    }
     void RunBanks(UWorld* World,APlayerController* PC,float Dt)
     {
         using namespace Banks;
@@ -95,13 +139,20 @@ int AvailableJob()const
         for(int I=0;I<8;I++)if(Key(Keys[I]))N=I+1;
         const bool Confirm=Key(EKeys::E)||Key(EKeys::Enter);
         const bool Cancel=Key(EKeys::BackSpace);
+        const bool WalkedAway=LeftConversation(PC);
         if(!Walk.Journal && Panel==EPanel::Outside)CarryStep(PC,Dt);
-        const bool Freeze=Panel!=EPanel::Outside || Walk.Journal || Walk.Weaving || Job>=0 || FishPanel || Counter.Working;
+        const bool Speaking=Panel==EPanel::Visitor || Panel==EPanel::Trade ||
+            (Panel==EPanel::Choice && Tale.Stage!=Crossing);
+        const bool Freeze=(Panel!=EPanel::Outside && !Speaking) || Walk.Journal || Walk.Weaving || Job>=0 ||
+            (FishPanel && KinPage<0) || InspectingCounter();
         const bool HoldStill=Freeze || (Supporting() && Grip<=0);
         if(HoldStill!=Lock){PC->SetIgnoreMoveInput(HoldStill);PC->SetIgnoreLookInput(HoldStill);Lock=HoldStill;}
         District(World,Dt);Lake.Tick(PC,Dt);NightSet(World,PC,Dt);
         DashMarket(World,PC,Dt);
         CastTick(PC,Dt);
+        // Consume a tap on the exit frame rather than immediately starting a
+        // different interaction on the far side of a crowded street.
+        if(WalkedAway)return;
         if(Counter.Working){CounterInput(PC,Dt,Confirm,Cancel);return;}
         if(!Freeze)
         {
@@ -111,7 +162,7 @@ int AvailableJob()const
                 ReturnToLand(PC);
             else if(!Valley.Area && !Tale.Bank && (Walk.Location.X< -6060. || Walk.Location.Z< -275.))
                 Travel(PC,{-5420,0,147},0);
-            if(Key(EKeys::H))Walk.Hide=!Walk.Hide;
+            if(Key(EKeys::H) && !Speaking && !FishPanel)Walk.Hide=!Walk.Hide;
             if(Walk.Hide)return;
         }
         if(Key(EKeys::M) && !Lake.Aboard && !Walk.Weaving && Job<0 && !FishPanel && (!Fisher.Active()||Fisher.Mode==3))
@@ -132,14 +183,16 @@ int AvailableJob()const
         {
             if(Key(EKeys::R) && (PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift)))
             {Walk.Journal=false;BeforeMap=Panel;Panel=EPanel::Again;}
-            else if(N>=1 && N<=5)
+            else if(N>=1 && N<=6)
             {
                 Spread=N-1;
                 if(Test && Spread==4)UE_LOG(LogTemp,Display,TEXT("PRACTICE journal open"));
+                if(Test && Spread==5)UE_LOG(LogTemp,Display,TEXT("STREET_JOURNAL net=%d"),Tale.Street.Result[0]);
             }
             else if(Cancel)Walk.Journal=false;
             return;
         }
+        if(StreetInput(PC))return;
         if(Panel==EPanel::Map||Panel==EPanel::Trade||(Valley.Area&&Panel==EPanel::Outside))
         {
             WestInput(PC,N,Confirm,Cancel,Key(EKeys::Q),Key(EKeys::T),Key(EKeys::P));return;

@@ -56,14 +56,47 @@ using namespace Banks;
             Text(Caption,L+X+46,Y0+Y+7,25,Enabled?Paper:Mist,false,Width-61);
         };
         auto DateLine=[&](){return FString::Printf(TEXT("%s     %02d:%02d     /     %d copper     %d bread     %d owed"),Days[(Tale.Day+(Tale.Minute>=1080))%7],Tale.Minute/60,Tale.Minute%60,Tale.Coins,Tale.Bread,Tale.Debt);};
+        // Keep live exchanges down by the subtitles, leaving the street and
+        // the speaker visible. Only the map, journal and chapter pages use paper.
+        auto StreetCaption=[&](FString Speaker,FString Title,FString Speech,int Choices,
+                               FString Note=FString(),bool Answered=false)
+        {
+            Heading(Speaker,Title);
+            Wash(W-330,27,316,44,.69f,30);
+            Text(Answered?TEXT("E   Continue    /    Walk away"):TEXT("Answer by number or walk away"),W-174,39,17,Paper,true,262);
+            TArray<FString> Rows;
+            while(Speech.Len()>89)
+            {
+                int Split=89;
+                while(Split>0 && Speech[Split]!=' ')--Split;
+                if(!Split)Split=89;
+                Rows.Add(Speech.Left(Split));
+                Speech=Speech.Mid(Split).TrimStart();
+            }
+            Rows.Add(Speech);
+            const float Height=31+Rows.Num()*26+Choices*30+(Note.IsEmpty()?0:25);
+            float Y=H-Height-26;
+            Wash(C-551,Y,1102,Height,.82f,94);
+            Y+=11;
+            for(const auto& Line:Rows){Text(Line,C,Y,21,Paper,true,908);Y+=26;}
+            if(!Note.IsEmpty()){Text(Note,C,Y+1,17,Amber,true,902);Y+=25;}
+            if(Choices)Rect(C-430,Y+3,860,1,Rule);
+            return Y+9;
+        };
+        auto StreetOption=[&](float Y,int I,const FString& Label,bool Enabled=true)
+        {
+            Text(FString::FromInt(I+1),C-418,Y+I*30,20,Amber,true);
+            Text(Label,C-386,Y+I*30,21,Enabled?Paper:Mist,false,810);
+        };
         const auto* Mark=Target();
+#include "StreetHUD.inl"
 #include "WestOverlay.inl"
 #include "MarketHUD.inl"
 #include "FisherHUD.inl"
         if(SaveError){Rect(0,0,W,28,Ink);Text(TEXT("Checkpoint failed. This session is still playable."),C,4,18,Amber,true);}
         if(Walk.Journal)
         {
-            PaperPage(FString(TEXT("THE WITNESS     /     "))+Origins[Tale.Route],Signed(),TEXT("1 Journey    2 Reports    3 Standing    4 Places    5 Skills    J Close    Shift + R Restart"));
+            PaperPage(FString(TEXT("THE WITNESS     /     "))+Origins[Tale.Route],Signed(),TEXT("1 Journey   2 Reports   3 Standing   4 Places   5 Skills   6 Street   J Close   Shift + R Restart"));
             if(Spread==4)
             {
                 const auto& Skills=Tale.Practice;

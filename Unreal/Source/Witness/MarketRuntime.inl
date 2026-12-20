@@ -2,6 +2,17 @@
 #include "Donkey.inl"
     Banks::FCounter Counter;
     TWeakObjectPtr<ACameraActor> TableCam;
+    bool CounterFocused=false;
+    // Only tasks that require inspecting an object borrow the lens. The
+    // portrait reel is explicitly requested and runs in a save-isolated world.
+    bool InspectingCounter()const
+    {
+        if(!Counter.Working)return false;
+        const int I=Fisher.Scene;
+        static const bool PortraitReel=FParse::Param(FCommandLine::Get(),TEXT("PortraitPreview"));
+        return I==0 || (I==1 && !Counter.Phase) || (I==5 && Counter.Phase==1) || I==6 ||
+            (Survey && PortraitReel);
+    }
     TWeakObjectPtr<APlayerController> CounterViewer;
     TWeakObjectPtr<APawn> CounterBody;
     void ShowFirstPersonBody()
@@ -69,20 +80,27 @@
             for(int I=0;I<PropCount;I++)if(It->ActorHasTag(Tags[I])){Stock[I].Add(*It);Count++;}
         if(Test)UE_LOG(LogTemp,Display,TEXT("STALL %d mesh sections"),Count);
     }
+    void LowerCounterCamera(APlayerController* PC)
+    {
+        if(!CounterFocused)return;
+        ShowFirstPersonBody();
+        PC->SetViewTargetWithBlend(PC->GetPawn(),.27f,VTBlend_Cubic);
+        CounterFocused=false;
+    }
     void EndCounter(APlayerController* PC)
     {
-        ShowFirstPersonBody();
-        if(Counter.Working && TableCam.IsValid())PC->SetViewTargetWithBlend(PC->GetPawn(),.27f,VTBlend_Cubic);
+        LowerCounterCamera(PC);
         Counter={};Pan=0;
     }
     void ResetMarket()
     {
         ShowFirstPersonBody();
+        CounterFocused=false;
         Counter={};LastSale=-1;AnswerTime=0;Pan=Shake=0;Ascent=0;Leading=false;PackPlace={-1540,-124,0};
     }
     void CameraAtCounter(APlayerController* PC)
     {
-        if(!TableCam.IsValid() || !Counter.Working)return;
+        if(!InspectingCounter() || !TableCam.IsValid()){LowerCounterCamera(PC);return;}
         if(CounterBody.Get()!=PC->GetPawn())
         {
             ShowFirstPersonBody();
@@ -129,7 +147,11 @@
         Depth.DepthOfFieldFocalDistance=FVector::Distance(Eye,Look);
         Depth.DepthOfFieldSensorWidth=32.f;
         Depth.DepthOfFieldFstop=5.0f;
-        if(PC->GetViewTarget()!=TableCam.Get() && T==0)PC->SetViewTargetWithBlend(TableCam.Get(),.36f,VTBlend_Cubic);
+        if(!CounterFocused)
+        {
+            PC->SetViewTargetWithBlend(TableCam.Get(),.36f,VTBlend_Cubic);
+            CounterFocused=true;
+        }
     }
     void DashMarket(UWorld* World,APlayerController* PC,float Dt)
     {
@@ -152,7 +174,7 @@
             }
         };
         FVector View=Walk.Location+FVector(0,0,63);
-        if(Work && TableCam.IsValid())View=TableCam->GetActorLocation();
+        if(CounterFocused && TableCam.IsValid())View=TableCam->GetActorLocation();
         FVector Feet[]={{-2790,-204,0},{-2922,-217,0},{-2680,-180,0},{-3200,-182,0},{-1453,171,0}};
         const int Talker=Speaker==2?1:Speaker==3?2:Speaker==4?3:Speaker==5?4:
             (Speaker==1 || Speaker==6)?0:-1;

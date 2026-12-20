@@ -68,7 +68,6 @@ if(Panel==EPanel::Map)
         if(Panel==EPanel::Trade)
         {
             const auto& JobInfo=Work[Trade];
-            PaperPage(JobInfo.Speaker,JobInfo.Title,Receipt?TEXT("E   Back to the road"):TEXT("1 - 3   Answer      Backspace   Step away"));
             const bool Early=Trade==7&&(Receipt?!Valley.Learned:!Tale.Testimony);
             const bool Harvest=Trade==8&&!Valley.Learned;
             const TCHAR* Preparation[]={TEXT("Help the servants draw water."),TEXT("Set the tables by the awning."),TEXT("Ask the steward for a fee.")};
@@ -80,17 +79,18 @@ if(Panel==EPanel::Map)
             {
                 const int K=Valley.Done[Trade]-1;
                 const auto& Answer=JobInfo.Reply[K];
-                Lines(ChoiceText(K),165,22,Amber);
-                Lines(Early?Prepared[K]:Harvest?Picked[K]:Answer.Result,234,23,Paper,63);
-                Lines(FString::Printf(TEXT("%s   %+d       /       Honor   %+d       /       Purse   %d"),Factions[Answer.Group],Answer.Delta,Answer.Honor,Tale.Coins),357,20,Amber);
                 const int Skill=FExperience::Western(Trade,K+1,Early||Harvest);
-                Lines(FString::Printf(TEXT("%d of 13 stops complete     /     %s   %d XP     /     M   Map after this visit"),Valley.Count(),FExperience::Name(Skill),Tale.Practice.XP[Skill]),444,18,Mist,85);
+                StreetCaption(JobInfo.Speaker,JobInfo.Title,
+                    FString(ChoiceText(K))+TEXT("   ")+(Early?Prepared[K]:Harvest?Picked[K]:Answer.Result),0,
+                    FString::Printf(TEXT("%s  %+d   /   Honor  %+d   /   Purse  %d   /   %s  %d XP   /   %d of 13 stops   /   M   Map after visit"),
+                    Factions[Answer.Group],Answer.Delta,Answer.Honor,Tale.Coins,FExperience::Name(Skill),Tale.Practice.XP[Skill],Valley.Count()),true);
             }
             else
             {
-                Lines(Early?TEXT("Six jars stand empty beside the courtyard. A household is preparing for a wedding. You have time to help before the guests arrive."):Harvest?TEXT("Tirzah asks you to carry a wedding invitation down to the lake. A trader on the path wants to know which families will be away from home."):JobInfo.Body,152,21,Paper,72);
-                Lines(PriorWord(Trade),273,17,Amber,84);
-                for(int I=0;I<3;I++)Pick(I+1,ChoiceText(I),331+59*I);
+                const float RowsY=StreetCaption(JobInfo.Speaker,JobInfo.Title,
+                    Early?TEXT("Six jars stand empty beside the courtyard. A household is preparing for a wedding. You have time to help before the guests arrive."):Harvest?TEXT("Tirzah asks you to carry a wedding invitation down to the lake. A trader on the path wants to know which families will be away from home."):JobInfo.Body,
+                    3,PriorWord(Trade));
+                for(int I=0;I<3;I++)StreetOption(RowsY,I,ChoiceText(I));
             }
             return;
         }

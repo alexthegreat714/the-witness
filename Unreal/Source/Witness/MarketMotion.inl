@@ -35,7 +35,7 @@
     {
         FVector Prev=FVector::ZeroVector;
         double Last=-1,Phase=0,Angle=0,Pace=0;
-    } StreetStep[UE_ARRAY_COUNT(Banks::People)+UE_ARRAY_COUNT(West::Actors)];
+    } StreetStep[UE_ARRAY_COUNT(Banks::People)+UE_ARRAY_COUNT(West::Actors)+2*Banks::StreetCount];
 
     void FindMerchants(UWorld* World)
     {

@@ -46,7 +46,7 @@
         const FString SoundPath=TEXT("/Game/FirstCatch/Banks/Voice/")+Key+TEXT(".")+Key;
         if(auto* Wave=LoadObject<USoundWave>(nullptr,*SoundPath))
         {
-            UGameplayStatics::PlaySound2D(Active.Get(),Wave,.74f);
+            CallFromRoad(Wave);
             if(Test)UE_LOG(LogTemp,Display,TEXT("BANKS caller %s"),*Key);
         }
     }
@@ -90,7 +90,7 @@
         Body+=FString::Printf(TEXT("#%08x"),FCrc::StrCrc32(*Body));
         const FString Path=JournalPath(),Temp=Path+(Test?FString::Printf(TEXT(".qa-%u.tmp"),FPlatformProcess::GetCurrentProcessId()):FString(TEXT(".tmp"))),Prev=Path+TEXT(".bak");
         Banks::FStory Check;
-        bool OK=Tale.Valid()&&Valley.Valid()&&FFileHelper::SaveStringToFile(Body,*Temp)&&Restore(Temp,Check)&&Check.Practice.Same(Tale.Practice);
+        bool OK=Tale.Valid()&&Valley.Valid()&&FFileHelper::SaveStringToFile(Body,*Temp)&&Restore(Temp,Check)&&Check.Practice.Same(Tale.Practice)&&Check.Street.Same(Tale.Street);
         if(Test)UE_LOG(LogTemp,Display,TEXT("PRACTICE craft=%d trade=%d insight=%d fellowship=%d save=%d"),
             Tale.Practice.XP[0],Tale.Practice.XP[1],Tale.Practice.XP[2],Tale.Practice.XP[3],int(OK));
         if(OK && !Test)
@@ -225,10 +225,11 @@
             }
             const auto& Source=Shore::Bodies[V.Model];
             double Facing=V.Heading;
-            if((!River && FVector::Dist2D(Walk.Location,FVector(X,Y,Z))<360. && V.Duty!=3) ||
+            if((!River && StreetAddressed(FVector(X,Y,Z)) && V.Duty!=3) ||
                (Panel==EPanel::Visitor && I==Banks::Pilgrim[Visitor]))
                 Facing=FMath::Atan2(Walk.Location.Y-Y,Walk.Location.X-X);
             FVector Loc(X,Y,Z);
+            if(Show && !River && V.Duty!=3 && !Mate)WatchStreet(Loc,I,Facing);
             if(Show && (I==8||I==12||I==13))
             {
                 LocalErrand(I,Dt,Loc,Facing);
@@ -292,6 +293,7 @@
         Tale={};Job=-1;Lock=false;SaveError=false;Clock=0;Baptism=0;YoungMode=false;
         Populate(World);
         PreparePerformances();
+        PrepareStreet();
         Panel=EPanel::Select;
         // A save-isolated film take can start on the morning after the rescue.
         // No gifts or overrides for the negotiations or trail that follow.

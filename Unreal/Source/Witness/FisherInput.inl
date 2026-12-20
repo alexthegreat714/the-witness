@@ -29,6 +29,24 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
         else PC->GetPawn()->AddMovementInput(Direction,AtArbel()?.83f:1.f);
         if(Test && ++TravelLog%24==0)UE_LOG(LogTemp,Display,TEXT("FEET %d/%d %.0f %.0f %.0f"),Fisher.Scene,Ascent,Walk.Location.X,Walk.Location.Y,Walk.Location.Z);
     }
+    // A reply can already have advanced the quest to another place. Keep the
+    // conversation attached to the person here until their reply is dismissed.
+    Shore::FStop FisherTalkAt{};
+    void OpenFisherTalk()
+    {
+        FisherTalkAt=NetMark;
+        FishPanel=true;
+    }
+    void CloseFisherReply(APlayerController* PC,bool ContinueHere,bool WalkedAway=false)
+    {
+        const int Last=ReadBeat;ReadBeat=-1;FishPanel=false;Attempt=0;Noticed=false;
+        if(Last==16){Travel(PC,{0,West::South+16350,155},90);ArrivalCover=1.3f;}
+        if(Last==20)Travel(PC,{-4930,0,158},0);
+        if(Last==28){ReturnToLand(PC);Walk.Say(TEXT("AT THE FORD"),Fisher.Company(),7);return;}
+        SetGoal();
+        if(Last==26 && !WalkedAway){KinPage=-1;FishPanel=true;}
+        else if(ContinueHere && Last!=27 && CloseTo(NetMark) && !Dealing() && Fisher.Scene!=13)OpenFisherTalk();
+    }
     void FishInput(APlayerController* PC,float Dt,int N,bool Confirm,bool Cancel)
     {
         auto Key=[&](const FKey& K){return PC->WasInputKeyJustPressed(K);};
@@ -39,16 +57,7 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
             Grace=FMath::Max(0.f,Grace-Dt);
             if(ReadBeat>=0)
             {
-                if(Confirm || Cancel)
-                {
-                    const int Last=ReadBeat;ReadBeat=-1;FishPanel=false;Attempt=0;Noticed=false;
-                    if(Last==16){Travel(PC,{0,West::South+16350,155},90);ArrivalCover=1.3f;}
-                    if(Last==20)Travel(PC,{-4930,0,158},0);
-                    if(Last==28){ReturnToLand(PC);Walk.Say(TEXT("AT THE FORD"),Fisher.Company(),7);return;}
-                    SetGoal();
-                    if(Last==26){KinPage=-1;FishPanel=true;}
-                    else if(CloseTo(NetMark) && Last!=27 && !Cancel && !Dealing() && Fisher.Scene!=13)FishPanel=true;
-                }
+                if(Confirm || Cancel)CloseFisherReply(PC,!Cancel);
                 return;
             }
             if(Cancel){ResetCast();FishPanel=false;KinPage=0;return;}
@@ -117,7 +126,7 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
         if(Fisher.Mode!=1)
         {
             if(StreetAction(PC))return;
-            KinPage=Errand;FishPanel=true;
+            KinPage=Errand;OpenFisherTalk();
             return;
         }
         switch(Fisher.Watch)

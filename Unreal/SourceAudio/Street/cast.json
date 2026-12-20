@@ -1,0 +1,602 @@
+{
+  "Street00_0": {
+    "actor": "Hanan",
+    "cast": "Hanan",
+    "voice": "bm_george",
+    "delivery": "dry",
+    "text": "Hold that knot. See how the twine slips?",
+    "seconds": 2.89967
+  },
+  "Street00_1": {
+    "actor": "Fisherman",
+    "cast": "Clerk",
+    "voice": "am_fenrir",
+    "delivery": "uneasy",
+    "text": "Half a night's catch went through that hole.",
+    "seconds": 1.961
+  },
+  "Street00_2": {
+    "actor": "Hanan",
+    "cast": "Hanan",
+    "voice": "bm_george",
+    "delivery": "tender",
+    "text": "Here. Two turns, then pull it tight.",
+    "seconds": 2.857
+  },
+  "Street00_3": {
+    "actor": "Fisherman",
+    "cast": "Clerk",
+    "voice": "am_fenrir",
+    "delivery": "bargain",
+    "text": "That splice held. Give it another tug.",
+    "seconds": 1.85433
+  },
+  "Street00_4": {
+    "actor": "Hanan",
+    "cast": "Hanan",
+    "voice": "bm_george",
+    "delivery": "dry",
+    "text": "Caught on the rocks by the springs.",
+    "seconds": 2.23833
+  },
+  "Street01_0": {
+    "actor": "Miriam",
+    "cast": "Miriam",
+    "voice": "bf_emma",
+    "delivery": "stern",
+    "text": "Take your thumb off the scale.",
+    "seconds": 1.833
+  },
+  "Street01_1": {
+    "actor": "Merchant",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "protest",
+    "text": "It's the wind. Look at the awning!",
+    "seconds": 1.85433
+  },
+  "Street01_2": {
+    "actor": "Miriam",
+    "cast": "Miriam",
+    "voice": "bf_emma",
+    "delivery": "dry",
+    "text": "Then we'll weigh it in the shade.",
+    "seconds": 1.72633
+  },
+  "Street01_3": {
+    "actor": "Merchant",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "uneasy",
+    "text": "All right. Another copper for the basket.",
+    "seconds": 2.345
+  },
+  "Street01_4": {
+    "actor": "Miriam",
+    "cast": "Miriam",
+    "voice": "bf_emma",
+    "delivery": "bargain",
+    "text": "Four for the lot, if he weighs it fair.",
+    "seconds": 2.089
+  },
+  "Street02_0": {
+    "actor": "Eleazar",
+    "cast": "Eleazar",
+    "voice": "bm_fable",
+    "delivery": "hushed",
+    "text": "Don't turn around. Were you followed?",
+    "seconds": 2.473
+  },
+  "Street02_1": {
+    "actor": "Traveler",
+    "cast": "Road",
+    "voice": "am_adam",
+    "delivery": "uneasy",
+    "text": "Two riders. I lost them in the reeds.",
+    "seconds": 2.87833
+  },
+  "Street02_2": {
+    "actor": "Eleazar",
+    "cast": "Eleazar",
+    "voice": "bm_fable",
+    "delivery": "hushed",
+    "text": "Leave the bundle. Go by the back lane.",
+    "seconds": 2.81433
+  },
+  "Street02_3": {
+    "actor": "Traveler",
+    "cast": "Road",
+    "voice": "am_adam",
+    "delivery": "hushed",
+    "text": "You've bought us time. I'll take the long road.",
+    "seconds": 3.41167
+  },
+  "Street02_4": {
+    "actor": "Eleazar",
+    "cast": "Eleazar",
+    "voice": "bm_fable",
+    "delivery": "hushed",
+    "text": "Men from the court. Keep your head down.",
+    "seconds": 2.857
+  },
+  "Street03_0": {
+    "actor": "Tamar",
+    "cast": "Tamar",
+    "voice": "af_sky",
+    "delivery": "uneasy",
+    "text": "I only let go for a moment!",
+    "seconds": 1.87946
+  },
+  "Street03_1": {
+    "actor": "Neighbor",
+    "cast": "Baker",
+    "voice": "af_heart",
+    "delivery": "tender",
+    "text": "Little hoofprints. Here, beside the jar.",
+    "seconds": 2.38767
+  },
+  "Street03_2": {
+    "actor": "Tamar",
+    "cast": "Tamar",
+    "voice": "af_sky",
+    "delivery": "urgency",
+    "text": "There! She's gone round the corner!",
+    "seconds": 1.71996
+  },
+  "Street03_3": {
+    "actor": "Neighbor",
+    "cast": "Baker",
+    "voice": "af_heart",
+    "delivery": "tender",
+    "text": "You found her trail! Come on, little one.",
+    "seconds": 2.17433
+  },
+  "Street03_4": {
+    "actor": "Tamar",
+    "cast": "Tamar",
+    "voice": "af_sky",
+    "delivery": "uneasy",
+    "text": "My lamb. She comes when I whistle.",
+    "seconds": 1.97917
+  },
+  "Street04_0": {
+    "actor": "Guard",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "stern",
+    "text": "Up with those baskets. All of them.",
+    "seconds": 2.217
+  },
+  "Street04_1": {
+    "actor": "Boatman",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "protest",
+    "text": "We paid at the booth. There's the seal.",
+    "seconds": 2.62233
+  },
+  "Street04_2": {
+    "actor": "Guard",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "dry",
+    "text": "Fish and more fish. Move along.",
+    "seconds": 2.11033
+  },
+  "Street04_3": {
+    "actor": "Boatman",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "tender",
+    "text": "Thanks. My back's been bad all week.",
+    "seconds": 2.81433
+  },
+  "Street04_4": {
+    "actor": "Guard",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "stern",
+    "text": "A blade went missing from the guardhouse.",
+    "seconds": 2.30233
+  },
+  "Street05_0": {
+    "actor": "Teacher",
+    "cast": "Menahem",
+    "voice": "bm_daniel",
+    "delivery": "dry",
+    "text": "Would you leave him feverish until sundown?",
+    "seconds": 2.77167
+  },
+  "Street05_1": {
+    "actor": "Student",
+    "cast": "Cook",
+    "voice": "am_eric",
+    "delivery": "uneasy",
+    "text": "No. But what can I carry on the Sabbath?",
+    "seconds": 2.25967
+  },
+  "Street05_2": {
+    "actor": "Teacher",
+    "cast": "Menahem",
+    "voice": "bm_daniel",
+    "delivery": "tender",
+    "text": "Sit by his bed. He knows your voice.",
+    "seconds": 2.62233
+  },
+  "Street05_3": {
+    "actor": "Student",
+    "cast": "Cook",
+    "voice": "am_eric",
+    "delivery": "tender",
+    "text": "Stay with him a little. I'll fetch his mother.",
+    "seconds": 2.43033
+  },
+  "Street05_4": {
+    "actor": "Teacher",
+    "cast": "Menahem",
+    "voice": "bm_daniel",
+    "delivery": "dry",
+    "text": "We rest today. His fever doesn't.",
+    "seconds": 2.38767
+  },
+  "Street06_0": {
+    "actor": "Widow",
+    "cast": "Widow",
+    "voice": "bf_alice",
+    "delivery": "uneasy",
+    "text": "Could you cut me a smaller piece?",
+    "seconds": 2.25712
+  },
+  "Street06_1": {
+    "actor": "Fish seller",
+    "cast": "Salter",
+    "voice": "am_michael",
+    "delivery": "dry",
+    "text": "Even the tail costs a copper.",
+    "seconds": 2.00367
+  },
+  "Street06_2": {
+    "actor": "Widow",
+    "cast": "Widow",
+    "voice": "bf_alice",
+    "delivery": "hushed",
+    "text": "Keep it for me. I'll come back.",
+    "seconds": 2.32367
+  },
+  "Street06_3": {
+    "actor": "Fish seller",
+    "cast": "Salter",
+    "voice": "am_michael",
+    "delivery": "tender",
+    "text": "That covers it. Here, take the whole fish.",
+    "seconds": 2.49433
+  },
+  "Street06_4": {
+    "actor": "Widow",
+    "cast": "Widow",
+    "voice": "bf_alice",
+    "delivery": "tender",
+    "text": "My grandson. He saved me half his bread.",
+    "seconds": 3.01146
+  },
+  "Street07_0": {
+    "actor": "Merchant",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "urgency",
+    "text": "Easy with those jars! They're from Magdala.",
+    "seconds": 2.32367
+  },
+  "Street07_1": {
+    "actor": "Porter",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "protest",
+    "text": "Then give me a hand with the last two.",
+    "seconds": 2.17433
+  },
+  "Street07_2": {
+    "actor": "Merchant",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "dry",
+    "text": "All right. You take the handles.",
+    "seconds": 1.79033
+  },
+  "Street07_3": {
+    "actor": "Porter",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "bargain",
+    "text": "There. All ashore, and not a crack.",
+    "seconds": 1.98233
+  },
+  "Street07_4": {
+    "actor": "Merchant",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "dry",
+    "text": "A headwind all the way. We had to row.",
+    "seconds": 2.345
+  },
+  "Street08_0": {
+    "actor": "Clerk",
+    "cast": "Clerk",
+    "voice": "am_fenrir",
+    "delivery": "stern",
+    "text": "Three marks. That's three days you owe.",
+    "seconds": 1.93967
+  },
+  "Street08_1": {
+    "actor": "Debtor",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "protest",
+    "text": "That last mark's a split in the wood!",
+    "seconds": 2.64367
+  },
+  "Street08_2": {
+    "actor": "Clerk",
+    "cast": "Clerk",
+    "voice": "am_fenrir",
+    "delivery": "uneasy",
+    "text": "I'll put it to my father tonight.",
+    "seconds": 1.74767
+  },
+  "Street08_3": {
+    "actor": "Debtor",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "bargain",
+    "text": "Two, just as I told you. Thank you.",
+    "seconds": 2.62233
+  },
+  "Street08_4": {
+    "actor": "Clerk",
+    "cast": "Clerk",
+    "voice": "am_fenrir",
+    "delivery": "hushed",
+    "text": "His boat's been ashore since the storm.",
+    "seconds": 2.025
+  },
+  "Street09_0": {
+    "actor": "Boy",
+    "cast": "Boy",
+    "voice": "af_bella",
+    "delivery": "urgency",
+    "text": "Catch the rope! It's slipping!",
+    "seconds": 1.52058
+  },
+  "Street09_1": {
+    "actor": "Girl",
+    "cast": "Tamar",
+    "voice": "af_sky",
+    "delivery": "uneasy",
+    "text": "I can't reach it from here!",
+    "seconds": 1.70004
+  },
+  "Street09_2": {
+    "actor": "Boy",
+    "cast": "Boy",
+    "voice": "af_bella",
+    "delivery": "bargain",
+    "text": "Got it! Don't tell Father.",
+    "seconds": 1.52058
+  },
+  "Street09_3": {
+    "actor": "Girl",
+    "cast": "Tamar",
+    "voice": "af_sky",
+    "delivery": "tender",
+    "text": "Show me how you tied that knot!",
+    "seconds": 1.93929
+  },
+  "Street09_4": {
+    "actor": "Boy",
+    "cast": "Boy",
+    "voice": "af_bella",
+    "delivery": "dry",
+    "text": "We were looking for crabs under the boat.",
+    "seconds": 1.73992
+  },
+  "Street10_0": {
+    "actor": "Traveler",
+    "cast": "Wounded",
+    "voice": "am_echo",
+    "delivery": "hushed",
+    "text": "Slow down. It's bleeding again.",
+    "seconds": 2.83567
+  },
+  "Street10_1": {
+    "actor": "Carter",
+    "cast": "Cook",
+    "voice": "am_eric",
+    "delivery": "uneasy",
+    "text": "Hold still. I need a strip of cloth.",
+    "seconds": 2.217
+  },
+  "Street10_2": {
+    "actor": "Traveler",
+    "cast": "Wounded",
+    "voice": "am_echo",
+    "delivery": "hushed",
+    "text": "Use the hem of my tunic.",
+    "seconds": 2.665
+  },
+  "Street10_3": {
+    "actor": "Carter",
+    "cast": "Cook",
+    "voice": "am_eric",
+    "delivery": "tender",
+    "text": "That's stopped it. Help him onto the cart.",
+    "seconds": 2.32367
+  },
+  "Street10_4": {
+    "actor": "Traveler",
+    "cast": "Wounded",
+    "voice": "am_echo",
+    "delivery": "hushed",
+    "text": "Just past the bend. Loose stones.",
+    "seconds": 3.09167
+  },
+  "Street11_0": {
+    "actor": "Pilgrim",
+    "cast": "Captain",
+    "voice": "bm_lewis",
+    "delivery": "dry",
+    "text": "You went all that way to hear one man?",
+    "seconds": 2.473
+  },
+  "Street11_1": {
+    "actor": "Traveler",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "tender",
+    "text": "I went to listen. I came home soaking wet.",
+    "seconds": 2.70767
+  },
+  "Street11_2": {
+    "actor": "Pilgrim",
+    "cast": "Captain",
+    "voice": "bm_lewis",
+    "delivery": "bargain",
+    "text": "Next time, take me with you.",
+    "seconds": 1.91833
+  },
+  "Street11_3": {
+    "actor": "Traveler",
+    "cast": "Trader",
+    "voice": "am_puck",
+    "delivery": "tender",
+    "text": "Thank you. I'd forgotten how thirsty I was.",
+    "seconds": 2.601
+  },
+  "Street11_4": {
+    "actor": "Pilgrim",
+    "cast": "Captain",
+    "voice": "bm_lewis",
+    "delivery": "dry",
+    "text": "They call him John. He baptizes in the Jordan.",
+    "seconds": 3.28367
+  },
+  "Street12_0": {
+    "actor": "Salter",
+    "cast": "Salter",
+    "voice": "am_michael",
+    "delivery": "uneasy",
+    "text": "Where's the last sack of salt?",
+    "seconds": 1.833
+  },
+  "Street12_1": {
+    "actor": "Fish seller",
+    "cast": "Baker",
+    "voice": "af_heart",
+    "delivery": "protest",
+    "text": "I left three beside the vats.",
+    "seconds": 1.641
+  },
+  "Street12_2": {
+    "actor": "Salter",
+    "cast": "Salter",
+    "voice": "am_michael",
+    "delivery": "stern",
+    "text": "Cover the fish. I'll check the dock.",
+    "seconds": 2.30233
+  },
+  "Street12_3": {
+    "actor": "Fish seller",
+    "cast": "Baker",
+    "voice": "af_heart",
+    "delivery": "bargain",
+    "text": "Under the sail! How did I miss that?",
+    "seconds": 1.85433
+  },
+  "Street12_4": {
+    "actor": "Salter",
+    "cast": "Salter",
+    "voice": "am_michael",
+    "delivery": "dry",
+    "text": "The mule train was a day late.",
+    "seconds": 1.98233
+  },
+  "Street13_0": {
+    "actor": "Guard",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "stern",
+    "text": "That stone's blocking the gate.",
+    "seconds": 2.04633
+  },
+  "Street13_1": {
+    "actor": "Builder",
+    "cast": "Road",
+    "voice": "am_adam",
+    "delivery": "protest",
+    "text": "Then lend me a shoulder.",
+    "seconds": 1.59833
+  },
+  "Street13_2": {
+    "actor": "Guard",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "dry",
+    "text": "I'll fetch a lever from the yard.",
+    "seconds": 2.025
+  },
+  "Street13_3": {
+    "actor": "Builder",
+    "cast": "Road",
+    "voice": "am_adam",
+    "delivery": "bargain",
+    "text": "That's clear. Mind your toes.",
+    "seconds": 1.897
+  },
+  "Street13_4": {
+    "actor": "Guard",
+    "cast": "Guard",
+    "voice": "am_liam",
+    "delivery": "dry",
+    "text": "New paving for the road to the palace.",
+    "seconds": 2.19567
+  },
+  "Street14_0": {
+    "actor": "Grower",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "uneasy",
+    "text": "The lower vines haven't had a drop.",
+    "seconds": 2.75033
+  },
+  "Street14_1": {
+    "actor": "Traveler",
+    "cast": "Caller",
+    "voice": "af_nova",
+    "delivery": "dry",
+    "text": "There's a mat of leaves in the channel.",
+    "seconds": 2.38767
+  },
+  "Street14_2": {
+    "actor": "Grower",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "dry",
+    "text": "I'll get a rake. Watch the water.",
+    "seconds": 2.409
+  },
+  "Street14_3": {
+    "actor": "Traveler",
+    "cast": "Caller",
+    "voice": "af_nova",
+    "delivery": "tender",
+    "text": "Look at it run! Right down to the roots.",
+    "seconds": 2.601
+  },
+  "Street14_4": {
+    "actor": "Grower",
+    "cast": "Simon",
+    "voice": "am_onyx",
+    "delivery": "dry",
+    "text": "A spring up the hill. Even in summer.",
+    "seconds": 2.62233
+  }
+}

@@ -56,5 +56,5 @@ def test_origins():
 
 
 if __name__ == "__main__":
-    suites={"--fisher": "fisher_test", "--origins": "origins_test", "--experience": "experience_test"}
+    suites={"--fisher": "fisher_test", "--origins": "origins_test", "--experience": "experience_test", "--street": "street_test"}
     run_suite(next((stem for option,stem in suites.items() if option in sys.argv), "banks_test"))

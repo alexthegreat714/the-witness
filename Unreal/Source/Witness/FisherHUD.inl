@@ -13,9 +13,9 @@ if(Fisher.Active() && Panel==EPanel::Outside && !Walk.Journal && !Valley.Area)
                 else if(KinPage)
                 {
                     const auto Page=Fisher.Kin.Page(Tale,KinPage);
-                    PaperPage(Page.Speaker,Page.Title,Grace>0?TEXT("You cannot pay that price. Choose another offer."):DateLine());
-                    Lines(Page.Body,151,21,Paper,70);
-                    for(int I=0;I<Page.Count;I++)Pick(I+1,Page.Pick[I],477-57*(Page.Count-1-I));
+                    const float RowsY=StreetCaption(Page.Speaker,Page.Title,Page.Body,Page.Count,
+                        Grace>0?FString(TEXT("You cannot pay that price. Choose another offer.")):DateLine());
+                    for(int I=0;I<Page.Count;I++)StreetOption(RowsY,I,Page.Pick[I]);
                 }
                 else
                 {
@@ -23,8 +23,7 @@ if(Fisher.Active() && Panel==EPanel::Outside && !Walk.Journal && !Valley.Area)
                     const int Id=AfterBeat?ReadBeat:Fisher.Scene;
                     const auto& Beat=Tally[Id];
                     const bool Gentle=Tale.Young && Id==17;
-                    // Keep the lane, the family and the shore in view. Only the
-                    // journal, lead picker and the long side stories use paper.
+                    // The active conversation remains visible while the player moves.
                     const float BaseY=AfterBeat?H-163.f:H-128.f-32.f*Fisher.Count();
                     Rect(32,30,408,63,Ink);Rect(32,30,3,63,Amber);
                     Text(Beat.Speaker,51,38,16,Amber,false,370);
@@ -73,7 +72,7 @@ if(Fisher.Active() && Panel==EPanel::Outside && !Walk.Journal && !Valley.Area)
                             Text(FString::FromInt(I+1),C-435,Row,20,Amber,true);
                             Text(Beat.Pick[I],C-403,Row,20,Enabled?Paper:Mist,false,844);
                         }
-                        Text(Grace>0?TEXT("The purse is empty. Choose another offer."):!MutedCast && !PanelCue().IsEmpty()?TEXT("V  Replay    Backspace  Leave"):TEXT("Backspace   Step away"),W-147,40,16,Paper,true,246);
+                        Text(Grace>0?TEXT("The purse is empty. Choose another offer."):!MutedCast && !PanelCue().IsEmpty()?TEXT("V   Replay    Walk away to leave"):TEXT("Answer by number or walk away"),W-147,40,16,Paper,true,246);
                     }
                 }
                 return;

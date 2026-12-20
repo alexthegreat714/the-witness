@@ -26,11 +26,13 @@
     };
     static constexpr int PierCount=UE_ARRAY_COUNT(Shore::Bodies);
     static constexpr int LaneCount=UE_ARRAY_COUNT(Banks::People);
-    FResidentMotion Moves[PierCount+LaneCount+UE_ARRAY_COUNT(West::Actors)];
+    static constexpr int StreetBase=PierCount+LaneCount+UE_ARRAY_COUNT(West::Actors);
+    FResidentMotion Moves[StreetBase+2*Banks::StreetCount];
 
     template<typename TParts>
     void PerformResident(const TParts& Parts,int Id,int Model,double Sec,float Dt,
-                         double Pace,bool Speaking=false,float Accent=0,bool Quiet=false)
+                         double Pace,bool Speaking=false,float Accent=0,bool Quiet=false,
+                         int SpeechScene=-1,int SpeechLine=-1,float LocalSeconds=0)
     {
         // Average spine(141) including the baked terrain height from villagers.py.
         static const FVector Pivot[]={
@@ -125,9 +127,10 @@
         M.Brow+=(Lift+(Work?-.18:.026)-M.Brow)*Steady;
         M.Smile+=((Speaking?.25:.041)+(M.Action==2?.16:-.06)*Stroke+(Work?-.12:0.)-M.Smile)*Steady;
         M.Tone+=((Work?.125:.035)+.044*Stroke+.04*InMotion-M.Tone)*Steady;
-        const float Look[]={Speaking?float(.064+.075*FMath::Abs(S)):0.f,0.f,float(M.Smile),float(M.Brow),Lids,
+        float Look[]={Speaking?float(.064+.075*FMath::Abs(S)):0.f,0.f,float(M.Smile),float(M.Brow),Lids,
             float(M.EyeX),float(M.EyeY),0.f,float(Shore::Bodies[Model].Heading),0.f,0.f,
             float(M.Glance*.55+M.FocusX),float(M.Tone),float((M.Action==2?.06:-.035)*Stroke)};
+        if(SpeechScene>=0)StreetPose(SpeechScene,SpeechLine,LocalSeconds,Look);
         int Applied=0;
         for(const auto& P:Parts)if(P.IsValid())
         {

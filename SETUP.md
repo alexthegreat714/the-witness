@@ -31,7 +31,23 @@ With the editor closed, run the following from the repository root. The test ope
 python Tools/test_roads_game.py --night --full --voice
 ~~~
 
-Open **Captures/Market-Performances.html** locally for the latest film and character comparisons. Older captures are local archives. The streaming host and Argus launcher run separately. Some development scripts refer to local workstation paths. Adjust them before running custom captures or rebuilding assets.
+## Rev 01 encounters
+
+The 75 voice recordings, lip cues and imported Unreal sounds are included. No speech service is needed to play. The first two checks below use the MSVC x64 Native Tools command prompt or the AutoSDK configured above. The remaining checks use your compiled Unreal project with the renderer disabled. Close the editor and run one at a time.
+
+~~~powershell
+python Tools/test_banks.py --street
+python Tools/test_street_voice.py
+python Tools/test_street_game.py
+python Tools/test_street_game.py --join
+python Tools/test_street_game.py --ask
+python Tools/test_street_game.py --leave
+python Tools/test_west_street_game.py
+~~~
+
+The four net repair checks at the start of The Booth cover listening, helping, asking what happened and stepping away. The last check takes the student from the Jordan to Tiberias, asks the road crew a question and verifies the return trip and XP award. Watch the [two Rev 01 recordings](https://alex-blythe.com/games/witness/#rev-01) for the camera and HUD.
+
+Open **Captures/Market-Performances.html** locally for earlier character comparisons. The streaming host and Argus launcher run separately. Some development scripts refer to local workstation paths. Adjust them before running custom captures or rebuilding assets.
 
 ## Optional spoken names
 

@@ -14,6 +14,19 @@ scripts=out/'Binaries';scripts.mkdir(parents=True)
 actions={}
 last=r.LENGTH
 for i in range(last):actions[i]=list(r.route(i))
+if '--walk-away' in sys.argv:
+    assert c.MARKET and '--market-only' in sys.argv
+    # Hold A (strafe left, along the open aisle) during the widow's first
+    # offer. Return and pay once. Use the real player inputs, never teleport.
+    start=r.STOPS['Widow']
+    extra=130
+    # The normal approach is only 20 frames. Allow 50 more on the return.
+    # Each marker is also the previous sale's final E. Keep its release.
+    actions={i+(0 if i<start+2 else extra if i<start+48 else extra+50):v for i,v in actions.items()}
+    for offset,key,hold in [(9,'P',1),(33,'E',1),(51,'A',32)]:
+        actions[start+offset]=['Input.+key '+key+' 1']
+        actions[start+offset+hold]=['Input.-key '+key]
+    last+=extra+50
 if '--walk' in sys.argv:
     # Walk between towns in both axes. Steering around bends is done in UE test mode.
     actions={2:['Input.+key L 1'],3:['Input.-key L'],6:['Input.+key Two 1'],7:['Input.-key Two'],10:['Input.+key One 1'],11:['Input.-key One'],
@@ -66,6 +79,14 @@ for line in msg.splitlines():
     if 'WEST ' in line or (c.NIGHT and 'FISHER ' in line) or 'Fatal error' in line or 'save=0' in line:
         print(line.split('Display: ')[-1])
 assert p.returncode==0 and 'save=0' not in msg and 'Ensure condition failed' not in msg
+if '--walk-away' in sys.argv:
+    exits=re.findall(r'WALKAWAY stall=2 coins=1 debt=12 distance=(\d+) pawn=1 move=1 look=1',msg)
+    assert len(exits)==1 and int(exits[0])>=440, 'No free-camera exit from the widow’s offer'
+    assert re.findall(r'STALL closed scene=2 answer=(\d+) coins=(\d+) debt=(\d+)',msg)==[('1','2','12')]
+    if '--voice' in sys.argv:
+        first=msg.split('WALKAWAY stall=2')[0]
+        assert 'FISHER_VO Widow1 ' in first and 'FISHER_VO Widow0 ' not in first
+    print('Walked away with free camera and original balance. One sale after returning.')
 if '--voice' in sys.argv:
     played=re.findall(r'FISHER_VO (\w+) duration=[\d.]+ audio=1',msg)
     assert played and 'Missing Fisher VO' not in msg, 'Offline mixer failed'

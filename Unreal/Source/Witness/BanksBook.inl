@@ -1,16 +1,18 @@
         if(Panel==EPanel::Visitor)
         {
             const auto& Stranger=Travelers[Visitor];
-            PaperPage(FString(TEXT("AT THE FORD     /     "))+Origins[Visitor]+TEXT("     /     ")+Towns[Visitor],Stranger.Title,ChatRead?TEXT("E   Return to the crowd"):TEXT("1 - 3   Answer      Backspace   Leave the conversation"));
-            Lines(Stranger.Body,151,21,Paper,70);
-            if(!ChatRead)for(int I=0;I<3;I++)Pick(I+1,Stranger.Options[I].Label,335+59*I);
+            const FString Who=FString(Origins[Visitor])+TEXT("   /   ")+Towns[Visitor];
+            if(!ChatRead)
+            {
+                const float RowsY=StreetCaption(Who,Stranger.Title,Stranger.Body,3);
+                for(int I=0;I<3;I++)StreetOption(RowsY,I,Stranger.Options[I].Label);
+            }
             else
             {
                 const auto& Reply=Stranger.Options[Tale.Friends[Visitor]-1];
-                Lines(Reply.Label,297,20,Amber);
-                Lines(Reply.Result,352,22,Paper,66);
                 const int Skill=FExperience::Dialogue(48+Visitor,Tale.Friends[Visitor]);
-                Lines(FString::Printf(TEXT("%s   %+d      /      Honor   %+d      /      %s   %d XP"),Factions[Reply.Group],Reply.Delta,Reply.Honor,FExperience::Name(Skill),Tale.Practice.XP[Skill]),474,17,Mist);
+                StreetCaption(Who,Stranger.Title,FString(Reply.Label)+TEXT("   ")+Reply.Result,0,
+                    FString::Printf(TEXT("%s   %+d      /      Honor   %+d      /      %s   %d XP"),Factions[Reply.Group],Reply.Delta,Reply.Honor,FExperience::Name(Skill),Tale.Practice.XP[Skill]),true);
             }
             return;
         }
@@ -108,9 +110,17 @@
                 A=Tale.Page==20?TEXT("Read my ending."):TEXT("Open the road to Pentecost.");B=Tale.Bank?TEXT("Travel to the lake."):TEXT("Travel to the Jordan.");break;
             default:return;
             }
-            PaperPage(Tale.Bank?TEXT("THE JORDAN     /     THE WILDERNESS"):TEXT("CAPERNAUM     /     THE WEST LANE"),Title,Tale.Stage==Crossing?TEXT("Choose a road.      J   Journal"):TEXT("Choose by number.      Backspace   Step away      J   Journal"));
+            const TCHAR* Region=Tale.Bank?TEXT("THE JORDAN     /     THE WILDERNESS"):TEXT("CAPERNAUM     /     THE WEST LANE");
+            if(Tale.Stage!=Crossing)
+            {
+                const float RowsY=StreetCaption(Region,Title,Body,*D?3:2,Walk.Remaining>0?Walk.Quote:DateLine());
+                StreetOption(RowsY,0,A,Tale.Available(1));StreetOption(RowsY,1,B,Tale.Available(2));
+                if(*D)StreetOption(RowsY,2,D,Tale.Available(3));
+                return;
+            }
+            PaperPage(Region,Title,TEXT("Choose a road.      J   Journal"));
             Lines(Body,154,22,Paper,68);
-            Lines(Walk.Remaining>0?Walk.Quote:Tale.Stage==Crossing?FString(Truth[Tale.Testimony-1]):DateLine(),269,18,Amber,85);
+            Lines(Truth[Tale.Testimony-1],269,18,Amber,85);
             Pick(1,A,333,Tale.Available(1));Pick(2,B,392,Tale.Available(2));
             if(*D)Pick(3,D,451,Tale.Available(3));
             return;

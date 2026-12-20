@@ -12,7 +12,15 @@ Before Unreal starts, the estimate uses the median of up to twelve recorded laun
 
 Tap **Play the alpha** to request the single seat. Keep the page open through startup. Tap **Sound on** for audio. For a new game, choose **1** for the fisherman's son, **2** for the Pharisee's student or **3** for the Roman auxiliary recruit. Pick a name and byname. All three gain skills through play.
 
-Slide the stick to walk, drag the view to look around and press **E** to interact. **1–8** toggles the full number pad for names, decisions and map destinations. Tap **Keys**, then **J** for the journal. On the number pad, tap **5** for Skills. **V** replays a voice line and **Back** leaves a conversation.
+Slide the stick to walk, drag the view to look around and press **E** to interact. **1–8** toggles the full number pad for names, decisions and map destinations. Tap **Keys**, then **J** for the journal. On the number pad, tap **5** for Skills or **6** for Street.
+
+### Conversations and trading
+
+You can walk and look around as people speak in the street, at the market and at the Jordan. Listen from nearby, or press **Q** when an invitation appears. Choose **1** to help or **2** to ask a question. If you keep walking, the people finish their conversation on their own. The Street page records encounters you heard and choices you made.
+
+For a story conversation, press **E** at the prompt. **V** replays a voiced line when offered. Walk away or press **Back** (**Backspace** on a keyboard) to leave. You can return to an unanswered story choice. An answer you already gave still counts.
+
+In The Booth, **Q** lowers the price and **F** raises it. **E** confirms the offer. Read the prompts for the cook and the clerk, who offer other kinds of trades. The stick and **WASD** move you during negotiations. Walking away before you agree leaves your purse and debt unchanged. When inspecting fish, weighing the catch, reading the ledger or packing supplies, the camera moves to the object. Use left and right on the stick or **A** and **D** for those tasks.
 
 **Exit** releases the PC. Return in the same browser from the same site to resume. A random guest key in browser storage selects a separate save on the host. Clearing site data, switching devices or leaving a private window can lose access to that save. The previous shared stream save and the local desktop save remain separate.
 

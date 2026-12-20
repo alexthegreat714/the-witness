@@ -38,6 +38,7 @@ enum EStage { Uncle,Net,Fish,Hannah,Neighbor,Home,Customs,Refuge,Market,Copyist,
 enum EJob { Repair,Scales,Letters,Haul };
 constexpr int NetOrder[]={2,1,3};
 #include "Experience.inl"
+#include "StreetMemory.inl"
 struct FStory
 {
     int Stage=0,Route=0,Name=0,Style=0,Young=0,Knots=0,Day=4,Minute=480,Coins=1,Bread=0,Debt=4;
@@ -46,6 +47,7 @@ struct FStory
     int Friends[8]={};
     // The original field order stays fixed. Experience is a trailing save extension.
     FExperience Practice;
+    FStreetMemory Street;
     template<typename F> void Values(F Visit)
     {
         Visit(Stage); Visit(Route); Visit(Name); Visit(Style); Visit(Young); Visit(Knots); Visit(Day); Visit(Minute);
@@ -68,7 +70,7 @@ struct FStory
            (Stage>=Crossing && Stage!=Origin && !Testimony))return false;
         for(int V:Picked) if(V<0 || V>3)return false;
         for(int V:Friends) if(V<0 || V>3)return false;
-        if(Friends[Route] || !Practice.Valid())return false;
+        if(Friends[Route] || !Practice.Valid() || !Street.Valid())return false;
         return true;
     }
     bool Meet(int Other,int Choice)
@@ -231,5 +233,6 @@ struct FStory
 #include "TallyScenes.inl"
 #include "Fisher.inl"
 #include "Market.inl"
+#include "StreetRules.inl"
 #include "CampaignSave.inl"
 }
