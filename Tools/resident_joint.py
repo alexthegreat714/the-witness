@@ -38,6 +38,37 @@ JOINT="""
     return lerp(P,skull,follow);
 """
 
+def eye_or_hair(name,args,node):
+    if name not in ('Skin','Iris'):return ''
+    for k,label in enumerate(('Jaw','Roundness','Corner','BrowLift','Blink','EyeYaw','EyePitch')):
+        if name=='Skin' and k>2:continue
+        if name=='Iris' and k<5:continue
+        args[label]=node('ScalarParameter',-1970,1980+145*k,parameter_name=label,
+                    use_custom_primitive_data=True,primitive_data_index=k,default_value=0.)
+    if name=='Iris':
+        return """
+        // Use the actual left/right centre in mesh space. A second-order
+        // correction holds the cornea against the socket even at extreme gaze.
+        float3 arm=(Tint.rgb*255.-128.)*.02;
+        float3 omega=float3(FrontY*EyePitch,-FrontX*EyePitch,EyeYaw);
+        float3 moveEye=cross(omega,arm);
+        detailDelta=moveEye+.5*cross(omega,moveEye);
+        """
+    return """
+        // The lower jaw carries the beard. The upper lip only follows
+        // rounding. The encoded scalp stays fixed to the cranium.
+        float beard=step(2.99,Coord.y)*(1.-step(3.99,Coord.y));
+        float lip=step(3.99,Coord.y);
+        float3 faceF=float3(FrontX,FrontY,0.);
+        float3 faceR=float3(-FrontY,FrontX,0.);
+        float r=dot(Bind.xyz-float3(NeckX,NeckY,NeckZ),faceR);
+        float midline=1.-smoothstep(1.8,7.,abs(r));
+        float down=beard*(.17+.83*midline)*Jaw;
+        float3 followJaw=faceF*(-.43*down+.24*lip*Roundness);
+        followJaw.z=-1.19*down+.14*lip*Corner;
+        detailDelta=followJaw+faceR*(.15*Corner*lip*clamp(r,-1.,1.));
+    """
+
 def resident(name,skin,node,link,prop,vertex,custom,uv,u):
     args={'U'+str(k):uv(k+2) for k in range(6)}
     args.update(Tint=vertex,Coord=uv(0),Bind=node('LocalPosition',-1610,1330,
@@ -51,6 +82,7 @@ def resident(name,skin,node,link,prop,vertex,custom,uv,u):
         float az=(id<1.5?.595:id<2.5?3.60:id<3.5?-1.10:id<4.5?-1.82:id<5.5?1.955:id<6.5?-1.495:-2.16);
         detailDelta=CloseLids*float3(morph.x*cos(az)-morph.y*sin(az),morph.x*sin(az)+morph.y*cos(az),morph.z);
         """
+    code+=eye_or_hair(name,args,node)
     offset=custom('Resident joint',code+JOINT,-530,780,**args)
     world=node('Transform',-210,790,transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)

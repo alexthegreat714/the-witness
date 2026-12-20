@@ -38,7 +38,7 @@ def shader_checks():
     import resident_joint as joint
     def expression(name):
         if name in joint.CONTROL_NAMES:return 'float'
-        if name=='Role': return 'float'
+        if name in ('Role','LidTone','BrowSide','LipSide','Smile','Tension','Squint','Lid','Press','Arc'): return 'float'
         if name in ('Coord','Coordinates','Mask','Eye') or re.fullmatch('U[0-9]',name): return 'float2'
         if name in ('Portrait','Clerk','Spread','Hold','Point','Seconds','Jaw','Corner','Market','BrowLift','Heading','Roundness','Blink','EyeYaw','EyePitch','AxisX','AxisY','Swing','LeftLift','RightLift','FootX','FootY'): return 'float'
         return 'float3'

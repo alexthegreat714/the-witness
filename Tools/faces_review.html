@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faces of Capernaum · The Witness</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f0eadb;background:#101815;font:16px/1.4 "Segoe UI",system-ui,sans-serif;--gold:#f0c992;--line:#3b4941}
+main{width:min(1200px,95vw,150vh);margin:auto;padding:22px 0}
+header,section,footer,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,section,footer{justify-content:space-between}
+header{color:var(--gold);font-size:12px;letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:0 0 12px}
+h1{font:400 clamp(30px,4.4vw,54px)/1.06 Georgia,serif;letter-spacing:-.035em;margin:0}
+section{margin:20px auto 16px}
+a{color:var(--gold);text-underline-offset:4px}
+button{font:inherit;cursor:pointer;background:none;border:1px solid #63736b;border-radius:5px;color:inherit;padding:10px 16px}
+button:hover,button:focus-visible{border-color:var(--gold)}
+button[aria-pressed=true]{color:#17231c;background:var(--gold);border-color:var(--gold)}
+video{background:black;display:block;width:100%;aspect-ratio:16/9;max-height:67vh;object-fit:contain}
+[hidden]{display:none}
+#quote[hidden]{display:none}#quote{display:grid;align-content:center;min-height:50px;font:normal clamp(16px,2vw,21px)/1.25 Georgia,serif;padding:8px 10px;background:#1a2521;color:#fcf3db;text-align:center}
+nav{gap:6px;margin:12px auto}
+nav button{padding:7px 13px;font-size:15px;border-color:transparent;min-height:40px}
+.transport{margin:12px 0 16px;gap:8px}
+.transport button{font-size:14px;padding:8px 11px}
+output{font:16px Consolas,monospace;color:var(--gold);text-align:center;min-width:7ch}
+@media(max-width:540px){.transport{justify-content:space-between;gap:3px}.transport button{font-size:13px;padding:8px 6px}}
+label{font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+input{accent-color:var(--gold);height:18px;width:18px}
+footer{border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:#c1cabf}
+p{margin:0;font-size:14px;color:#afbbb0;max-width:82ch;line-height:1.55}
+@media(max-width:680px){main{width:94vw;padding-top:14px}button{font-size:15px;padding:11px 12px}header{font-size:10px}#quote{min-height:65px}nav{gap:4px}nav button{padding:9px;border-color:var(--line)}section{margin-top:12px}.row{gap:8px}footer{gap:16px}}
+@media(max-height:490px){header,h1,footer p{display:none}main{padding:0}section{margin:5px auto;justify-content:center}video{max-height:70vh}button{padding:5px 11px}#quote{min-height:38px}}
+</style></head>
+<body><main>
+<header><span>The Witness &nbsp; / &nbsp; Act I</span><span>Galilee &nbsp; · &nbsp; AD 27</span></header>
+<section><h1>Faces of Capernaum</h1><div class="row" id="mode"><button>Market scene</button><button>Before &amp; after</button></div></section>
+<video playsinline controls preload="metadata" aria-label="Unreal Engine market scene and comparison"></video>
+<div id="quote"></div>
+<nav aria-label="Jump to an encounter"></nav>
+<div class="transport row">
+<button id="previous" aria-label="Previous frame">&#x2039; Frame</button>
+<output id="tc" aria-label="Timecode at 24 frames per second"></output>
+<button id="next" aria-label="Next frame">Frame &#x203A;</button>
+<button id="repeat" aria-pressed="false">Loop scene</button>
+</div>
+<footer><div class="row"><label><input type="checkbox" id="slow">Half speed</label><label><input type="checkbox" id="sub" checked>Captions</label></div><a id="download" download>Save video ↓</a>
+<p>Unreal Engine 5.9 · 24 fps. Scripted gameplay in the Kinneret level, with dialogue and lakeshore sounds mixed from the game files. The comparison shows the earlier build on the left, the updated build on the right, and three closer views of villagers at the end.</p></footer>
+</main>
+<script>
+const movies=@MOVIES@, quotes=@QUOTES@, markers=[
+[['The approach',0],['Miriam',117],['Widow',201],['Salter',306],['Cook',476],['Clerk',555],['The ledger',622]],
+[['Widow',0],['Salter',105],['Cook',275],['Clerk',354],['The ledger',421],['In the shade',526],['Harbor',598],['Sunlight',670]]
+];
+const q=s=>document.querySelector(s),v=q('video'),modes=[...q('#mode').children];
+let mode=0,repeat=false;
+const pad=n=>String(n).padStart(2,'0');
+function number(){return Math.min(mode?741:726,Math.floor(v.currentTime*24+.00001))}
+function seek(step){
+ v.pause();
+ const f=Math.min(mode?741:726,Math.max(0,number()+step));
+ v.currentTime=(f+.15)/24;update();
+}
+q('#previous').onclick=()=>seek(-1);q('#next').onclick=()=>seek(1);
+q('#repeat').onclick=()=>{repeat=!repeat;q('#repeat').setAttribute('aria-pressed',String(repeat))};
+let index=0;
+function update(){
+ const frame=number(), active=markers[mode].findLastIndex(x=>x[1]<=frame);
+ if(repeat && !v.paused && !v.seeking && active>index){
+   v.currentTime=markers[mode][index][1]/24;return;
+ }
+ index=active;
+ q('#tc').textContent=pad(Math.floor(frame/24))+':'+pad(frame%24)+' f';
+ const spoken=quotes[mode].find(x=>x[0]<=frame && x[1]>frame);
+ q('#quote').textContent=spoken?spoken[2]:markers[mode][active][0];
+ [...q('nav').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(j===active)));
+}
+function pick(i){
+ const playing=!v.paused, f=number()+(mode?201:0);
+ const to=f<201||f>=727?0:f-(i?201:0);
+ mode=i;v.pause();index=markers[i].findLastIndex(x=>x[1]<=to);v.src=movies[i];v.currentTime=to/24;v.defaultPlaybackRate=v.playbackRate=q('#slow').checked ? .5 : 1;
+ if(playing)v.play().catch(e=>{if(e.name!=='AbortError')throw e});
+ modes.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+ q('#download').download=i?'The-Witness-Faces-Comparison.mp4':'The-Witness-Faces.mp4';q('#download').href=v.src;
+ q('nav').replaceChildren(...markers[i].map(([name,t])=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{index=markers[mode].findIndex(x=>x[1]===t);v.currentTime=t/24;v.play().catch(e=>{if(e.name!=='AbortError')throw e})};return b;
+ }));
+ update();
+}
+q('#slow').onchange=e=>v.defaultPlaybackRate=v.playbackRate=e.target.checked ? .5 : 1;
+q('#sub').onchange=e=>q('#quote').hidden=!e.target.checked;
+modes.forEach((b,i)=>b.onclick=()=>{if(mode!==i)pick(i)});
+v.addEventListener('ended',()=>{if(repeat){v.currentTime=markers[mode][index][1]/24;v.play()}});
+v.addEventListener('seeking',()=>{index=markers[mode].findLastIndex(x=>x[1]<=number())});
+v.addEventListener('timeupdate',update);v.addEventListener('seeked',update);pick(0);
+if('requestVideoFrameCallback' in v){
+ function tick(){update();v.requestVideoFrameCallback(tick)}
+ v.requestVideoFrameCallback(tick);
+}
+</script></body></html>

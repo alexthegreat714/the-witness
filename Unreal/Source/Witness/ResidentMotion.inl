@@ -5,6 +5,7 @@
         FRandomStream Dice;
         double Last=-1, Phase=0, Breath=0, Blink=-1, NextBlink=0;
         double Elapsed=0, Length=1, Rest=0, Reach=0, Weight=.24;
+        double EyeX=0,EyeY=0,NextFixation=0,FocusX=0,FocusY=0,Brow=0,Smile=0,Tone=0;
         double Glance=0, Dip=0, AimYaw=0, AimPitch=0, NextLook=0;
         int Action=-1, Number=0;
         bool Glancing=false;
@@ -107,10 +108,38 @@
         const float Values[]={float(S),float(C),float(D),float(E),float(N.X),float(N.Y),float(N.Z),
             float(Forward*X-Side*Y),float(Forward*Y+Side*X),float(Raise),float(M.Glance),float(M.Dip),float(X),float(Y),Lids};
         static_assert(17+UE_ARRAY_COUNT(Values)<=FCustomPrimitiveData::NumCustomPrimitiveDataFloats);
+        // Saccades precede a turn, then partially counter-rotate as the
+        // skull catches up. Workers check the net, listeners look back up.
+        const bool Ambient=Id<PierCount || Id>=PierCount+LaneCount;
+        if(Sec>=M.NextFixation || Fresh)
+        {
+            M.FocusX=M.Dice.FRandRange(-.038f,.038f);
+            M.FocusY=M.Dice.FRandRange(-.027f,.026f);
+            M.NextFixation=Sec+M.Dice.FRandRange(.54f,1.95f);
+        }
+        const double Fast=1.-FMath::Exp(-Step*32.);
+        const double Steady=1.-FMath::Exp(-Step*5.6);
+        M.EyeX+=(FMath::Clamp(M.FocusX+M.AimYaw*Focus-.73*M.Glance,-.155,.155)-M.EyeX)*Fast;
+        M.EyeY+=(FMath::Clamp(M.FocusY-M.AimPitch*Focus+.78*M.Dip-(Work?.071:.005),-.14,.103)-M.EyeY)*Fast;
+        const double Lift=(M.Glancing?.13:0.)+(Speaking?.23:0.)+(M.Action==1?.14:-.05)*Stroke;
+        M.Brow+=(Lift+(Work?-.18:.026)-M.Brow)*Steady;
+        M.Smile+=((Speaking?.25:.041)+(M.Action==2?.16:-.06)*Stroke+(Work?-.12:0.)-M.Smile)*Steady;
+        M.Tone+=((Work?.125:.035)+.044*Stroke+.04*InMotion-M.Tone)*Steady;
+        const float Look[]={Speaking?float(.064+.075*FMath::Abs(S)):0.f,0.f,float(M.Smile),float(M.Brow),Lids,
+            float(M.EyeX),float(M.EyeY),0.f,float(Shore::Bodies[Model].Heading),0.f,0.f,
+            float(M.Glance*.55+M.FocusX),float(M.Tone),float((M.Action==2?.06:-.035)*Stroke)};
         int Applied=0;
         for(const auto& P:Parts)if(P.IsValid())
         {
             auto* Comp=CastChecked<AStaticMeshActor>(P.Get())->GetStaticMeshComponent();
+            if(Ambient && Campaign && Comp->GetStaticMesh())
+            {
+                const FString Name=Comp->GetStaticMesh()->GetName();
+                if(Name.StartsWith(TEXT("SM_Resident")) || Name.EndsWith(TEXT("_Face_Iris")))
+                    Comp->SetCustomPrimitiveDataFloatArray(0,MakeArrayView(Look));
+                else if(Name.Contains(TEXT("_Residents_Skin")))
+                    Comp->SetCustomPrimitiveDataFloatArray(0,MakeArrayView(Look,3));
+            }
             Comp->SetCustomPrimitiveDataFloatArray(17,MakeArrayView(Values));
             ++Applied;
         }

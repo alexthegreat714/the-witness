@@ -400,7 +400,13 @@
         Apply(1,Waist,Chest);
         Focus*=1.-.84*Expression.Attention;
         Pitch+=1.15*Expression.Brow-.87*Expression.Accent;
-        Tilt+=2.1*Expression.Smile;
+        // A small settling nod answers the previous speaker. Let the gaze
+        // move first and take only a fraction of a saccade into the neck.
+        const double Listen=Expression.Thought*(1.-WalkBlend);
+        Pitch-=3.9*Listen;
+        Look+=4.6*Expression.BrowSide+8.*Expression.YawAim;
+        Tilt+=2.1*Expression.Smile+3.8*Expression.BrowSide;
+        Pitch+=8.*Expression.PitchAim;
         Look=FMath::Lerp(Look,-4.,Focus);
         Pitch=FMath::Lerp(Pitch,-29.,Focus);
         const FVector EyeAngles=M.Eyes.Follow({FMath::Clamp(Pitch,-31.,23.),FMath::Clamp(Look,-68.,68.),

@@ -85,33 +85,6 @@ def identity(i):
 def headgear(i,head,a):
     basecol=[(.34,.234,.132),(.078,.061,.041),(.236,.252,.213),(.27,.19,.11),(.408,.334,.236),(.085,.115,.108),(.187,.134,.085)][i]
     if i in (1,3,5):
-        # Vary parting, hairline, and crown volume. Short ridges beneath the
-        # individual locks keep the scalp dark where the locks part.
-        crown=(0,11.8,0,10.7,0,12.2,0)[i]
-        def cap(u,v):
-            t=tau*u
-            el=v*pi*.498
-            wave=.27*sin(29*t+el*4)+.24*cos(14*t-el*7)
-            lower=17.76+3.15*cos(t)+.47*sin(5*t+i)
-            pos=head((1.72+(11.77+wave)*cos(el)*cos(t),(8.82+wave)*cos(el)*sin(t),
-                      lower+(17.96+crown-lower)*sin(el)))
-            return (*pos,u,v,tint(HAIR[i],.76+.32*wave))
-        patch(body,94,18,cap)
-        rng=Random(9761+i)
-        for j in range(370):
-            t0=rng.uniform(-pi,pi)
-            length=rng.uniform(.31,.72)
-            top=rng.uniform(.91,1.55)
-            drift=rng.uniform(.45,.78)*(-1 if i==1 else 1)
-            width=rng.uniform(.034,.084)
-            lower=17.76+3.15*cos(t0)+.53*sin(5*t0+i)
-            def lock(u,v):
-                t=t0+v*drift+width*(2*u-1)*(1-v**3)+.134*sin(5*v)
-                el=top*(1-v)+(length-.45)*v
-                rr=1+.043*sin(pi*u)+.071*sin(v*3)+.021*cos(v*9+j)
-                return head((1.72+11.87*rr*cos(el)*cos(t),8.95*rr*cos(el)*sin(t),
-                    lower+(18.13+crown-lower)*sin(el)+1.35*sin(pi*v)))
-            patch(body,2,6,lock,tint(HAIR[i],rng.uniform(.46,1.51)))
         return
     def hood(u,v):
         t=u*tau;el=v*pi*.5
@@ -134,17 +107,6 @@ def headgear(i,head,a):
         rr=.94+v*.22+.05*sin(u*37+v*2)
         return head((2+11.8*rr*cos(t)-v*.65,9.98*rr*sin(t)+v*.55*cos(a),21-length*v+.54*sin(17*u)+1.9*v*cos(7*u)))
     patch(robe,38,16,hanging,tint(basecol,.84),(1,1))
-@lru_cache(None)
-def roots(i):
-    pts=identity(i)[0];ids=HEAD[0];p=pts[ids]
-    # Seed growth directly on the cheek, jaw and upper lip.
-    cheek=(p[:,0]>3.1)&(p[:,2]>2.38)&(p[:,2]<(5.9+abs(p[:,1])*.62))&(p[:,0]>(9.35-abs(p[:,1])*.86))
-    stache=(p[:,0]>10.8)&(abs(p[:,1])<3.15)&(p[:,2]>8.61)&(p[:,2]<9.75)
-    rng=np.random.default_rng(222+i)
-    def choose(mask,count):
-        selection=np.unique(ids[mask])
-        return rng.choice(selection,count,replace=True) if len(selection) else []
-    return choose(cheek,[1340,0,0,1250,2200,1350,1280][i]),choose(stache,264 if i not in (1,2) else 0)
 def portrait(i,head,a,work,emph,hair):
     xyz,eyes,eye_data,brows,brow_data=identity(i)
     ids,t,f=HEAD
@@ -173,28 +135,8 @@ def portrait(i,head,a,work,emph,hair):
         value=(.44,.389,.32) if key=='Iris' else tint(hair,1.35)
         emit('Face_'+key,transform(head,vv[idx]),uv,np.tile(value,(len(idx),1)),tr)
     headgear(i,head,a)
-    R=Random(785+i)
-    # Tapered hair ribbons sweep down the jaw. Vary curvature and greying along each lock.
-    for group,indices in enumerate(roots(i)):
-        for idx in indices:
-            x,y,z=p[idx]
-            x+=R.uniform(-.11,.12);y+=R.uniform(-.16,.16);z+=R.uniform(-.12,.15)
-            length=R.uniform(.58,1.28)*([3.35,.71,0,2.19,4.97,1.77,2.05][i] if group==0 else 1.46)
-            side=1 if y>=0 else -1
-            w=R.uniform(.087,.235)
-            shade=tint(hair,R.uniform(.35,1.95))
-            if i in (0,4) and R.random()<(.19 if i==0 else .44):shade=tint((.37,.33,.29),R.uniform(.32,1))
-            def fiber(u,v):
-                edge=(u-.5)*2*w*(1.05-v**2)
-                return head((x-.19+sin(v*pi*.84)*.73+.18*v-edge*side*.53+.16*sin(v*11+y),y+edge+side*v*(.86 if group else -.26)+w*sin(v*8+x),z+.17-length*v))
-            patch(body,1,3,fiber,shade)
-    for j in range(405):
-        t=R.uniform(1.05,tau-1.05);d=R.uniform(7.96,9.86);length=R.uniform(4,9)*(1.25-.4*cos(t))*(.74 if i==3 else 1.)
-        def curl(u,v):
-            theta=t+.13*sin(v*5+j)+.065*cos(v*10+t)+.133*(u-.5)*(1.08-v**4)
-            rr=d+.38*sin(pi*u)+.53*sin(v*7+2*t)
-            return head((1.86+rr*1.13*cos(theta),rr*sin(theta),20.12-length*v+.29*sin(9*u)))
-        patch(body,2,5,curl,tint(hair,R.uniform(.59,1.48)))
+    import resident_groom
+    resident_groom.append(i,head)
 
 @lru_cache(None)
 def handspace(sign):

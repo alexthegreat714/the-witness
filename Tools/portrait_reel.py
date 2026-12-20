@@ -20,11 +20,54 @@ def read(path):
     g=math.gcd(rate,hz)
     return resample_poly(x.mean(axis=1),rate//g,hz//g)
 
+def shot_times(folder,log,resolution='1920 x 1080',*,paired=False,previews=0):
+    # The render thread may log a completed PNG on the next tick. Index the
+    # actual Shot command in the fixed-step sequence. Reject missing frames,
+    # skipped commands and duplicate output. Permit a two-tick backlog
+    # only during a paired export that checks adjacent image content.
+    records=re.findall(r'\[\s*(\d+)\]LogCore: Display: Tracing Screenshot "view(\d+)" taken with size: '+resolution,log)
+    assert [int(n) for t,n in records]==list(range(len(records))) and records
+    assert len(records)==len(list(folder.glob('view*.png')))
+    commands=folder/'Binaries'
+    if not commands.is_dir():
+        return {int(n):int(t) for t,n in records}
+    shots={}
+    lag=[]
+    for j,script in enumerate(sorted(commands.glob('*.txt'))):
+        assert int(script.stem)==j
+        body=script.read_text()
+        if 'defer exec ' in body:
+            assert body.rstrip().endswith('/%04d.txt'%(j+1))
+        else:
+            assert body.strip()=='quit'
+        m=re.search(r'Shot filename=.*?/view(\d+)\.png -nosuffix',body)
+        if not m:continue
+        i=int(m[1])
+        assert i==len(shots)
+        frame=(j+1)%1000
+        t=int(records[i][0])
+        if t!=frame:
+            # Unused setup stills are spaced several simulation ticks apart.
+            # Keep strict timing for every exported shot. A preview must
+            # still finish before the next command and pass pair comparison.
+            if paired and i<previews:
+                assert i+1<len(records) and (t-frame)%1000<12, (i,frame,t)
+            else:
+                assert (t-frame)%1000<=(2 if paired else 1), (i,frame,t)
+            lag.append(i)
+        shots[i]=frame
+    assert len(shots)==len(records)
+    if paired:
+        for i in range(previews):
+            assert (int(records[i][0])-shots[i])%1000<(shots[i+1]-shots[i])%1000
+    if lag:print(folder.name,'late trace timestamps',lag,flush=True)
+    return shots
+
 def cue_sheet(folder,segments):
     log=(folder/'session.log').read_text(errors='replace')
     assert all(i in log for i in ('MARKET fitted grooms=10 loom=22','FINGER_RIG active=10/10','MARKET materials ready'))
     assert not re.search('Error:|Fatal error|Failed to compile Material|Missing face',log,re.I)
-    shots={int(n):int(t) for t,n in re.findall(r'\[\s*(\d+)\]LogCore: Display: Tracing Screenshot "view(\d+)" taken with size: 1920 x 1080',log)}
+    shots=shot_times(folder,log)
     cues=re.findall(r'\[\s*(\d+)\]LogTemp: Display: FACE_CUE (\w+) \w+ parts=4 time=([.\d]+)',log)
     count=0; sheet={}
     for title,a,b in segments:
@@ -61,14 +104,14 @@ def sound(count,sheet):
     mix*=min(1.,.94/abs(mix).max())
     return np.asarray(mix,dtype='<f4').tobytes()
 
-def render(folder):
+def render(folder, name='The-Witness-Market-Performances.mp4'):
     segments=json.loads((folder/'segments.json').read_text())
     count,sheet=cue_sheet(folder,segments)
     for i in range(count):
         with Image.open(folder/f'view{i:04d}.png') as im:
             assert im.size==(1920,1080)
             im.verify()
-    movie=captures/'The-Witness-Market-Performances.mp4'
+    movie=captures/name
     out=folder/'encoded.mp4'
     subprocess.run(['ffmpeg','-v','error','-y','-nostdin','-framerate','24','-threads','3',
       '-start_number','0','-i',str(folder/'view%04d.png'),'-f','f32le','-ar',str(rate),'-ac','2','-i','pipe:0',
@@ -81,7 +124,8 @@ def render(folder):
     assert (v['width'],v['height'])==(1920,1080) and a['codec_name']=='aac' and abs(float(a['duration'])-count/fps)<.035
     (folder/'verified.json').write_text(json.dumps(dict(lines=sheet,streams=info['streams']),indent=2))
     out.replace(movie)
-    write_gallery(folder)
+    if name=='The-Witness-Market-Performances.mp4':
+        write_gallery(folder)
     print(movie,count,'frames',a['duration'],'s',movie.stat().st_size,'bytes')
 
 def write_gallery(folder):
@@ -90,4 +134,4 @@ def write_gallery(folder):
     html=html.replace('@BEFORE@',before).replace('@AFTER@',folder.name)
     (captures/'Market-Performances.html').write_text(html,encoding='utf-8')
 
-if __name__=='__main__':render(captures/sys.argv[1])
+if __name__=='__main__':render(captures/sys.argv[1],*sys.argv[2:])

@@ -6,6 +6,10 @@
 
 ![A buyer at the Capernaum fish market in the Unreal Engine alpha](Captures/20261214-134905/view0391.png)
 
+## Market performances
+
+[Watch all ten gameplay videos](https://alex-blythe.com/games/witness/#footage) or [compare the facial animation on a phone](https://alex-blythe.com/games/witness/footage/mouth-and-sunlight-phone.mp4). The December 19 source update adds independent lip movement, softer skin highlights, and new hair and facial animation for villagers. The Windows download is an earlier build.
+
 ## Choose your beginning
 
 | Key | Character | Opening |

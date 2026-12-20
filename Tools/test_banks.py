@@ -6,9 +6,11 @@ import tempfile
 from pathlib import Path
 
 
-def run_suite(stem):
+def run_suite(stem, source_dir=None):
     here = Path(__file__).resolve().parent
     unreal = here.parent / "Unreal"
+    if source_dir is not None:
+        here = Path(source_dir).resolve()
     source = unreal / "Source/Witness"
     sdk = Path(os.environ.get("UE_SDKS_ROOT") or unreal / "Intermediate/WitnessSDK") / "HostWin64/Win64"
     # Same toolset and kit as module_link.py. Importing it would also build the game.

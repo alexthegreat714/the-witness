@@ -140,7 +140,7 @@ def expression(i, name, channels, tint, weights):
     return delta
 
 
-def verify(i, pivot, dialogue, run):
+def verify(i, pivot, dialogue, detail_bank, run):
     raw = load(BAKED / f"resident{i}.bin")
     raw["Residents_Cloth"] = load(TOOLS.parent / f"ArtSource/PeopleFinish/robe{i}.bin")
     sections = {name: mesh(data) for name, data in raw.items()}
@@ -163,6 +163,19 @@ def verify(i, pivot, dialogue, run):
                     for a in actors])
     assert (old[0] > .3).all() and (old[1:] > 1.).all(), old
 
+    # The installed bank has a higher-resolution speaking surface and
+    # separately encoded left/right globe offsets. The original vertices
+    # must survive the split unchanged to keep existing poses aligned.
+    for name in (skin, "Brow", "Face_Iris"):
+        label = f"SM_Person{i}_Face_Iris" if name=="Face_Iris" else f"SM_Resident{i}_{name}_B"
+        refined = mesh(detail_bank[label])
+        before = sections[name]
+        for channel in [0, 1] if name=="Face_Iris" else [0, 1, 2]:
+            np.testing.assert_allclose(refined[channel][:len(before[0])], before[channel], atol=1e-6)
+        if name == skin:
+            assert len(refined[0]) > 2*len(before[0])
+        sections[name] = refined
+
     worst = 0.
     max_expression = 0.
     count = 0
@@ -180,6 +193,13 @@ def verify(i, pivot, dialogue, run):
         for name, (p, channels, tint) in sections.items():
             is_dialogue = name in (skin, "Brow")
             detail = expression(i, name, channels, tint, weights) if is_dialogue else np.zeros_like(p)
+            if name == "Face_Iris":
+                arm = (np.rint(tint*255)-128)*.02
+                omega = np.array([sin(h)*.11*sin(phase), -cos(h)*.11*sin(phase), .16*cos(phase)])
+                linear = np.cross(omega, arm)
+                detail = linear+.5*np.cross(omega, linear)
+                assert np.linalg.norm(detail, axis=1).max() < .55
+                np.testing.assert_allclose(np.linalg.norm(arm+detail, axis=1),np.linalg.norm(arm,axis=1),atol=.0004)
             max_expression = max(max_expression, np.max(np.abs(detail)))
             harmonics = 2 if is_dialogue else 4
             pose = channels[:, :3*harmonics].reshape(-1, harmonics, 3)
@@ -209,7 +229,8 @@ def verify(i, pivot, dialogue, run):
 def main():
     run = shader_math()
     dialogue = load(BAKED / "dialogue_faces.bin")
-    results = [verify(i, pivot, dialogue, run) for i, pivot in enumerate(runtime_pivots())]
+    detail_bank = load(BAKED / "face_detail.bin")
+    results = [verify(i, pivot, dialogue, detail_bank, run) for i, pivot in enumerate(runtime_pivots())]
     print(f"PASS 7 residents + 14 dialogue sections, 3 instance transforms, "
           f"{sum(n for n, _ in results):,} vertex poses, worst error {max(e for _, e in results)*10:.5f} mm")
 

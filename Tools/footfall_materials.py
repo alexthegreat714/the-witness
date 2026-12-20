@@ -8,7 +8,7 @@ import people_finish as look
 
 def gait(name,node,link,prop,vertex,custom,uv):
     args={'U'+str(i):uv(i+2) for i in range(6)}
-    args.update(Coord=uv(0),Seconds=node('Time',-1480,120),
+    args.update(Tint=vertex,Coord=uv(0),Seconds=node('Time',-1480,120),
                 Bind=node('LocalPosition',-1510,250,included_offsets=u.PositionIncludedOffsets.EXCLUDE_OFFSETS))
     for i,label in enumerate(('FootX','FootY','AxisX','AxisY','Swing','LeftLift','RightLift')):
         args[label]=node('ScalarParameter',-1250,1580+144*i,parameter_name=label,
@@ -37,7 +37,7 @@ def gait(name,node,link,prop,vertex,custom,uv):
         P.xy+=axis*Swing*side*weight;
         P.z+=lift*weight;
         float3 detailDelta=float3(0.,0.,0.);
-    """+joint.JOINT
+    """+joint.eye_or_hair(name,args,node)+joint.JOINT
     offset=custom('Stride in bind space',code,-555,825,**args)
     world=node('Transform',-240,800,transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)

@@ -55,7 +55,12 @@
         for(auto& Piece:Parts)if(Piece.IsValid())
         {
             auto* C=CastChecked<AStaticMeshActor>(Piece.Get())->GetStaticMeshComponent();
-            C->SetCustomPrimitiveDataFloatArray(10,MakeArrayView(Values));
+            // The expression rig uses slots 10 through 13 on faces. Only
+            // hems, sandals and skin sections consume this step cycle.
+            if(!C->GetStaticMesh())continue;
+            const FString Name=C->GetStaticMesh()->GetName();
+            if(Name.Contains(TEXT("_Root_")) || Name.Contains(TEXT("_Residents_")) || Name.Contains(TEXT("_Retouched_")))
+                C->SetCustomPrimitiveDataFloatArray(10,MakeArrayView(Values));
         }
     }
     static double StreetHeight(double X,double Y)

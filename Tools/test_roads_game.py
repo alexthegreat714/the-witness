@@ -73,6 +73,7 @@ if '--voice' in sys.argv:
     if '--full' in sys.argv:required+=['Scene7','Scene12','Scene15','Scene22','Scene25']
     assert set(required)<=set(played),played
     if '--full' in sys.argv and not c.MARKET:
+        assert 'FACIAL background=38/38' in msg, 'Background face, eye or hair binding failed'
         assert 'FACIAL sections=84' in msg and 'UV=8' in msg and 'Missing face' not in msg
         hits=set(re.findall(r'FACE_CUE (\w+ \w+) parts=[1-9]',msg))
         for pair in ('Gale Hanan','Haul Eleazar','Widow1 Widow','Scene10 Wounded','Scene15 Menahem','Scene21 Miriam'):
