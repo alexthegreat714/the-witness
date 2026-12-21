@@ -10,9 +10,8 @@
             else
             {
                 const auto& Reply=Stranger.Options[Tale.Friends[Visitor]-1];
-                const int Skill=FExperience::Dialogue(48+Visitor,Tale.Friends[Visitor]);
                 StreetCaption(Who,Stranger.Title,FString(Reply.Label)+TEXT("   ")+Reply.Result,0,
-                    FString::Printf(TEXT("%s   %+d      /      Honor   %+d      /      %s   %d XP"),Factions[Reply.Group],Reply.Delta,Reply.Honor,FExperience::Name(Skill),Tale.Practice.XP[Skill]),true);
+                    FString::Printf(TEXT("%s   %+d      /      Honor   %+d"),Factions[Reply.Group],Reply.Delta,Reply.Honor),true);
             }
             return;
         }
@@ -22,17 +21,26 @@
             const int K=Result?LastScene:Tale.Scene();
             const auto& Chapter=Book[K];
             const bool Cut=Tale.Young && (K==CrossIndex || K==Commitment-1 || K==3 || K==5);
-            const FString Tag=FString(Acts[Chapter.Act])+TEXT("     /     ")+Chapter.Place+TEXT("     /     ")+Dates[Chapter.Act];
-            PaperPage(Tag,Chapter.Title,Result?TEXT("E   Continue      J   Journal"):FString::Printf(TEXT("1 - 3   Choose      J   Journal       /       %s       %d of %d"),K>=20?TEXT("Origin"):TEXT("Road"),K>=20?(K-20)%4+1:K+1,K>=20?4:20));
+            FString Tag=FString(Acts[Chapter.Act])+TEXT("     /     ")+Chapter.Place+TEXT("     /     ")+Dates[Chapter.Act];
+            if(!Result && Tale.Stage==Road)
+            {
+                if(Tale.PassionWeek())Tag+=FString(TEXT("   /   Final week   /   "))+Days[Tale.Weekday()];
+                else if(K==19)Tag+=TEXT("   /   Seven weeks later");
+                else Tag+=FString::Printf(TEXT("   /   Week %d   /   %s"),Tale.Week(),Days[Tale.Weekday()]);
+            }
+            const FString Footer=Result?FString(TEXT("E   Continue      J   Journal")):
+                K==9?FString(TEXT("1 - 3   Enter the final week      M   Travel first      J   Journal")):
+                FString::Printf(TEXT("1 - 3   Choose      J   Journal       /       %s       %d of %d"),K>=20?TEXT("Origin"):TEXT("Road"),K>=20?(K-20)%4+1:K+1,K>=20?4:20);
+            PaperPage(Tag,Chapter.Title,Footer);
             if(Result)
             {
                 const auto& A=Chapter.Options[LastDecision-1];
                 Lines(Signed(),155,19,Amber);
                 Lines(Cut?TEXT("You leave the hardest part of that day outside the telling."):A.Label,198,21);
                 Lines(Cut?(K==CrossIndex && LastDecision==2?TEXT("Mattan's family asks you to sit with them. He will not be coming home."):TEXT("You hear what happened later, in a quiet room. The city remembers your decision.")):A.Result,262,24,Paper,62);
-                const int Skill=FExperience::Dialogue(K,LastDecision);
-                Lines(FString::Printf(TEXT("%s   %+d      /      Honor   %+d      /      +1 %s XP"),Factions[A.Group],A.Delta,A.Honor,FExperience::Name(Skill)),409,20,Amber);
+                Lines(FString::Printf(TEXT("%s   %+d      /      Honor   %+d"),Factions[A.Group],A.Delta,A.Honor),409,20,Amber);
                 if(K==Commitment)Lines(TEXT("Your place in Jerusalem is settled."),460,18,Mist);
+                if(K==CrossIndex)Lines(TEXT("The sun goes down. The city rests through the Sabbath."),460,18,Mist);
                 return;
             }
             const TCHAR* StoryText=Chapter.Body;

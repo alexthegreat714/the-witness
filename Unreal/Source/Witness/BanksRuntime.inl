@@ -82,6 +82,7 @@
     }
     void SaveCamp()
     {
+        Tale.HomeLead=Fisher.Mode==3?Errand:0;
         Walk.Stage=Fisher.Mode?Shore::Finish:Tale.Route?0:FMath::Min(Tale.Stage,Shore::Finish);
         Walk.Knots=Tale.Knots;
         Refresh();
@@ -90,7 +91,12 @@
         Body+=FString::Printf(TEXT("#%08x"),FCrc::StrCrc32(*Body));
         const FString Path=JournalPath(),Temp=Path+(Test?FString::Printf(TEXT(".qa-%u.tmp"),FPlatformProcess::GetCurrentProcessId()):FString(TEXT(".tmp"))),Prev=Path+TEXT(".bak");
         Banks::FStory Check;
-        bool OK=Tale.Valid()&&Valley.Valid()&&FFileHelper::SaveStringToFile(Body,*Temp)&&Restore(Temp,Check)&&Check.Practice.Same(Tale.Practice)&&Check.Street.Same(Tale.Street);
+        bool OK=Tale.Valid()&&Valley.Valid()&&FFileHelper::SaveStringToFile(Body,*Temp)&&Restore(Temp,Check)&&
+            Check.Day==Tale.Day && Check.Minute==Tale.Minute && Check.Worked==Tale.Worked &&
+            Check.BedSite==Tale.BedSite && Check.Sleeps==Tale.Sleeps &&
+            Check.Snuffed==Tale.Snuffed && Check.Shutters==Tale.Shutters && Check.HomeLead==Tale.HomeLead &&
+            Check.Practice.Same(Tale.Practice)&&Check.Street.Same(Tale.Street)&&Check.Atlas.Same(Tale.Atlas)&&
+            Check.Traits.Same(Tale.Traits);
         if(Test)UE_LOG(LogTemp,Display,TEXT("PRACTICE craft=%d trade=%d insight=%d fellowship=%d save=%d"),
             Tale.Practice.XP[0],Tale.Practice.XP[1],Tale.Practice.XP[2],Tale.Practice.XP[3],int(OK));
         if(OK && !Test)
@@ -101,6 +107,8 @@
         }
         else if(Test)IFileManager::Get().Delete(*Temp);
         SaveError=!OK;
+        if(OK)SurveyInk=false;
+        else if(SurveyInk)SurveyDelay=5.f;
         if(Test && Fisher.Mode)UE_LOG(LogTemp,Display,TEXT("FISHER mode=%d scene=%d watch=%d catch=%d pull=%d kin=%d route=%d save=%d"),Fisher.Mode,Fisher.Scene,Fisher.Watch,Fisher.Catch,Fisher.Pull,KinPage,Fisher.Record[27],int(OK));
         if(Test || SaveError)
             UE_LOG(LogTemp,Display,TEXT("BANKS stage=%d origin=%d page=%d knots=%d debt=%d report=%d save=%d"),Tale.Stage,Tale.Route,Tale.Page,Tale.Knots,Tale.Debt,Tale.Testimony,int(OK));
@@ -109,11 +117,7 @@
     {
         if(Valley.Area)return &WestMark;
         if(Fisher.Active())return &NetMark;
-        if(Tale.Stage<Banks::Neighbor)return &Shore::Stops[Tale.Stage];
-        if(Tale.Stage==Banks::Neighbor)return Banks::Docks;
-        if(Tale.Stage<=Banks::Report)return &Banks::Lane[Tale.Stage-Banks::Home];
-        if(Tale.Stage==Banks::After)return &Banks::Lane[Tale.Bank?7:6];
-        return nullptr;
+        return LanePlace(Tale.Stage,Tale.Bank!=0);
     }
     bool CloseTo(const Shore::FStop& Point)const{return FVector::Dist2D(Walk.Location,Point.Where)<Point.Reach;}
     void Travel(APlayerController* PC,FVector Where,double Heading)
@@ -159,14 +163,34 @@
                 UStaticMeshComponent* C=Other->GetStaticMeshComponent();
                 C->SetMobility(EComponentMobility::Movable);
                 C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                C->SetStaticMesh(Src->GetStaticMesh());
+                UStaticMesh* Mesh=Src->GetStaticMesh();
+                // Only the bakery runner uses the raised palm and matching sleeve.
+                if(I==11 && Mesh)
+                {
+                    const FString Part=Mesh->GetName();
+                    const bool Hands=Part.Contains(TEXT("_Hands_"));
+                    if(Hands || Part.EndsWith(TEXT("_Cloth")))
+                    {
+                        const TCHAR* Path=Hands ?
+                            TEXT("/Game/FirstCatch/Meshes/SM_Parcel_Hands_Young.SM_Parcel_Hands_Young"):
+                            TEXT("/Game/FirstCatch/Meshes/SM_Parcel_Retouched_Cloth.SM_Parcel_Retouched_Cloth");
+                        if(auto* GripMesh=LoadObject<UStaticMesh>(nullptr,Path))
+                        {
+                            Mesh=GripMesh;
+                            if(Test)UE_LOG(LogTemp,Display,TEXT("BAKERY grip %s"),*Mesh->GetName());
+                        }
+                        else UE_LOG(LogTemp,Warning,TEXT("Missing bakery pose %s"),Path);
+                    }
+                }
+                C->SetStaticMesh(Mesh);
                 for(int Slot=0;Slot<Src->GetNumMaterials();++Slot)C->SetMaterial(Slot,Src->GetMaterial(Slot));
                 C->SetBoundsScale(1.42f);
                 Other->SetActorScale3D(FVector(Banks::People[I].Scale));
                 Other->SetActorHiddenInGame(true);
                 Extras[I].Add(Other);
             }
-            if(I==8||I==12||I==13)FitSteps(Extras[I]);
+            if(LaneCarrier(I))FitSteps(Extras[I]);
+            if(I==11 && !Extras[I].IsEmpty())MakeBakeryParcel(Extras[I][0].Get());
         }
         FitSteps(Cast[5]);
         FitSteps(Cast[1]);
@@ -176,7 +200,7 @@
     {
         ValleyTick(World,Dt);
         const double Sec=World->GetTimeSeconds();
-        const bool Night=Tale.Minute<360||Tale.Minute>=1080;
+        const bool Night=!Tale.Daylight();
         WeatherTick(Dt,Night);
         if(Baptism>0)Baptism=FMath::Max(0.f,Baptism-Dt);
         for(int I=0;I<UE_ARRAY_COUNT(Banks::People);++I)
@@ -192,11 +216,11 @@
             case 3: Show&=Fisher.Mode?(!Fisher.Captured && Fisher.Mode==2 && Fisher.Scene<=12):Tale.Stage>=Banks::Home && !Tale.Allegiance;break;
             case 4: Show&=!Night && (I!=10 || Tale.News);break;
             case 5: Show&=(I==9?Tale.Wanted>0:Night || Tale.Minute>=900);break;
-            case 7: Show&=Tale.Stage==Banks::Water || Baptism>0;break;
+            case 7: Show&=(Tale.Stage==Banks::Water && !Night) || Baptism>0;break;
             default:break;
             }
             double X=V.X,Y=V.Y;
-            if(Fisher.Mode==2 && Fisher.Scene<=12 && (I==0||I==1||I==11))Show=false;
+            if(Fisher.Mode==2 && Fisher.Scene<=12 && (I==0||I==1))Show=false;
             if(AtArbel() && I==6){Show=true;X=-5320;Y=298500;}
             const bool Mate=Fisher.Offshore() && (I==2 || I==6);
             if(Fisher.Mode==2 && (Fisher.Scene==8||Fisher.Scene==11) && I==9)
@@ -213,7 +237,7 @@
                 if(Fisher.Record[8]==2){X=1410;Y=-177;}
             }
             if(V.Duty==7)X-=70.*(1.-Baptism/6.);
-            if(V.Duty==4 && I!=8 && I!=12 && Tale.Minute>=900)X-=128.;
+            if(I==10 && Tale.Minute>=900)X-=128.;
             double Z=River?20.+.06*(X+16200.):FMath::Max(0.,-X-3100.)*.018;
             if(AtArbel() && I==6)Z=1700;
             if(V.Duty==7)Z=-34.-132.*FMath::Sin(UE_DOUBLE_PI*Baptism/6.);
@@ -230,24 +254,48 @@
                 Facing=FMath::Atan2(Walk.Location.Y-Y,Walk.Location.X-X);
             FVector Loc(X,Y,Z);
             if(Show && !River && V.Duty!=3 && !Mate)WatchStreet(Loc,I,Facing);
-            if(Show && (I==8||I==12||I==13))
+            if(Show && LaneCarrier(I))
             {
                 LocalErrand(I,Dt,Loc,Facing);
                 Footfall(Extras[I],LaneWalk[I],V.Model);
             }
             FQuat Sway=FQuat::Identity;
+            const bool InLane=Show && !River && V.Duty!=3 && !Mate && FMath::Abs(Loc.Y)<1500.;
+            if(InLane)Loc.Z=LaneFloor(Loc.X,Loc.Y)-BakedGround(Source.Feet)*V.Scale;
             if(Show && V.Duty!=3 && !Mate)MerchantStride(I,Sec,Dt,Loc,Facing,Sway);
+            auto& Look=BystanderLooks[PierCount+I];
+            Look.Update(PierCount+I,Sec,Walk.Location.X-Loc.X,Walk.Location.Y-Loc.Y,Facing,
+                        (V.Scale-1.)*150.+(Riding?-48.:-3.),Riding,
+                        InLane && !Supporting() && Panel==EPanel::Outside && !InConversation() &&
+                        !Tale.BedSite && !StreetAddressed(Loc) && Villagers[I].Attention<.18f &&
+                        StreetStep[I].Pace<.4 && LaneWalk[I].Blend<.4 && I!=2);
+            auto& Observer=Moves[PierCount+I];
+            Villagers[I].LeadYaw=float(Look.Weight*FMath::Clamp(1.17*Look.Yaw-Observer.Glance,-.124,.124));
+            Villagers[I].LeadPitch=float(Look.Weight*FMath::Clamp(Observer.Dip-Look.Pitch,-.11,.086));
+            if(InLane && !Supporting())
+            {
+                // Work is below eye level. Let the man at the stretcher, the
+                // scribe and the stallholders look up between their gestures.
+                auto& Pose=Moves[PierCount+I];
+                const double Attending=(StreetAddressed(Loc) || Villagers[I].Attention>.2f || Pose.Glancing)?
+                    0.:1.-FMath::Max(double(StreetStep[I].Pace),LaneWalk[I].Blend);
+                const double Task=I==2?.34:I==6?.27:(I==0 || I==1 || I==7)?.19:LaneCarrier(I)?.09:.035;
+                Pose.TaskPitch+=(Task*Attending*(1.-Look.Weight)-Pose.TaskPitch)*(1.-FMath::Exp(-4.8*Dt));
+                const double Bow=Pose.TaskPitch*(.18+.045*FMath::Sin(Pose.Breath));
+                Sway=FQuat(FVector(-FMath::Sin(Facing),FMath::Cos(Facing),0.),Bow)*Sway;
+            }
+            else Moves[PierCount+I].TaskPitch=0.;
             const FQuat Turn(FVector::UpVector,Facing-Source.Heading);
             FQuat Q=V.Duty==3?FQuat(FVector::RightVector,-1.57)*Turn:Sway*Turn;
             FVector Base=Loc+FVector(0,0,V.Duty==3?58.:0.)-Q.RotateVector(Source.Feet*V.Scale);
             if(Supporting() && (I==3 || (I==2 && Fisher.Record[10]==1)))
             {
-                FRotator Ahead=World->GetFirstPlayerController()->GetControlRotation();
+                FRotator Ahead=WalkingDirection(World->GetFirstPlayerController());
                 Ahead.Roll=Ahead.Pitch=0;
                 const double SwaySide=FMath::Sin(StrideClock*.5);
                 const double Load=I==3?1.-Grip:0.;
                 const FVector Offset=I==3?FVector(38.+2.*SwaySide,53.+3.*SwaySide,0):FVector(41.,104.+2.*SwaySide,0);
-                const FVector Sole=Walk.Location+Ahead.RotateVector(Offset)+FVector(0,0,-96.+1.7*FMath::Abs(SwaySide)-Load*9.);
+                const FVector Sole=HeroFeet()+Ahead.RotateVector(Offset)+FVector(0,0,1.7*FMath::Abs(SwaySide)-Load*9.);
                 const FQuat Bow(FVector::RightVector,I==3?.23+Load*.15+.025*SwaySide:.05);
                 Q=Ahead.Quaternion()*Bow*FQuat(FVector::UpVector,-Source.Heading);
                 Base=Sole-Q.RotateVector(Source.Feet*V.Scale);
@@ -264,7 +312,8 @@
                 DriveFace(Villagers[I],I,ResidentRole(I),Sec,Dt,false);
             if(Show)
                 PerformResident(Extras[I],PierCount+I,V.Model,Sec,Dt,FMath::Max(double(StreetStep[I].Pace),LaneWalk[I].Blend),
-                    Villagers[I].Attention>.2f,Villagers[I].Accent,V.Duty==3);
+                    Villagers[I].Attention>.2f,Villagers[I].Accent,V.Duty==3,-1,-1,0.f,
+                    Look.Weight,Look.Yaw,Look.Pitch);
             for(auto& P:Extras[I])if(P.IsValid())
             {
                 if(P->IsHidden()==Show)P->SetActorHiddenInGame(!Show);
@@ -281,22 +330,40 @@
         if(FApp::CanEverRender() && World->WorldType==EWorldType::Game)
             FAssetCompilingManager::Get().FinishAllCompilation();
 #endif
-        // The template pawn includes shiny mechanical arms. Suppress the
-        // first-person mesh while keeping the character, movement and shadows.
+        // Keep the blueprint input and capsule. Only the dressed body casts a shadow.
         TInlineComponentArray<USkeletalMeshComponent*> PlayerMeshes;
         PC->GetPawn()->GetComponents(PlayerMeshes);
-        for(auto* Mesh:PlayerMeshes)Mesh->SetOwnerNoSee(true);
+        for(auto* Mesh:PlayerMeshes){Mesh->SetHiddenInGame(true);Mesh->SetCastShadow(false);}
         ArrivalCover=0.f;SurveyLeg=-1;
         Doorway=PC->GetPawn()->GetActorLocation();
         Valley={};Trade=-1;Travelling=false;
         Fisher={};ResetWatch();NewFisher=false;
         Tale={};Job=-1;Lock=false;SaveError=false;Clock=0;Baptism=0;YoungMode=false;
         Populate(World);
+        ResetHome();ResetLife();
+        ResetChart();
         PreparePerformances();
         PrepareStreet();
+        LoadNotebook();
         Panel=EPanel::Select;
         // A save-isolated film take can start on the morning after the rescue.
         // No gifts or overrides for the negotiations or trail that follow.
+        if(Survey && FParse::Param(FCommandLine::Get(),TEXT("LodgingPreview")))
+        {
+            int Shot=0;FParse::Value(FCommandLine::Get(),TEXT("StoryRoom="),Shot);
+            NewFisher=true;Tale.Begin(0,2,0,false);Fisher.Begin(Tale);
+            Fisher.Mode=2;Fisher.Scene=Shot==4?17:Shot==3?15:14;
+            Tale.Minute=Shot==4?869:300;
+            Panel=EPanel::Outside;PlaceFamily(PC,true);SaveCamp();
+            return;
+        }
+        if(Survey && FParse::Param(FCommandLine::Get(),TEXT("LifePreview")))
+        {
+            NewFisher=true;Tale.Begin(0,2,0,false);Fisher.Begin(Tale);
+            Fisher.Mode=3;Fisher.Scene=27;Tale.Stage=Banks::Caravan;
+            Tale.Day=2;Tale.Minute=450;Tale.Coins=4;
+            Travel(PC,{-475,0,145},-90);SetGoal();Panel=EPanel::Outside;SaveCamp();return;
+        }
         if(Survey && FParse::Param(FCommandLine::Get(),TEXT("MarketPreview")))
         {
             NewFisher=true;Tale.Begin(0,2,0,false);Fisher.Begin(Tale);
@@ -306,17 +373,36 @@
         }
         if(!Test && (Restore(JournalPath(),Tale,&Valley,&Fisher) || Restore(JournalPath()+TEXT(".bak"),Tale,&Valley,&Fisher)))
         {
+            ResumeCamp(World,PC);
+        }
+        Refresh();
+    }
+    void ResumeCamp(UWorld* World,APlayerController* PC)
+    {
+            LoadOldChart();
             NewFisher=Fisher.Mode!=0;
+            Errand=Fisher.Mode==3?Tale.HomeLead:0;
+            if(Tale.Traits.InCourt)
+            {
+                if(GoToCourt(World,PC,true))return;
+                Tale.Traits.InCourt=0;
+            }
             if(Valley.Area)VisitWest(PC,Valley.Area,false);
             else ReturnToLand(PC,true);
             Walk.Stage=Fisher.Mode?Shore::Finish:Tale.Route?0:FMath::Min(Tale.Stage,Shore::Finish); Walk.Knots=Tale.Knots;
             Panel=EPanel::Outside;
-            if(Tale.Scene()>=0)Panel=EPanel::Chronicle;
+            if(Tale.Scene()>=0 && !Valley.Area)
+            {
+                Panel=EPanel::Chronicle;
+            }
             if(Tale.Stage==Banks::Crossing)Panel=EPanel::Choice;
             if(Tale.Stage==Banks::End)Panel=EPanel::Finish;
             if(Valley.Area)Panel=EPanel::Outside;
+            if(Tale.BedSite)
+            {
+                if(Tale.BedSite==LocalBed() && CanReachHome() && EnterHome(World,PC,true))return;
+                Tale.BedSite=0;
+            }
             Walk.Say(TEXT("JOURNAL"),*FString::Printf(TEXT("Welcome back, %s."),*Signed()));
-        }
-        Refresh();
     }
 #include "BanksActions.inl"

@@ -22,6 +22,10 @@
         TArray<TWeakObjectPtr<AStaticMeshActor>> Parts[7];
         FMarketTrack Eyes,Spine,Palm[2],Twist,Digits[2],Stance,Hair;
         FRandomStream Habits;
+        FRandomStream AttentionDice;
+        double PassAt=-1.,PassHold=0.,PassWeight=0.,PassReady=0.;
+        double ReadAt=-1.,ReadLength=0.,NextRow=0.,RowStart=0.,RowEnd=0.;
+        bool Nearby=false;
         double NextPlant=0.,Foot=0.,PointSide=1.;
         double NextHabit=0.,HabitAt=-1.,Duration=1.,Strength=0.,Aside=0.,Dip=0.;
         double ResponseAt=-1.,AnswerPitch=0.,AnswerTilt=0.;
@@ -37,8 +41,11 @@
         double Last=-1,Phase=0,Angle=0,Pace=0;
     } StreetStep[UE_ARRAY_COUNT(Banks::People)+UE_ARRAY_COUNT(West::Actors)+2*Banks::StreetCount];
 
+#include "MerchantCapture.inl"
+
     void FindMerchants(UWorld* World)
     {
+        ResetMerchantHeads();
         static const TCHAR* const Names[]={TEXT("Root"),TEXT("Body"),TEXT("Head"),
             TEXT("ArmL"),TEXT("ArmR"),TEXT("ForeL"),TEXT("ForeR")};
         TMap<FName,int32> Index;
@@ -135,7 +142,7 @@
                 for(const auto& Piece:List)if(Piece.IsValid())Piece->SetActorHiddenInGame(!Show);
             M.Visible=Show;
         }
-        if(!Show)return;
+        if(!Show){HideMerchantHead(N);return;}
         static const TCHAR* Roles[]={TEXT("Miriam"),TEXT("Widow"),TEXT("Salter"),TEXT("Cook"),TEXT("Clerk")};
         DriveFace(Portraits[N],N,Roles[N],Sec,Dt,true);
         const auto& Expression=Portraits[N];
@@ -168,6 +175,9 @@
         if(Arrived)
         {
             M.Habits.Initialize(7919*N+2153+(Test?0:FMath::RandRange(1,65535)));
+            M.AttentionDice.Initialize(1709*N+4537+(Test?0:FMath::RandRange(1,65535)));
+            M.Nearby=false;M.PassAt=-1.;M.PassReady=Sec;
+            M.ReadAt=-1.;M.NextRow=Sec;
             M.Foot=N%2?.42:-.36;
             M.NextPlant=Sec+M.Habits.FRandRange(1.9f,6.2f);
             M.NextHabit=Sec+M.Habits.FRandRange(1.5f,7.2f);
@@ -205,10 +215,29 @@
         const double Task=Gesture?0.:MarketBeat(Progress,.09,.34,.69,1.)*M.Strength;
         constexpr double RestYaw[]={9.,-7.,5.,-11.,3.};
         const double Engage=Gesture?1.:InView?double(Expression.Attention):0.;
-        const double Sight=Leaving?0.:FMath::Lerp(RestYaw[N],ToPlayer,Engage);
+        // A nearby arrival can draw a quick look. Each person has a different
+        // reaction distance and delay. A stationary customer never re-triggers it.
+        constexpr double NoticeAt[]={235.,189.,301.,249.,176.};
+        if(EyeLine.Size2D()>NoticeAt[N]+115.)M.Nearby=false;
+        if(!M.Nearby && EyeLine.Size2D()<NoticeAt[N] && FMath::Abs(Bearing)<86.)
+        {
+            M.Nearby=true;
+            if(!Occupied && !Gesture && Sec>=M.PassReady && Task<.16)
+            {
+                M.PassAt=Sec+M.AttentionDice.FRandRange(.06f,.32f);
+                M.PassHold=M.AttentionDice.FRandRange(.42f,1.04f);
+                M.PassWeight=M.AttentionDice.FRandRange(.65f,.96f);
+                M.PassReady=Sec+M.AttentionDice.FRandRange(8.f,15.f);
+                M.NextHabit=FMath::Max(M.NextHabit,M.PassAt+M.PassHold+1.1);
+            }
+        }
+        if(Occupied || Gesture)M.PassAt=-1.;
+        const double Notice=M.PassAt<0.?0.:M.PassWeight*MarketBeat(Sec-M.PassAt,0.,.18,M.PassHold,M.PassHold+.52);
+        const double Sight=Leaving?0.:FMath::Lerp(RestYaw[N],ToPlayer,FMath::Max(Engage,Notice));
         if(Cue)M.PointSide=Sight<-8.?-1.:1.;
         const double Elevation=FMath::Clamp(FMath::Atan2(EyeLine.Z,FMath::Max(20.,EyeLine.Size2D()))/Radians,-24.,18.);
         double Look=Sight+1.7*Shift,Pitch=FMath::Lerp(-3.,Elevation*Attention,Engage)-.65*Breath+M.AnswerPitch*Nod;
+        Pitch=FMath::Lerp(Pitch,Elevation*Attention,Notice);
         double ChestLean=1.1+.45*Breath,Tilt=.85*Shift,Turn=Sight*.19;
         double RollL=0.,RollR=0.,Focus=0.;
         // Give the body one impulse per phrase. The delayed component
@@ -243,12 +272,13 @@
             Turn+=(M.Aside-Sight)*.18*Task;
             if(M.Habit==EMarketHabit::Inspect)
             {
-                // A buyer weighs the offer in one hand. Miriam and the clerk
-                // turn over the free palm above the counter instead.
+                // Follow a price or point out a particular fish. A waiting
+                // customer can lean in to inspect it with both hands lowered.
                 const double OverBoard=N==0 || N==4?1.:0.;
-                R=FMath::Lerp(R,FVector(37.+6.*OverBoard,10.,113.-9.*OverBoard),Task);
-                Fingers[1].X=.66*Task;
-                RollR-=41.*Task;ChestLean+=(2.8+1.5*OverBoard)*Task;
+                const double Trace=MarketBeat(Progress,.19,.48,.54,.78)*Task;
+                R=FMath::Lerp(R,FVector(42.,14.-6.*Trace,105.-4.*Trace),Task*OverBoard);
+                Fingers[1].Z=.68*Trace*OverBoard;
+                RollR+=63.*Task*OverBoard;ChestLean+=(4.4+1.6*OverBoard)*Task;
             }
             if(M.Habit==EMarketHabit::Cuff)
             {
@@ -268,6 +298,54 @@
             {
                 Swap(L,R);L.Y*=-1.;R.Y*=-1.;
                 Swap(Fingers[0],Fingers[1]);Swap(RollL,RollR);RollL*=-1.;RollR*=-1.;
+            }
+            if(N==4)
+            {
+                // Follow a line on the ledger, lifting the hand before he
+                // turns to a customer. Let unrelated idle beats interrupt.
+                const double Reading=MarketEase(FMath::Sin(M.Heading),.55,.95)*(1.-Glance)*(1.-Notice);
+                // Move along an entry, lift, pause to check the total and
+                // return to a new line. The eyes advance ahead of the finger.
+                if(Reading<.55){M.ReadAt=-1.;M.NextRow=Sec+.35;}
+                if(Sec>=M.NextRow)
+                {
+                    M.ReadAt=Sec;M.ReadLength=M.AttentionDice.FRandRange(1.16f,2.63f);
+                    M.RowStart=M.AttentionDice.FRandRange(-5.f,-2.f);
+                    M.RowEnd=M.AttentionDice.FRandRange(6.f,13.f);
+                    M.NextRow=Sec+M.ReadLength+M.AttentionDice.FRandRange(.55f,2.4f);
+                }
+                const double Line=M.ReadAt<0.?-1.:(Sec-M.ReadAt)/M.ReadLength;
+                const double Trace=MarketBeat(Line,.05,.22,.79,1.);
+                const double Column=FMath::Lerp(M.RowStart,M.RowEnd,MarketEase(Line,.20,.82));
+                const double Follow=FMath::Lerp(M.RowStart,M.RowEnd,MarketEase(Line,.04,.70));
+                R=FMath::Lerp(R,FVector(40.+6.*Trace,FMath::Lerp(11.,Column,Trace),104.-3.5*Trace),Reading);
+                L=FMath::Lerp(L,FVector(39.,-21.,102.),Reading);
+                Fingers[1].Z=.83*Reading*Trace;
+                Pitch=FMath::Lerp(Pitch,-24.-3.*Trace,Reading);
+                Look=FMath::Lerp(Look,-6.+.79*Follow,Reading);
+                ChestLean+=(11.9+1.6*Trace)*Reading;
+                RollR+=42.*Reading;
+            }
+            else if(N>0 && !Leaving)
+            {
+                // Waiting at the stall. Keep the weight on one leg and both
+                // palms turned in until the buyer actually makes an offer.
+                // The foot spring changes target on its own irregular clock.
+                const double Resting=(1.-(M.Habit==EMarketHabit::Inspect?0.:Task))*(1.-WalkBlend);
+                const double Settle=.5+.5*Shift;
+                const FVector AtSide(6.+4.*Settle,30.-1.5*Shift,77.+2.*Breath);
+                const FVector Fold(23.,9.+3.*Shift,104.+2.*Breath+3.*Settle);
+                const FVector Left=N==2?FVector(Fold.X,-Fold.Y,Fold.Z):
+                    FVector(AtSide.X,-AtSide.Y,AtSide.Z+(N==1?4.:0.));
+                L=FMath::Lerp(L,Left,Resting);
+                R=FMath::Lerp(R,N==1?Fold:AtSide,Resting);
+                RollL=FMath::Lerp(RollL,N==2?34.:8.,Resting);
+                RollR=FMath::Lerp(RollR,N==1?-34.:-8.,Resting);
+                Fingers[0].Y+=(N==2?.31:.12)*Resting;
+                Fingers[1].Y+=(N==1?.28:.12)*Resting;
+                ChestLean+=(N==1?2.1:N==2?1.25:-.74)*Resting;
+                Turn+=(N==3?5.:-3.)*Shift*Resting;
+                Pitch-=(N==3?12.:N==1?5.:3.)*Resting;
             }
             break;
         }
@@ -366,30 +444,69 @@
             Pitch-=8.*Glance;Look+=(N%2?13.:-11.)*Glance;
             break;
         }
+        // Let gestures resolve even if the dialogue prompt remains open.
+        // Keep the active hand level while it carries money or a fish.
+        if(Gesture>0)
+        {
+            constexpr double Finish[]={0.,1.75,4.16,3.13,.98,2.18,3.05};
+            const double End=Finish[FMath::Clamp(Gesture,0,6)];
+            const bool Coins=N==4 && Gesture==3;
+            const bool Offer=Gesture==4 || ((Gesture==2 || Gesture==6) && (N==1 || N==2));
+            const double Left=Coins?0.:MarketEase(T,End,End+.93);
+            const double Right=Offer?0.:MarketEase(T,End+.21,End+1.30);
+            const double Side=Shift*(N%2?1.:-1.);
+            L=FMath::Lerp(L,FVector(7.+3.*Side,-27.+1.8*Side,79.+.7*Breath),Left);
+            R=FMath::Lerp(R,FVector(9.-3.*Side,26.+2.*Side,81.-.6*Breath),Right);
+            RollL=FMath::Lerp(RollL,10.,Left);RollR=FMath::Lerp(RollR,-12.,Right);
+            Fingers[0]=FMath::Lerp(Fingers[0],FVector(0.,.26,0.),Left);
+            Fingers[1]=FMath::Lerp(Fingers[1],FVector(0.,.23,0.),Right);
+        }
         // Leave the hand carrying coins or fish alone.
         FVector& FreeHand=N==4?R:L;
         FreeHand.X+=3.2*Stress;
         FreeHand.Z+=4.5*Stress-1.4*SettleBody;
         if(N==4)RollR-=12.*Stress;else RollL+=14.*Stress;
         double WalkLift=0.,WalkSide=0.;
+        auto& Capture=MerchantCapture[N];
+        const bool Speaking=Expression.Last>=0;
+        const bool Listening=Gesture>0 || (InView && Expression.Attention>.24f);
+        const bool Sorting=N==0 && !Gesture && !Leaving && (!Shopping[0].Finished || Tale.Open());
+        Capture.Advance(N,Sec,StepDuration,M.Heading,N<4?Shopping[N].Speed:0.,WalkBlend,
+            Speaking,Listening,Sorting,Arrived);
+        const FVector Hip=Capture.Point(StreetClips::Pelvis);
+        const FVector Shoulders=Capture.Point(StreetClips::RShoulder)-Capture.Point(StreetClips::LShoulder);
+        const FVector Back=Capture.Point(StreetClips::Neck)-Hip;
+        const FVector Gaze=Capture.Point(StreetClips::Nose)-Capture.Point(StreetClips::Head);
+        const double ReadingBook=N==4 && !Gesture?MarketEase(FMath::Sin(M.Heading),.55,.95):0.;
+        const double FreeLook=(1.-ReadingBook)*(1.-Focus)*(1.-Notice)*(1.-Glance)*(1.-Engage*.85);
+        Look+=FMath::Clamp(FMath::Atan2(Gaze.Y,Gaze.X)/Radians,-43.,43.)*.47*FreeLook;
+        Pitch+=FMath::Clamp(FMath::Atan2(Gaze.Z,Gaze.Size2D())/Radians+12.,-26.,22.)*.46*FreeLook;
+        const double Loose=1.-FMath::Max(ReadingBook,Gesture?.73:Task*.82);
+        const double BodyShare=(.20+.45*Loose)*(1.-.4*Engage);
+        Turn+=BodyShare*FMath::Clamp(FMath::Atan2(-Shoulders.X,Shoulders.Y)/Radians,-19.,19.);
+        Tilt-=BodyShare*FMath::Clamp(FMath::Atan2(Shoulders.Z,Shoulders.Size2D())/Radians,-10.,10.);
+        ChestLean+=BodyShare*FMath::Clamp(FMath::Atan2(Back.X,Back.Z)/Radians,-9.,13.);
+        // The lower body mesh exposes one shared fore-aft offset and a
+        // separate lift per sandal. Drive it in phase with the same take.
+        const double PivotWeight=MarketEase(FMath::Abs(Capture.Pose.TurnRate),.12,.58);
+        const double FootWeight=FMath::Max(double(WalkBlend),PivotWeight);
+        const FVector LeftFoot=Capture.Point(StreetClips::LAnkle),RightFoot=Capture.Point(StreetClips::RAnkle);
+        const double Support=FMath::Min(LeftFoot.Z,RightFoot.Z);
+        const float ShoePose[]={0.f,0.f,1.f,0.f,
+            float(FMath::Clamp((RightFoot.X-LeftFoot.X)*.5*Size,-33.,33.)*FootWeight),
+            float(FMath::Clamp((LeftFoot.Z-Support-1.4)*Size,0.,13.)*FootWeight),
+            float(FMath::Clamp((RightFoot.Z-Support-1.4)*Size,0.,13.)*FootWeight)};
+        for(const auto& Piece:M.Parts[0])if(Piece.IsValid())
+            Piece->GetStaticMeshComponent()->SetCustomPrimitiveDataFloatArray(10,MakeArrayView(ShoePose));
         if(WalkBlend>0.)
         {
-            const auto& Trip=Shopping[N];
-            double Phase=Trip.Travel*(2.*UE_DOUBLE_PI/104.);
-            double Beat=FMath::Sin(Phase),Move=Trip.Blend;
-            // Only the pelvis rides up on midstance. Ground contact belongs
-            // to the lower-body shader. Lead the hand springs by ~90 ms.
-            WalkLift=Move*(1.28*FMath::Square(Beat)-.53);
-            WalkSide=1.19*Move*Beat;
-            const double Swing=FMath::Cos(Phase+.09*Trip.Speed*(2.*UE_DOUBLE_PI/104.));
-            R=FMath::Lerp(R,FVector(10.-15.*Swing,24.,83.-3.*Swing),Move);
-            L=FMath::Lerp(L,FVector(12.+14.*Swing,-24.,82.+3.*Swing),Move);
-            RollL=FMath::Lerp(RollL,12.+6.*Swing,Move);
-            RollR=FMath::Lerp(RollR,-13.+5.*Swing,Move);
-            for(auto& CurlPose:Fingers)CurlPose=FMath::Lerp(CurlPose,FVector(0.,.26,0.),Move);
-            Tilt+=Move*1.75*Beat;Turn+=Move*4.*FMath::Cos(Phase);
-            ChestLean+=Move*3.;
+            WalkLift=WalkBlend*FMath::Clamp((Hip.Z-102.5)*.42,-1.6,1.6);
+            RollL=FMath::Lerp(RollL,10.,WalkBlend);
+            RollR=FMath::Lerp(RollR,-11.,WalkBlend);
+            for(auto& CurlPose:Fingers)CurlPose=FMath::Lerp(CurlPose,FVector(0.,.26,0.),WalkBlend);
+            ChestLean+=WalkBlend*1.5;
         }
+        WalkSide=FMath::Clamp(Hip.Y*(.10+.17*WalkBlend),-1.25,1.25)*Loose;
         // Counterbalance at the waist. The root stays planted and the neck
         // absorbs a different fraction of the turn from the shoulders.
         Apply(0,Feet,Base);
@@ -421,13 +538,32 @@
         Portraits[N].LeadYaw=float(FMath::Clamp((Look-EyeAngles.Y)*Radians,-.103,.103));
         Portraits[N].LeadPitch=float(FMath::Clamp((Pitch-EyeAngles.X)*Radians-.049*Focus,-.102,.081));
         Apply(2,OnChest(J[2]),Skull);
+        DriveMerchantHead(N,OnChest(J[2]),Skull,MarketEyes[N]-J[2],Sec);
         const FVector Twist=M.Twist.Follow({RollL,RollR,0.},14.,StepDuration,Snap);
+        const FQuat LocalBody=Base.Inverse()*Chest;
+        const bool RightOccupied=Gesture==4 || ((Gesture==2 || Gesture==6) && (N==1 || N==2));
+        const bool LeftOccupied=N==4 && Gesture==3;
+        constexpr double Release[]={0.,1.87,4.13,3.15,1.03,2.29,3.02};
+        const double FinishAt=Release[FMath::Clamp(Gesture,0,6)];
+        const double ReleaseWeight=Gesture?MarketEase(T,FinishAt,FinishAt+1.1):1.-Task;
         for(int Side=0;Side<2;++Side)
         {
             const FVector Shoulder=J[3+Side],Elbow=J[5+Side],Hand=MarketHands[N][Side];
             const FVector Upper=Elbow-Shoulder,Lower=Hand-Elbow;
             const double A=Upper.Size(),B=Lower.Size();
-            const FVector Goal=M.Palm[Side].Follow((Side?R:L)*Size,18.,StepDuration,Snap);
+            FVector MocapHand,UpperArm;
+            Capture.Arm(Side,Shoulder,A,B,LocalBody,MocapHand,UpperArm);
+            const bool Supporting=Side?RightOccupied:LeftOccupied;
+            const double Influence=Supporting?0.:(1.-ReadingBook)*ReleaseWeight;
+            // Preserve each performer's authored resting silhouette. Blend in
+            // the full reach for work and the alternating arms for travel.
+            const double RestShare=N==0?.46:N==1?.58:N==2?.62:N==3?.74:.51;
+            double Share=FMath::Lerp(RestShare,.38,Capture.UpperBody);
+            Share=FMath::Lerp(Share,.94,FMath::Max(Capture.Handling,double(WalkBlend)))*Influence;
+            FVector PalmTarget=FMath::Lerp((Side?R:L)*Size,MocapHand,Share);
+            if(N==0 && !Leaving)
+                PalmTarget.Z=FMath::Max(PalmTarget.Z,80.*MarketEase(PalmTarget.X,16.,28.));
+            const FVector Goal=M.Palm[Side].Follow(PalmTarget,18.+13.*WalkBlend,StepDuration,Snap);
             const FVector Aim=(Goal-Shoulder).GetSafeNormal();
             const double Reach=FMath::Clamp((Goal-Shoulder).Size(),.35*(A+B),.964*(A+B));
             // Preserve limb lengths by intersecting two spheres. Transport
@@ -436,7 +572,14 @@
             const double Bend=FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
             const FVector Rest=(Hand-Shoulder).GetSafeNormal();
             const FVector Pole=(Upper-Rest*FVector::DotProduct(Upper,Rest)).GetSafeNormal();
-            const FVector Normal=FQuat::FindBetweenNormals(Rest,Aim).RotateVector(Pole);
+            const FVector Neutral=FQuat::FindBetweenNormals(Rest,Aim).RotateVector(Pole);
+            const FVector Projected=UpperArm-Aim*FVector::DotProduct(Aim,UpperArm);
+            const FVector MeasuredPole=Projected.GetSafeNormal();
+            // Suppress ambiguous bend planes near full extension or opposite
+            // the rest pole, where a linear average could flip the elbow.
+            const double Agreement=FVector::DotProduct(Neutral,MeasuredPole);
+            const double PoleWeight=Share*.76*MarketEase(Projected.Size(),.10,.42)*MarketEase(Agreement,-.85,-.08);
+            const FVector Normal=FMath::Lerp(Neutral,MeasuredPole,PoleWeight).GetSafeNormal();
             // Crossing the torso to count change can fold the elbow through
             // the tunic. Swivel the bend plane clear of the ribs without
             // changing the hand target or stretching either segment.
@@ -446,10 +589,11 @@
             const double Depth=(Initial.X-J[1].X)/(25.*Size);
             const double Width=(Sign*Shoulder.Y+5.8*Size)*FMath::Sqrt(FMath::Max(0.,1.-Depth*Depth));
             const double Swivel=Sign*FMath::Clamp((Width-Sign*Initial.Y)/FMath::Max(1.,Bend*.81),0.,.64);
-            const FVector Joint=Center+FQuat(Aim,Swivel).RotateVector(Normal)*Bend;
-            const FVector Tip=Shoulder+Aim*Reach;
-            const FQuat Arm=FQuat::FindBetweenNormals(Upper/A,(Joint-Shoulder)/A);
-            const FQuat LowerSwing=FQuat::FindBetweenNormals(Lower/B,(Tip-Joint)/B);
+            const FVector BendGuide=Center+FQuat(Aim,Swivel).RotateVector(Normal)*A;
+            FVector Joint,Tip;
+            Capture.Solve(Shoulder,Elbow,Shoulder+Aim*Reach,BendGuide,A,B,Joint,Tip);
+            const FQuat Arm=FQuat::FindBetweenNormals(Upper/A,(Joint-Shoulder).GetSafeNormal());
+            const FQuat LowerSwing=FQuat::FindBetweenNormals(Lower/B,(Tip-Joint).GetSafeNormal());
             // Roll about the forearm, not the world X axis. Use the actual
             // transformed palm center for any prop being passed to the player.
             const FVector Axis=LowerSwing.RotateVector((MarketWrists[N][Side]-Elbow).GetSafeNormal());

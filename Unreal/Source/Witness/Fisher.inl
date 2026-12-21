@@ -43,18 +43,18 @@ struct FFisher
         // A missed cast, partial pull or capsize restores a challenge without an award.
         if(Watch==Haul && (Step==CastNet || Step==Gale) && Pull==4)
             S.Practice.Gain(FExperience::Craft);
-        if(Watch==Gale && Step==Rescue)S.Practice.Gain(FExperience::Craft);
+        if(Watch==Gale && Step==Rescue){S.Practice.Gain(FExperience::Craft);S.Train();}
         if(Watch==Rescue && Step==Secret)S.Practice.Gain(FExperience::Fellowship);
         if(Watch==Patrol && Step==Land && !Spotted)S.Practice.Gain(FExperience::Insight);
         Watch=Step;Pull=0;
-        if(Step==Row)S.Minute=1110;
-        if(Step==Gale)S.Minute=1285;
-        if(Step==Patrol)S.Minute=1390;
-        if(Step==Carry){S.Advance(300);S.Minute=245;}
+        if(Step==Row && S.Minute<1110)S.AdvanceTo(1110);
+        if(Step==Gale && S.Minute<1285)S.AdvanceTo(1285);
+        if(Step==Patrol && S.Minute<1390)S.AdvanceTo(1390);
+        if(Step==Carry && S.Minute!=245)S.AdvanceTo(245);
     }
     void FinishNight(FStory& S)
     {
-        Mode=2;Scene=0;S.Minute=372;S.Aid=1;
+        Mode=2;Scene=0;S.AdvanceTo(372);S.Aid=1;
         Seen=Spotted;
     }
     const TCHAR* Company()const
@@ -115,7 +115,7 @@ struct FFisher
             S.Advance(1440-S.Minute+290);break;
         }
         case 13:S.Advance(48);break;
-        case 14:S.Advance(55);break;
+        case 14:S.Train();S.Advance(55);break;
         case 15: S.Reputation(0,N==2?2:N==3?1:-1);if(N==1)Hanan++;if(N==3)Eleazar++;break;
         case 16:S.Advance(95);break;
         case 17:if(N==1){S.Honor++;S.Wanted++;}break;
@@ -134,14 +134,15 @@ struct FFisher
         case 21:break;
         case 22:
             if(N==2)Hanan++;
-            if(N==3){S.Wanted+=2;Hanan--;Eleazar++;}
+            if(N==3){S.Wanted+=2;Hanan--;Eleazar++;S.Traits.Exert(9,5);}
             break;
         case 23:
             Price=N!=1;Eleazar+=N==1?-1:1;Hanan+=N==1?1:-1;
             if(N==3)S.Wanted++;
             break;
-        case 24:S.Minute=1120;break;
+        case 24:S.AdvanceTo(1120);break;
         case 25:
+            S.Eat(0);
             if(N==1)Hanan+=2;
             if(N==2)Miriam+=2;
             if(N==3)Eleazar+=2;
@@ -156,7 +157,7 @@ struct FFisher
             if(N==4){S.Honor++;S.Reputation(3,-1);S.Reputation(0,-1);}
             S.News|=2;break;
         case 28:
-            Mode=4;S.Bank=S.Departed=1;S.Stage=Jordan;S.Advance(3*1440);S.Minute=460;
+            Mode=4;S.Bank=S.Departed=1;S.Stage=Jordan;S.Journey(3*1440-S.Minute+460);
             if(Record[27]==1 && S.Wanted<2)S.Wanted=2;
             return true;
         default:return false;

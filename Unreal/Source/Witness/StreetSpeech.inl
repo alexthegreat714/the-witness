@@ -56,7 +56,8 @@
     }
 
     TWeakObjectPtr<UAudioComponent> StreetSpeech,RoadSpeech;
-    bool StreetDucked=false;
+    Banks::FStreetEar StreetEar;
+    bool StreetDucked=false,SpeechFocused=false,SpeechMuffled=false;
     void StopStreet()
     {
         if(auto* Audio=StreetSpeech.Get())
@@ -65,7 +66,7 @@
             Audio->FadeOut(.1f,0.f);
         }
         StreetSpeech.Reset();
-        StreetDucked=false;
+        StreetDucked=SpeechFocused=SpeechMuffled=false;
     }
     void MixStreet()
     {
@@ -73,15 +74,20 @@
         {
             const bool Busy=(FisherSpeech.IsValid() && FisherSpeech->IsPlaying()) ||
                 (RoadSpeech.IsValid() && RoadSpeech->IsPlaying());
-            if(Busy!=StreetDucked)
+            const bool Focus=StreetEar.Focus && !Busy;
+            if(Busy!=StreetDucked || Focus!=SpeechFocused || StreetEar.Muffled!=SpeechMuffled)
             {
-                StreetDucked=Busy;
-                Audio->AdjustVolume(Busy?.095f:.32f,Busy?.2f:1.f);
-                if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_DUCK %d"),int(Busy));
+                if(Test && Busy!=StreetDucked)UE_LOG(LogTemp,Display,TEXT("STREET_DUCK %d"),int(Busy));
+                StreetDucked=Busy;SpeechFocused=Focus;SpeechMuffled=StreetEar.Muffled;
+                // Let the same voice recede or come into focus in mid-line.
+                // Story dialogue always has priority over listening.
+                Audio->SetLowPassFilterEnabled(SpeechMuffled);
+                if(SpeechMuffled)Audio->SetLowPassFilterFrequency(1150.f);
+                Audio->AdjustVolume(Busy?.095f:.22f,(Busy?.2f:Focus?1.34f:1.f)*(SpeechMuffled?.32f:1.f));
             }
         }
     }
-    void SpeakStreet(int Scene,int Line,const FVector& Feet,float Elapsed=0.f)
+    void SpeakStreet(int Scene,int Line,const FVector& Mouth,float Elapsed=0.f)
     {
         StopStreet();
         const auto& Cue=StreetCue(Scene,Line);
@@ -89,8 +95,6 @@
         const FString Path=FString::Printf(TEXT("/Game/FirstCatch/Banks/Voice/Street/%s.%s"),Cue.Key,Cue.Key);
         if(auto* Wave=LoadObject<USoundWave>(nullptr,*Path))
         {
-            const bool Child=Scene==9 || (Scene==3 && Line%2==0);
-            const FVector Mouth=Feet+FVector(0,0,Child?117.:151.);
             StreetSpeech=VoiceAt(Wave,Mouth,.75f,FMath::Max(Elapsed,0.f),true);
             if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_VO %s duration=%.2f audio=%d offset=%.3f xyz=%.0f,%.0f,%.0f"),
                 Cue.Key,Wave->GetDuration(),int(StreetSpeech.IsValid()),Elapsed,Mouth.X,Mouth.Y,Mouth.Z);

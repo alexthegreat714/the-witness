@@ -27,15 +27,15 @@ EAR = re.compile(r'STREET_EAR xyz=' + XYZ + r' yaw=([-\d.]+)')
 START = re.compile(r'STREET_VO (Street\d\d_\d) duration=[\d.]+ audio=(\d) offset=([\d.]+) xyz=' + XYZ)
 
 
-def timeline(folder, variant):
+def timeline(folder, variant, *, tail_trim=0):
     log = (folder/'session.log').read_text(errors='replace')
     if re.search(r'Fatal error|Failed to compile Material|Missing street VO|Ensure condition failed', log, re.I):
         raise ValueError('Unreal reported a capture error. Inspect session.log.')
-    shots = shot_times(folder, log, resolution='1280 x 720', paired=True)
+    shots = shot_times(folder, log, resolution='1280 x 720', paired=True, tail_trim=tail_trim)
     n = len(shots)
     assert all((shots[i] - shots[0] - i) % 1000 == 0 for i in range(n)), 'Discontinuous take'
     if (folder/'frames.txt').exists():
-        assert int((folder/'frames.txt').read_text()) == n
+        assert int((folder/'frames.txt').read_text()) == n + tail_trim
     first = next((i+1 for i, p in enumerate(sorted((folder/'Binaries').glob('*.txt')))
                   if '/view0000.png' in p.read_text()), shots[0])
     assert first % 1000 == shots[0]
@@ -85,14 +85,9 @@ def timeline(folder, variant):
 
 
 def mix(ears, cues):
+    from spatial_ambience import ambience
     count = len(ears)*SPF
-    track = np.zeros((count, 2))
-    for name, volume, pan in [('Foreshore', .18, -.13), ('Reeds', .08, .21), ('Olive', .13, -.19)]:
-        bed = read(ROOT/'ArtSource/LandingAudio'/f'Cove{name}.wav')
-        assert len(bed) >= count
-        track[:, 0] += bed[:count]*volume*(1-pan)
-        track[:, 1] += np.roll(bed[:count], round(42*pan))*volume*(1+pan)
-    track *= .015/max(.0001, np.sqrt(np.mean(track**2)))
+    track = ambience(ears, RATE, FPS)
     right = np.column_stack((-np.sin(np.radians(ears[:, 3])), np.cos(np.radians(ears[:, 3]))))
     speech = np.zeros_like(track)
     for cue in cues:

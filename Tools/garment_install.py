@@ -15,6 +15,9 @@ for i in range(7):
     buffers.vertices=[u.Vector(*p) for p in pts]
     buffers.uv0=[u.Vector2D(*v) for v in uv]
     buffers.uv1=buffers.uv0
+    import street_binding as street
+    if i in street.STYLES:
+        buffers.uv1=[u.Vector2D(*v) for v in street.tags(i,'Cloth',uv)]
     for j,channel in enumerate(anim):
         setattr(buffers,'uv'+str(j+2),[u.Vector2D(*v) for v in channel])
     buffers.vertex_colors=[u.LinearColor(*c,1) for c in colors]

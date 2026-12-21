@@ -37,7 +37,11 @@ def gait(name,node,link,prop,vertex,custom,uv):
         P.xy+=axis*Swing*side*weight;
         P.z+=lift*weight;
         float3 detailDelta=float3(0.,0.,0.);
-    """+joint.eye_or_hair(name,args,node)+joint.JOINT
+    """+joint.eye_or_hair(name,args,node)
+    if name=='Cloth':
+        import street_binding as street
+        code+=street.add(args,node,uv)+street.connect(joint.JOINT)
+    else:code+=joint.JOINT
     offset=custom('Stride in bind space',code,-555,825,**args)
     world=node('Transform',-240,800,transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)

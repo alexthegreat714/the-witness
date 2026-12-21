@@ -90,13 +90,13 @@ def guides(i):
                     shoulder=R(.53,1.28)
                     tip=tail+R(-.072,.073)
                     split=R(-.049,.049)
-                    width=R(.39,.78) if strand==0 else R(.054,.22)
+                    width=R(.34,.63) if strand==0 else R(.039,.154)
                     def curl(t):
                         lift=start*(1-t)+tip*t
                         a=az+drift*(1-t)+amplitude*sin(t*freq+ph)+split*(.25+t)
                         rise=.33*layer+shoulder*sin(t*pi)**.56+.32*cos(t*freq+ph)-.16
                         return (*dome(a,lift,rise),a)
-                    lock(curl,width,shade(R(.67,1.85),i==5 and R(0,1)<.058),12 if i==3 else 10,strand==0)
+                    lock(curl,width,shade(R(.58,1.53),i==5 and R(0,1)<.048),12 if i==3 else 10,strand==0)
         # A few swept wisps turn across the brow. Keep clear of the eyes.
         for j in range(56):
             az=R(-.86,.86)
@@ -121,6 +121,7 @@ def guides(i):
             def nape(t):
                 a=a0+side*(.12*sin(t*7+j)+.11*t)
                 r=8.44+spread+.39*sin(t*10+j)-1.52*t**2
+                if i==2:r*=.89
                 return 1.38+1.28*r*cos(a),r*sin(a),start+(end-start)*t,a
             lock(nape,R(.3,.86),shade(R(.68,1.36)),8)
         for j in range(26 if i!=2 else 38):
@@ -138,10 +139,25 @@ def guides(i):
                     x=origin+dx-sweep*t+wobble*sin(t*9+j*.65)
                     y=(7.46+offset+.45*sin(pi*t)+wobble*.61*cos(9*t+j*.65))
                     if i==2:
-                        y+=.37*sin(t*6.5+offset)+.31
+                        y=min(7.18,y+.23*sin(t*6.5+offset)-.42)
+                        x+=1.1*sin(pi*t)+.63*sin(13*t+j*.7)*t
+                        y-=.88*t*t
                     if i in (0,3,5):y+=.46
                     return x,y*side,root+(reach-root)*t,side*1.04+.28*sin(t*6+j)
-                lock(temple,w,shade(R(.62,1.99),i==4 and R(0,1)<.34),10,n==0)
+                lock(temple,w*(.69 if i==2 else .90),shade(R(.59,1.66),i==4 and R(0,1)<.34),10,n==0)
+    if i==2:
+        # Finer loose strands curve forward of the veil and taper at the jaw.
+        for side in (-1,1):
+            for j in range(27):
+                wave=R(-.35,.35)
+                start=R(17.3,19.4)
+                tip=R(3.9,9.46)
+                length=R(.55,1.21)
+                def wisp(t):
+                    x=5.21+length*sin(4.9*t+.05)+.44*sin(10*t+wave)+wave
+                    y=6.65+.42*sin(3.87*t)+.22*sin(12.8*t+wave*4)-.89*t*t
+                    return x,y*side,start+(tip-start)*t,side*1.23+.21*cos(8*t)
+                lock(wisp,R(.031,.106),shade(R(.66,1.48)),14,False)
     if i not in (1,2):
         # Uniform samples over actual skin triangles keep the beard rooted
         # between sparse jaw vertices and avoid piling up at the lip seams.
@@ -166,14 +182,15 @@ def guides(i):
                 angle=side*min(1.39,abs(y)*.166)
                 length=R(.49,1.29)*(1.2 if lip else (3.6,0,0,1.96,4.67,1.72,2.52)[i])
                 length*=1-.43*min(1.,abs(y/6.9)) if not lip else 1
-                width=R(.052,.159)
+                width=R(.043,.127)
                 grey=R(0,1)<(.12,0,0,.021,.46,.086,.01)[i]
                 sweep=R(.41,1.45) if lip else R(-.49,.08)
                 def jaw(t):
                     lift=(.44 if lip else .59)*sin(pi*.67*t)-.047+.16*t+.081*sin(9*t+j*.15)*t
-                    return (x+lift*cos(angle),y+lift*sin(angle)+side*sweep*t,
-                            z-length*t,angle)
-                lock(jaw,width,shade(R(.56,1.86),grey),4,False)
+                    curl=.107*sin(7.1*t+j*.23)*t
+                    return (x+lift*cos(angle)-curl*sin(angle),y+lift*sin(angle)+side*sweep*t+curl*cos(angle),
+                            z-length*t,angle+.31*t*sin(t*9+j*.37))
+                lock(jaw,width,shade(R(.48,1.44),grey),5,False)
     return tuple(np.asarray(a) for a in (points,tex,colors,faces))
 
 

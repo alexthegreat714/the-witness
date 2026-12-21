@@ -29,27 +29,46 @@ if(Walk.Weaving || Job>=0)
                 if(Walk.Remaining<=0.f && !Near)
                 {
                     Wash(W-310,29,291,35,.57f,41);
-                    Text(Fisher.Active() && !Valley.Area?Fisher.Mode==3?TEXT("K  Leads    J  Journal    M  Map"):TEXT("J   Journal     H   Hide"):TEXT("M  Map   J  Journal   T  Wait   H  Hide"),W-164,37,16,Paper,true,216);
+                    Text(Fisher.Active() && !Valley.Area && Fisher.Mode!=3?TEXT("J   Journal     T   Home     H   Hide"):TEXT("M  Map   J  Journal   T  Home   H  Hide"),W-164,37,16,Paper,true,231);
                 }
                 FVector2D P(0,0);
                 const bool On=PC->ProjectWorldLocationToScreen(Mark->Where,P,true);
                 const float X=P.X/S,Y=P.Y/S-24.f;
-                if(!Near && On && X>45 && X<W-45 && Y>115 && Y<H-135)
+                const bool Seeking=CanReachHome() && TrackHome;
+                if(CanReachHome() && AtDoor())
+                {
+                    Wash(C-247,105,494,44,.79f,64);
+                    Text(FString(Seeking?TEXT("E    Enter    /    "):TEXT("T    Mark    /    "))+LodgingName(),C,115,21,Paper,true,365);
+                }
+                else if(Seeking)
+                {
+                    const FVector Toward=Lodging().Mark-Walk.Location;
+                    const auto Aim=PC->GetControlRotation();
+                    const double Angle=FMath::FindDeltaAngleDegrees(Aim.Yaw,Toward.Rotation().Yaw);
+                    const float Unit=FMath::DegreesToRadians(float(Angle));
+                    const float U=FMath::Sin(Unit),V=-FMath::Cos(Unit);
+                    Wash(C-228,106,456,47,.81f,51);
+                    for(float Side:{-1.f,1.f})
+                        Stroke(C-146+U*11,129+V*11,C-146-U*9+V*8*Side,129-V*9-U*8*Side,Amber,2.6f);
+                    Text(FString::Printf(TEXT("%s   /   %d m   /   T   Cancel"),LodgingName(),int32(FMath::CeilToInt(Toward.Size2D()/100.))),C+20,119,19,Paper,true,292);
+                }
+                if(!Seeking && !Near && On && X>45 && X<W-45 && Y>115 && Y<H-135)
                 {
                     const float MY=FMath::Max(112.f,Y-58.f);
                     Gem(X,MY,8,Ink);Gem(X,MY,6,Amber);
                     Text(FString::Printf(TEXT("%d m"),int32(FMath::CeilToInt(FVector::Dist2D(Walk.Location,Mark->Where)/100.))),X,MY-31,17,Paper,true);
                 }
-                else if(!Near)
+                else if(!Seeking && !Near)
                 {
                     const bool Left=FVector::DotProduct(Mark->Where-Walk.Location,PC->GetControlRotation().RotateVector(FVector::RightVector))<0;
                     Rect(Left?24:W-69,H/2-23,45,46,Ink);
                     Text(Left?TEXT("<"):TEXT(">"),Left?46:W-47,H/2-17,30,Amber,true);
                 }
-                if(Near && !(AtArbel() && Fisher.Scene==14 && Ascent>0))
+                if(!Seeking && Near && !(AtArbel() && Fisher.Scene==14 && Ascent>0))
                 {
                     Wash(C-229,H-110,458,49,.84f,65);
-                    Text(FString(TEXT("E     "))+Mark->Action,C,H-99,24,Paper,true,360);
+                    const FString Label=InTime()?FString(TEXT("E     "))+Mark->Action:FString(TEXT("T   Find a bed    /    "))+MissionTimeNote();
+                    Text(Label,C,H-99,24,Paper,true,360);
                 }
                 FString Extra;
                 if(Supporting())
@@ -66,8 +85,13 @@ if(Walk.Weaving || Job>=0)
                 if(Nearby()>=0)Extra+=TEXT("Q   Talk    ");
                 const int Stranger=Listener();
                 if(Stranger>=0)Extra=FString(TEXT("Q   "))+Origins[Stranger]+(Tale.Friends[Stranger]?TEXT("    /    Revisit"):TEXT("    /    Talk"));
-                int K=AvailableJob();
-                if(K>=0)Extra+=FString(TEXT("F   "))+Jobs[K]+(Tale.Sabbath()?TEXT("  /  Sabbath"):TEXT(""));
+                const int K=AvailableJob();
+                if(K>=0 && K<UE_ARRAY_COUNT(Banks::Jobs))
+                {
+                    Extra+=TEXT("F   ");
+                    Extra+=Banks::Jobs[K];
+                    if(Tale.Sabbath())Extra+=TEXT("  /  Sabbath");
+                }
                 if(!Extra.IsEmpty()){Rect(26,H-53,381,33,Ink);Text(Extra,39,H-47,17,Paper,false,357);}
             }
         }

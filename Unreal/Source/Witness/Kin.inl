@@ -27,7 +27,7 @@ struct FKin
            Boat<0||Boat>1||Clerk<0||Clerk>1||Tamar< -100||Tamar>100||
            Beam<0||Beam>3||Layer<0||Layer>3||Search<0||Search>2||Visits<0||Visits>3||
            Corrections<0||Corrections>3||Unclean<0||Unclean>1||ClearDay<0||ClearDay>100002||
-           Gossip<0||Gossip>1||Clue<0||Clue>1||WorkedDay< -1||WorkedDay>100000||
+           Gossip<0||Gossip>1||Clue<0||Clue>1||WorkedDay< -1||WorkedDay>100001||
            JobsDone<0||JobsDone>63||Hauled<0||Hauled>1||Crewing<0||Crewing>1)return false;
         if(!Beam&&Layer)return false;
         if(Roof&&Roof<4&&(Roof!=Beam||Layer!=3))return false;
@@ -45,14 +45,14 @@ struct FKin
     bool Network() const {return Leper>=3;}
     bool OwnLamb() const {return Lamb>=1&&Lamb<=3;}
     bool SoundRoof() const {return Roof==2||Roof==3;}
-    bool IsUnclean(const FStory& S) const {return Unclean&&S.Day<ClearDay;}
+    bool IsUnclean(const FStory& S) const {return Unclean&&S.DayAtSunset()<ClearDay;}
     bool CanPay(const FStory& S) const {return !Boat&&S.Debt>=0&&S.Coins>=S.Debt;}
     static FKinPage Note(const TCHAR* Who,const TCHAR* Title,const TCHAR* Body)
     {
         return {Who,Title,Body,{TEXT("Return to the lane.")},1};
     }
     static int JobBit(int Scene){return Scene>=51&&Scene<=56?1<<(Scene-51):0;}
-    bool DoneToday(const FStory& S,int Scene) const {return WorkedDay==S.Day&&(JobsDone&JobBit(Scene));}
+    bool DoneToday(const FStory& S,int Scene) const {return WorkedDay==S.DayAtSunset()&&(JobsDone&JobBit(Scene));}
     bool Barred(const FStory& S,int Scene) const
     {
         return IsUnclean(S)&&(Scene==53||Scene==54||Scene==56);
@@ -71,6 +71,7 @@ struct FKin
                     Roof==2?TEXT("Rain drums on the new beam. The room stays dry. Natan knocks on the wood and grins. 'Another house wants us tomorrow.'"):
                     TEXT("The owner counts out the full wage and never asks where the old beam went. Natan has found us another roof."));
             if(Tainted&&!Beam)return Note(TEXT("THE HOUSEHOLDER"),TEXT("The closed door"),TEXT("Miriam has heard the same talk in three markets. The owner sends you away until you have washed and waited. See to it or return tomorrow."));
+            if(!S.Open())return Note(TEXT("NATAN"),TEXT("The roof"),S.Sabbath()?TEXT("After the Sabbath, in daylight."):TEXT("Come back at dawn."));
             if(!Beam)return {TEXT("NATAN   /   ABOVE THE SYNAGOGUE"),TEXT("The soft end"),
                 TEXT("Natan presses his thumb into the end of the old beam. The wood crumbles. 'The owner says it has another winter in it.' He holds the other end and waits."),
                 {TEXT("Set the old beam. Take the early finish bonus."),
@@ -144,7 +145,7 @@ struct FKin
                 Tainted?TEXT("The salters and the synagogue steward turn you away. A ferry master and the fishermen still have work."):
                 S.Sabbath()?TEXT("The market stands empty. Simon has gone home. A night tide will be running after the Sabbath."):
                 TEXT("Simon and Andrew have a berth. Miriam has a net on her knee and a salter from Magdala wants another pair of hands. Each crew pays once per day."),
-                {TEXT("Crew for Simon and Andrew. Three coppers."),TEXT("Mend a net. Two coppers."),TEXT("Salt and pack fish in Magdala. Three coppers."),TEXT("Ask the builders and the ferry master.")},4};
+                {TEXT("Crew for Simon and Andrew. Three coppers."),TEXT("Mend a net. Two coppers."),S.Traits.Learned()?TEXT("Check and pack fish in Magdala. Four coppers."):TEXT("Salt and pack fish in Magdala. Three coppers."),TEXT("Ask the builders and the ferry master.")},4};
         case 50:
             return {TEXT("THE LANDING"),TEXT("Beyond the market"),
                 SoundRoof()?TEXT("The householder has given your name to another family. The centurion is still paying for stone and a boat across the lake needs a hand."):
@@ -169,6 +170,8 @@ struct FKin
         if(S.Sabbath())return Note(TEXT("THE QUAY"),TEXT("The Sabbath"),TEXT("The workers are at home. Come back after the Sabbath."));
         if(Barred(S,Scene))return Note(TEXT("THE STEWARD"),TEXT("A place at the gate"),TEXT("The steward asks you to wait until tomorrow before you come back."));
         if(Scene==56&&!SoundRoof())return Note(TEXT("THE BUILDER"),TEXT("No reference"),TEXT("The owner wants to see a roof you and Natan finished together. The house by the synagogue is the first one he asks about."));
+        if((Scene==54 || Scene==56) && !S.Traits.Ready())
+            return Note(TEXT("THE FOREMAN"),TEXT("A heavy load"),TEXT("Sit and eat first. Come back with at least 25 health and strength."));
         if(!S.Open()&&(Scene==53||Scene==54||Scene==56))return Note(TEXT("THE LANE"),TEXT("After hours"),TEXT("The shutters have gone up. Return during daylight."));
         switch(Scene)
         {
@@ -227,7 +230,7 @@ struct FKin
             Leper=N;
             if(N!=1)S.Practice.Gain(FExperience::Fellowship);
             if(Network()){S.Reputation(6,-1); S.Advance(45);}
-            if(Leper==4){Unclean=1;ClearDay=S.Day+1;}
+            if(Leper==4){Unclean=1;ClearDay=S.DayAtSunset()+1;}
             return 2;
         case 3:
             if(!Search)
@@ -243,15 +246,18 @@ struct FKin
             }
             if(N==1)
             {
+                if(!S.Young)S.Traits.Exert(S.Wanted?12:7,5);
                 S.Advance(S.Wanted&&!S.Young?180:30);
                 S.Wanted+=2; S.Reputation(3,-1);
             }
             if(N==3)
             {
-                if(S.Minute>=300&&S.Minute<1200)S.Advance(1200-S.Minute);
+                // The whole hour at the camp must fit before first light.
+                if(S.Daylight() || (S.Minute<DawnMinute && S.Minute+60>DawnMinute))
+                    S.AdvanceTo(SunsetMinute);
                 if(S.Wanted>=2&&!Clue)
                 {
-                    Search=2; S.Advance(1440-S.Minute+330);
+                    Search=2; S.AdvanceTo(DawnMinute-30);
                     return 3;
                 }
                 S.Advance(60); S.Bread++;
@@ -264,7 +270,7 @@ struct FKin
             if(Visits<3)
             {
                 if(N==2)return 0;
-                if(Visits==1)S.Advance(1440);
+                if(Visits==1)S.AdvanceTo(SunsetMinute);
                 else S.Advance(30);
                 S.Practice.Gain(Visits==2?FExperience::Insight:FExperience::Fellowship);
                 Visits+=!Visits&&Clerk?2:1;
@@ -275,7 +281,9 @@ struct FKin
                 if(N==2)return 0;
                 // Commit each evening separately so an interrupted evening
                 // cannot grant the convoy option before the signatures.
-                S.Advance(Corrections?1440:(S.Minute<1080?1080-S.Minute:60));
+                if(Corrections || S.Period()!=12 || S.Minute+30>=Periods[13].Start)
+                    S.AdvanceTo(SunsetMinute);
+                S.Advance(S.Traits.Learned()?15:30);
                 S.Practice.Gain(FExperience::Insight);
                 if(++Corrections==3)
                 {
@@ -306,13 +314,13 @@ struct FKin
         case 7:
             if(N==1)
             {
-                S.Advance(1440-S.Minute+380); Unclean=0; return 7;
+                S.AdvanceTo(DawnMinute+20); Unclean=0; return 7;
             }
             if(N==2&&!Gossip){Gossip=1;S.Reputation(2,-1);}
             return 0;
         default:
             if(N==Count)return 0;
-            if(WorkedDay!=S.Day){WorkedDay=S.Day;JobsDone=0;}
+            if(WorkedDay!=S.DayAtSunset()){WorkedDay=S.DayAtSunset();JobsDone=0;}
             JobsDone|=JobBit(Scene);
             {
                 const int Wages[]={3,2,3,5,3,4};
@@ -320,13 +328,15 @@ struct FKin
                     FExperience::Craft,FExperience::Trade,FExperience::Craft};
                 S.Coins+=Wages[Scene-51];
                 S.Practice.Gain(Skills[Scene-51],2);
+                if(Scene!=53 && !S.Train())S.Traits.Exert(0,2);
+                if(Scene==53 && S.Traits.Learned())++S.Coins;
                 S.Jobs++;
                 S.Advance(120);
                 if(Scene==51)Crewing=1;
                 if(Scene==54){Hauled=1; S.Reputation(4,1); S.Reputation(2,-1);}
                 if(Scene==55&&N==2){S.Coins+=2; S.Wanted++;}
             }
-            return WorkedDay==S.Day?Scene:0;
+            return WorkedDay==S.DayAtSunset()?Scene:0;
         }
     }
     const TCHAR* Echo(int K) const

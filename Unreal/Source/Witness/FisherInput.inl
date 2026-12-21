@@ -45,7 +45,12 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
         if(Last==28){ReturnToLand(PC);Walk.Say(TEXT("AT THE FORD"),Fisher.Company(),7);return;}
         SetGoal();
         if(Last==26 && !WalkedAway){KinPage=-1;FishPanel=true;}
-        else if(ContinueHere && Last!=27 && CloseTo(NetMark) && !Dealing() && Fisher.Scene!=13)OpenFisherTalk();
+        else if(ContinueHere && Last!=27 && CloseTo(NetMark) && !Dealing() && Fisher.Scene!=13 && InTime())
+        {
+            // The player pressed E to continue with another speaker here.
+            InkMission(16+Fisher.Scene);
+            OpenFisherTalk();
+        }
     }
     void FishInput(APlayerController* PC,float Dt,int N,bool Confirm,bool Cancel)
     {
@@ -95,7 +100,6 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
         if(Fisher.Mode==3)
         {
             if(Key(EKeys::K)){KinPage=-1;FishPanel=true;Walk.Remaining=0;return;}
-            if(Key(EKeys::T)){Tale.Wait();SaveCamp();Walk.Say(TEXT("NEXT WATCH"),Tale.Open()?TEXT("The market is open."):TEXT("The market shutters are closed."));return;}
             if(Key(EKeys::B) && (Lake.Aboard || Lake.AtBeach(Walk.Location)))
             {
                 if(Lake.Aboard)Lake.Leave();else if(Fisher.Kin.Boat)Lake.Board(PC);
@@ -109,7 +113,7 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
             Attempt+=Dt;
             if(Key(EKeys::C) && Fisher.Scene!=20)Coat=!Coat;
             const bool Chase=Fisher.Scene==20;
-            if(!Noticed && (Chase?Attempt>8.:!Coat && FMath::Abs(Walk.Location.X-PatrolX())<240 && FMath::Abs(Walk.Location.Y-135.)<192))
+            if(!Noticed && (Chase?Attempt>8.:!Coat && PatrolSeesPlayer()))
             {
                 Noticed=true;
                 if(Chase){Tale.Wanted++;Fisher.Seen=FMath::Min(Fisher.Seen+1,10);}
@@ -123,6 +127,10 @@ double PatrolX()const{return -1380.+915.*FMath::Sin(Attempt*.77);}
         if(!Confirm && !(Fisher.Mode==1 && Fisher.Watch==FNet::Launch && Key(EKeys::B)))return;
         if(!CloseTo(NetMark))return;
         Driving=false;Walk.Remaining=0;
+        // Choosing a family lead only sets a goal. Even at a closed stall,
+        // approaching and pressing the action key discovers the place.
+        InkMission(Fisher.Mode==1?Fisher.Watch:Errand?48+Errand:16+Fisher.Scene);
+        if(!CheckAppointment())return;
         if(Fisher.Mode!=1)
         {
             if(StreetAction(PC))return;

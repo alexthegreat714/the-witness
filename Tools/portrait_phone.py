@@ -26,7 +26,8 @@ def mobile(before,after,stem):
     cmd+=['-f','f32le','-ar',str(r.rate),'-ac','2','-i','pipe:0','-filter_complex_threads','2','-filter_complex',chain,
           '-map','[video]','-map','2:a','-c:v','libx264','-crf','16','-preset','fast','-threads','4','-movflags','+faststart',
           '-c:a','aac','-b:a','160k','-metadata','title=The Witness | Market close-ups',str(out)]
-    subprocess.run(cmd,input=r.sound(526,lines),check=True)
+    ears=r.market_ears(json.loads((after/'segments.json').read_text()))
+    subprocess.run(cmd,input=r.sound(526,lines,ears[201:],201),check=True)
     v,a=json.loads(subprocess.check_output(['ffprobe','-v','error','-count_frames','-show_streams','-of','json',str(out)]))['streams']
     assert int(v['nb_read_frames'])==526 and (v['width'],v['height'])==(720,1280)
     assert v['avg_frame_rate']=='24/1' and abs(float(a['duration'])-526/24)<.035

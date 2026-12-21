@@ -10,6 +10,13 @@ sources={
     'Olive':(805,-475,314,295,1620,.38),
     'Reeds':(1201,668,97,440,2390,.36)
 }
+bank_sources = {
+    'LaneBirds': ('Olive', -2420,632,279,445,2380,.22),
+    'Caravan': ('Reeds', -5180,-561,180,448,2040,.24),
+    'Ford': ('Foreshore', -16960,-463,12,540,3810,.41),
+    'Waterbirds': ('Reeds', -15720,969,90,337,3160,.33),
+    'JordanTree': ('Olive', -15140,-951,318,350,3060,.28),
+}
 def make(key,sec,seed):
     import numpy as np
     from scipy.signal import butter,sosfilt

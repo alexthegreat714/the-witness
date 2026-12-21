@@ -6,8 +6,10 @@ tools=Path(__file__).resolve().parent
 sys.path.insert(0,str(tools))
 import galilee_build as b
 table=pickle.loads((tools/'baked/face_detail.bin').read_bytes())
+portraits=pickle.loads((tools/'baked/portraits.bin').read_bytes())
+table.update({'SM_'+tag+'_Portrait':data for tag,data in portraits.items() if tag.endswith('_Iris')})
 for label,((pts,uv,colors,faces),anim) in table.items():
-    path='/Game/FirstCatch/'+('' if 'Iris' in label else 'Banks/Performance/')+'Meshes/'+label
+    path='/Game/FirstCatch/'+('' if label.startswith('SM_Person') else 'Banks/Performance/')+'Meshes/'+label
     sm=u.load_asset(path)
     assert sm and sm.get_material(0)
     mat=sm.get_material(0)
@@ -30,3 +32,4 @@ for label,((pts,uv,colors,faces),anim) in table.items():
     assert b.lib.save_loaded_asset(sm,False)
     u.log(f'CHECK fitted {label} {len(pts)} vertices')
 import resident_groom_install
+resident_groom_install.install()

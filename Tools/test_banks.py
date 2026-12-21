@@ -1,4 +1,4 @@
-"""Run the Banks or --fisher standalone C++ test. No editor, UBT or renderer."""
+"""Run a standalone C++ rules test, e.g. --sleep. No editor, UBT or renderer."""
 import os
 import subprocess
 import sys
@@ -55,6 +55,19 @@ def test_origins():
     run_suite("origins_test")
 
 
+def test_sleep():
+    run_suite("sleep_test")
+
+
+def test_atlas_save():
+    run_suite("atlas_save_test")
+
+
+def test_traits():
+    run_suite("traits_test")
+
+
 if __name__ == "__main__":
-    suites={"--fisher": "fisher_test", "--origins": "origins_test", "--experience": "experience_test", "--street": "street_test"}
+    suites={"--fisher": "fisher_test", "--origins": "origins_test", "--experience": "experience_test", "--street": "street_test", "--time": "time_test", "--sleep": "sleep_test", "--atlas": "atlas_save_test"}
+    suites["--traits"] = "traits_test"
     run_suite(next((stem for option,stem in suites.items() if option in sys.argv), "banks_test"))

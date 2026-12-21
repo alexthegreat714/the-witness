@@ -1,0 +1,48 @@
+{
+  "Stalls": {
+    "vertices": 42824,
+    "triangles": 40717,
+    "plants": {
+      "brome": 172,
+      "sage": 121,
+      "plantain": 63,
+      "poppy": 2,
+      "yarrow": 23
+    },
+    "sha256": "70b7eb9d777b9bcf034b2770d2a8b1333428539189a81fd58167e7ce30f735cf"
+  },
+  "Courtyard": {
+    "vertices": 52399,
+    "triangles": 47336,
+    "plants": {
+      "brome": 236,
+      "plantain": 73,
+      "sage": 74,
+      "poppy": 12,
+      "yarrow": 63
+    },
+    "sha256": "d3b01f3f490cb13c1f2595da7a69e856907f7cda2d02727f7a1a4ba9bac105b2"
+  },
+  "Landing": {
+    "vertices": 65317,
+    "triangles": 56937,
+    "plants": {
+      "plantain": 84,
+      "brome": 359,
+      "sage": 63,
+      "poppy": 22,
+      "yarrow": 66
+    },
+    "sha256": "639fa058b321e32400748774652949e4b23db6ed960c34675de7b719ea78a012"
+  },
+  "Meadow": {
+    "vertices": 46253,
+    "triangles": 31137,
+    "plants": {
+      "brome": 1000,
+      "poppy": 65,
+      "yarrow": 83
+    },
+    "sha256": "ec986abc0d948eee174970205732aaab8457b4f3a16a50ec9fa3c8847eb70280"
+  }
+}

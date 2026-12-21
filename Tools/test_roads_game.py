@@ -14,6 +14,16 @@ scripts=out/'Binaries';scripts.mkdir(parents=True)
 actions={}
 last=r.LENGTH
 for i in range(last):actions[i]=list(r.route(i))
+if '--boat-book' in sys.argv:
+    assert c.NIGHT and not c.MARKET and '--retry' not in sys.argv
+    # Read the journal in the middle of the squall. A wait and travel key
+    # must have no effect. Resume the exact inputs of the original crossing.
+    start=963
+    actions={i+(112 if i>=start else 0):row for i,row in actions.items()}
+    for i,k in [(0,'J'),(6,'T'),(14,'Four'),(21,'M'),(28,'One'),(60,'M'),(94,'One'),(102,'J')]:
+        actions[start+i]=['Input.+key '+k+' 1']
+        actions[start+i+1]=['Input.-key '+k]
+    last+=112
 if '--walk-away' in sys.argv:
     assert c.MARKET and '--market-only' in sys.argv
     # Hold A (strafe left, along the open aisle) during the widow's first
@@ -30,13 +40,14 @@ if '--walk-away' in sys.argv:
 if '--walk' in sys.argv:
     # Walk between towns in both axes. Steering around bends is done in UE test mode.
     actions={2:['Input.+key L 1'],3:['Input.-key L'],6:['Input.+key Two 1'],7:['Input.-key Two'],10:['Input.+key One 1'],11:['Input.-key One'],
-             14:['Input.+key M 1'],15:['Input.-key M'],18:['Input.+key One 1'],19:['Input.-key One'],23:['Input.+key G 1'],24:['Input.-key G']}
+             14:['Input.+key M 1'],15:['Input.-key M'],18:['Input.+key One 1'],19:['Input.-key One'],23:['Input.+key F9 1'],24:['Input.-key F9']}
     last=4200
 if '--feast' in sys.argv:
     # Use the Capernaum prologue and the actual Jordan testimony screen, then
     # take the hill road, ask the witnesses and return to the same story page.
     actions={i:[a for a in c.banks_route(i) if not a.startswith('Shot ')] for i in range(-10,1190)}
-    for i,key in [(1220,'M'),(1225,'Three'),(1236,'P'),(1341,'E'),(1355,'Three'),(1365,'E'),
+    for i,key in [(1191,'J'),(1195,'M'),(1199,'Three'),(1203,'T'),(1208,'M'),(1212,'J'),
+                  (1220,'M'),(1225,'Three'),(1236,'P'),(1341,'E'),(1355,'Three'),(1365,'E'),
                   (1375,'P'),(1426,'E'),(1440,'One'),(1450,'E'),(1457,'Q'),(1460,'E'),
                   (1468,'P'),(1598,'E'),(1612,'Two'),(1622,'E'),(1630,'M'),(1642,'Eight'),(1652,'Two'),(1658,'E')]:
         actions[i]=['Input.+key '+key+' 1']
@@ -79,6 +90,12 @@ for line in msg.splitlines():
     if 'WEST ' in line or (c.NIGHT and 'FISHER ' in line) or 'Fatal error' in line or 'save=0' in line:
         print(line.split('Display: ')[-1])
 assert p.returncode==0 and 'save=0' not in msg and 'Ensure condition failed' not in msg
+if '--boat-book' in sys.argv:
+    checks=re.findall(r'HOURS (journal|map|map-close|close) day=(\d+) minute=(\d+) period=(\d+)',msg)
+    assert [p[0] for p in checks[:4]]==['journal','map','map-close','close'],checks
+    assert len({v[1:] for v in checks[:4]})==1 and checks[0][-1]=='13',checks
+    assert 'HOURS wait' not in msg and 'WEST travel area=' not in msg
+    print('Squall paused for reading. The watch and boat were preserved.')
 if '--walk-away' in sys.argv:
     exits=re.findall(r'WALKAWAY stall=2 coins=1 debt=12 distance=(\d+) pawn=1 move=1 look=1',msg)
     assert len(exits)==1 and int(exits[0])>=440, 'No free-camera exit from the widow’s offer'
@@ -127,6 +144,18 @@ if c.NIGHT:
     if '--retry' in sys.argv:
         assert msg.count('FISHER mode=1 scene=0 watch=8 catch=2')>=2
     if '--pentecost' in sys.argv:
+        assert re.search(r'HOURS scene day=\d+ minute=720 period=5 verse=Jn 4:6 ',msg)
+        assert re.search(r'HOURS scene day=\d+ minute=540 period=2 verse=Acts 2:15 ',msg)
+        assert re.search(r'HOURS scene day=\d+ minute=540 period=2 verse=Mk 15:25 ',msg)
+        assert re.search(r'HOURS scene day=\d+ minute=370 period=0 verse=Mk 16:2 ',msg)
+        scenes=[tuple(map(int, row)) for row in re.findall(
+            r'CALENDAR scene stop=(\d+) day=(\d+) minute=(\d+) week=(\d+) weekday=(\d+) final=(\d+)',msg)]
+        assert [row[0] for row in scenes]==list(range(20)), scenes
+        assert [row[1]-scenes[10][1] for row in scenes[10:]]==[0,1,2,3,4,5,5,5,7,56]
+        assert [row[4] for row in scenes[10:]]==[0,1,2,3,5,5,5,5,0,0]
+        assert [row[0] for row in scenes if row[5]]==list(range(10,19))
+        assert scenes[-1][3]==scenes[18][3]+7
+        print('PASS rolling weeks, entry through tomb, seven weeks to Pentecost and story references.')
         assert re.search(r'BANKS stage=17 origin=0 page=20 .*report=1 save=1',msg), 'Missing Pentecost'
 elif '--errands' in sys.argv:
     for role in [113,115,120,124,128,130]:
@@ -139,8 +168,18 @@ elif '--walk' in sys.argv:
     assert re.findall(r'WEST walked into (\d+)',msg)==list("4267351")
     assert msg.count('WEST travel area=')==1, 'Unexpected respawn on foot'
 elif '--feast' in sys.argv:
+    # Try the Cana key from the book first, then on the standalone map.
+    journal=msg.split('HOURS journal ',1)[1].split('HOURS close ',1)
+    assert len(journal)==2 and 'WEST travel' not in journal[0] and 'HOURS wait' not in journal[0]
+    assert journal[0].startswith('day=') and journal[0].split('period=',1)[0]==journal[1].split('period=',1)[0]
+    assert 'HOURS map-close ' in journal[0] and msg.count('WEST travel area=3')==1
     assert re.findall(r'WEST complete job=(\d+)',msg)==['6','7','8']
     assert 'WEST returned to campaign stage=16' in msg
+    # A visit to Cana costs travel and work time. Returning to the pending
+    # story must not fast forward a second time to the following noon.
+    arrive=re.search(r'CALENDAR scene stop=0 day=(\d+) minute=720 ',msg)
+    back=re.search(r'CALENDAR return stop=0 day=(\d+) minute=(\d+) ',msg)
+    assert arrive and back and arrive[1]==back[1] and 720<int(back[2])<1080
     assert 'BANKS stage=16 origin=0 page=1' in msg
     assert re.search(r'BANKS stage=16 .*report=[123] save=1',msg)
 else:

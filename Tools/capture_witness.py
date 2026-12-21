@@ -31,7 +31,21 @@ if BANKS:
     LENGTH=284 if PILGRIM else 1376
 PORTRAITS='--portraits' in sys.argv
 STREET='--street' in sys.argv
-if STREET:
+HOURS='--hours' in sys.argv
+ATLAS='--atlas' in sys.argv
+LIFE='--life' in sys.argv
+if LIFE:
+    assert HOURS and not ATLAS and not any(arg in sys.argv for arg in ('--home-detail','--home-film','--street','--reel'))
+if ATLAS:
+    assert HOURS and not any(arg in sys.argv for arg in ('--home-detail','--home-film','--street','--reel'))
+if HOURS:
+    assert MARKET and not STREET
+    if LIFE:import life_route as night_route
+    elif ATLAS:import atlas_route as night_route
+    else:import hours_route as night_route
+    LENGTH=night_route.LENGTH
+    WARM=88
+elif STREET:
     assert MARKET and not PORTRAITS
     import street_route as night_route
     LENGTH=night_route.LENGTH
@@ -91,6 +105,19 @@ if '--residents' in sys.argv:
     WARM=156
     LENGTH=608
     SAMPLES={i:n for n,i in enumerate([1,18,31,*range(89,281),*range(320,440),*range(480,600)])}
+if HOURS:
+    SAMPLES={frame:i for i,frame in enumerate(night_route.SHOTS)}
+    if '--home-film' in sys.argv:
+        # Keep every simulation frame during the rest and wake-up. Trim pauses
+        # between moves but never retime a camera blend or fabricate a frame.
+        night_route.keys,kept,LENGTH=night_route.home_film()
+        SAMPLES={frame:i for i,frame in enumerate(kept)}
+    elif '--home-detail' in sys.argv:
+        # Check the hanging edge of the blanket from the threshold and
+        # from the bedside, then inspect the pillow at the start of sleep.
+        night_route.keys={10:'T',25:'P',120:'E',158:'P',234:'E',244:'Six',259:'E'}
+        SAMPLES={f:i for i,f in enumerate((116,154,221,232,254,268,276,356))}
+        LENGTH=360
 def banks_route(frame):
     if '--residents' in sys.argv:
         keys={5:'L',15:'Three',24:'Three',36:'H'}
@@ -299,12 +326,17 @@ def main():
     if ERRAND or WATER:cmd+=['-WitnessPreview']
     if BANKS:cmd+=['-WitnessPreview','-BanksPreview']
     if MARKET:cmd+=['-MarketPreview']
+    if MARKET and '--head-preview' in sys.argv:
+        cmd+=['-MerchantHeadPreview']
+    if MARKET and '--house-lens' in sys.argv:cmd+=['-HouseLens']
+    if MARKET and '--sun-check' in sys.argv:cmd+=['-CheckCookedSun']
+    if LIFE:cmd+=['-LifePreview']
     if PORTRAITS:cmd+=['-PortraitPreview']
     if STREET:cmd+=['-StreetPreview']
     if '--dialogue' in sys.argv or '--errands' in sys.argv or SEVEN or PORTRAITS or STREET:
         cmd.remove('-nosound')
         cmd+=['-sound','-DeterministicAudio']
-    if PORTRAITS and '--hd' in sys.argv:
+    if (PORTRAITS or STREET) and '--hd' in sys.argv:
         cmd[cmd.index('-ResX=1280')]='-ResX=1920'
         cmd[cmd.index('-ResY=720')]='-ResY=1080'
         cmd+=['-NoScreenMessages']

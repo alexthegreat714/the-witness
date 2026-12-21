@@ -23,6 +23,8 @@ with tempfile.TemporaryDirectory(prefix='street-',dir=c.ROOT/'Unreal/Saved') as 
         '-MarketPreview','-StreetPreview','-Exec='+(scripts/'0000.txt').as_posix(),'-abslog='+str(log),'-forcelogflush',
         '-DDC=(InstalledEnginePak,Local)','-LocalDataCachePath='+(c.PROJECT.parent/'DerivedDataCache/Playback').as_posix(),
         '-DDC-ForceMemoryCache','-NoZenAutoLaunch','-Multiprocess']
+    if '--head-preview' in sys.argv or '--check-head-fallback' in sys.argv:
+        cmd.append('-MerchantHeadPreview')
     proc=subprocess.run(cmd,cwd=c.PROJECT.parent,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
                         stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW,timeout=480)
     lines=log.read_text(errors='replace').splitlines()
@@ -30,6 +32,14 @@ with tempfile.TemporaryDirectory(prefix='street-',dir=c.ROOT/'Unreal/Saved') as 
         if ('STREET_' in s and ('STREET_EAR' not in s or i%24==0)) or any(k in s for k in ('PRACTICE ','save=0','Fatal error','Ensure condition','Error:')):
             print(s)
     text='\n'.join(lines)
+    if '--head-preview' in sys.argv or '--check-head-fallback' in sys.argv:
+        results=re.findall(r'MARKET HEAD (\d) fallback, preview stage (\d+)', text)
+        print('Head preview fallback probes',results)
+        if '--check-head-fallback' in sys.argv:
+            assert len(results)==5 and set(results)=={(str(i),'0') for i in range(5)}, results
+        else:
+            verified=re.findall(r'MARKET HEAD verified (\w+), scale ', text)
+            assert len(verified)==5 and not results, (verified,results)
     assert not proc.returncode and not any(err in text for err in ('Fatal error','save=0','Ensure condition','Missing street VO','Missing face'))
     played=re.findall(r'STREET_VO Street00_(\d) .*audio=1',text)
     answer=1 if '--join' in sys.argv else 2 if '--ask' in sys.argv else 0

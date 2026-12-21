@@ -52,7 +52,7 @@ def _rotate(axis, angle):
     return np.eye(3)+sin(angle)*skew+(1-cos(angle))*(skew@skew)
 
 
-def pose_fingers(p, sign, work, emph, a, pts, ids, grip_override=None):
+def pose_fingers(p, sign, work, emph, a, pts, ids, grip_override=None, *, relaxed=0.):
     """Pose the five digits independently, preserving unaffected hand vertices."""
     result = p.copy()
     chains = list(_bones(sign,pts,ids))
@@ -79,6 +79,12 @@ def pose_fingers(p, sign, work, emph, a, pts, ids, grip_override=None):
         # offsets per vertex. Rest contribution is the residual hand weight.
         rot = np.eye(3)
         offset = np.zeros(3)
+        if relaxed and i<4:
+            # Close the spread of the reference mesh at the knuckles only.
+            # An extended hand opens back out as the speaker gestures.
+            rot = _rotate(np.cross([1.,0.,0.],across),relaxed*(-.205,-.032,.077,.169)[i])
+            base = joints[0][0]
+            offset = base-rot@base
         for (head,_,active,weight), bend in zip(joints,bends):
             delta = _rotate(axis,grip*bend)
             offset += rot@(head-delta@head)

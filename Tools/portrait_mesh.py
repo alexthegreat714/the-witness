@@ -77,7 +77,10 @@ def dentition(points,faces,lip,role):
     return np.vstack((points,verts)),np.vstack((faces,tri))
 
 def build():
+    from eye_fit import fit
+    import market_people as market
     out={}
+    skins={}
     for tag,((verts,uv,tint,tri),a) in pickle.loads(source.read_bytes()).items():
         if not tag.startswith('Market') or tag.endswith(('_Brow','_Skin')):continue
         # Half-precision UVs lose up to 1/64 of the atlas above tile 16.
@@ -91,11 +94,16 @@ def build():
             lip=p[520,:3].copy()
             assert abs(lip[1])<.01
             p,f=subdivide(p,f)
+            skins[int(tag[6])] = p[:,:3],f
             p,f=dentition(p,f,lip,int(tag[6]))
         else:
             # Restore the slight forward offset so the lids sit at the
             # edge of the cornea even with the denser cheek topology.
             p[:,0]+=.017
+            i=int(tag[6])
+            p[:,3:5],arm=fit(i,p[:,:3],f,*skins[i],market.SIZES[i],market=True)
+            p[:,8:11]=np.cross([0.,0.,1.],arm)
+            p[:,11:14]=np.cross([0.,-1.,0.],arm)
         assert p.shape[1]==22 and np.isfinite(p).all() and 0<=f.min()<=f.max()<len(p)
         for jaw in (0.,.48,1.):
             pts=p[:,:3]+jaw*p[:,14:17]

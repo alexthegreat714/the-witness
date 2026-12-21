@@ -5,7 +5,8 @@ rather than recording the desktop. No frame grading or interpolation is applied.
 from pathlib import Path
 from scipy.io import wavfile
 import numpy as np,sys,subprocess,re
-from landing_audio import sources,root,rate
+from landing_audio import rate
+from spatial_ambience import ambience
 def listener(d,count,t):
     frames=24*t
     if count==384:
@@ -15,7 +16,7 @@ def listener(d,count,t):
         yaw=np.zeros_like(x)
         for start,end,angle in [(49,105,-72),(147,263,142),(268,326,-70),(334,371,24)]:
             yaw+=np.deg2rad(angle)*np.sin(.5*np.pi*np.clip((frames-start-1)/(end-start),0,1))**2
-        speed=24.*22.6/rate
+        speed=22.6
         for start,end in [(14,52),(292,327)]:
             go=speed*((frames>=start+2)&(frames<end+2))
             x+=np.cumsum(np.cos(yaw)*go)
@@ -41,19 +42,11 @@ def listener(d,count,t):
 def mix(d):
     count=int((d/'frames.txt').read_text())
     t=np.arange(rate*count//24,dtype=np.float32)/rate
-    x,ypos,yaw=listener(d,count,t)
-    stereo=np.zeros((len(t),2),dtype='f')
-    for k,(a,b,c,radius,falloff,volume) in sources.items():
-        sr,w=wavfile.read(root/('Cove'+k+'.wav'))
-        assert sr==rate
-        y=np.take(w,np.arange(len(t))+round(rate*365/24),mode='wrap')/32768.
-        d3=np.sqrt((x-a)**2+(b-ypos)**2+(c-168.)**2)
-        pan=.83*((b-ypos)*np.cos(yaw)-(a-x)*np.sin(yaw))/d3
-        y*=volume*np.clip(1-(d3-radius)/falloff,0.,1.)
-        stereo[:,0]+=y*np.sqrt(.5-.5*pan)
-        stereo[:,1]+=y*np.sqrt(.5+.5*pan)
+    x,ypos,yaw=listener(d,count,np.arange(count)/24.)
+    ears=np.column_stack(np.broadcast_arrays(x,ypos,168.,np.rad2deg(yaw)))
+    stereo=ambience(ears,rate=rate,start=365/24.)
     stereo*=np.minimum(1.,np.minimum(t,count/24.-t)*5.)[:,None]
-    stereo*=min(1.12,.88/abs(stereo).max())
+    stereo*=.88/max(.88,abs(stereo).max())
     wav=d/'Shoreline-stereo.wav'
     wavfile.write(wav,rate,np.int16(stereo*32767))
     print('Left and right RMS, peak',np.sqrt((stereo*stereo).mean(axis=0)),np.max(abs(stereo)))

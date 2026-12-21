@@ -47,6 +47,12 @@ MarketDay uses the head and neck of the [MakeHuman base mesh](https://github.com
 
 The Galilee maps use [Poly Haven CC0 textures](https://polyhaven.com/license). [The source manifest](ArtSource/sources.json) links each material to its original page. The water uses the normal map of damp sand at two different scales and speeds. Timber, stone, plaster, ground and cloth combine surface scans with vertex tints. The buildings, boats, terrain, vegetation and props are generated in 3D by Tools/galilee_model.py. The illustrations remain in the separate story prototype.
 
+## Rev 02 credits
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. The [Capernaum performance library](ArtSource/RigLab/Movement/StreetClips.md) lists the 14 motion clips, conversions and attribution.
+
+The handwritten journal uses [Kalam Regular](https://github.com/google/fonts/tree/main/ofl/kalam) under the [SIL Open Font License](Unreal/Content/Lettering/Kalam-OFL.txt).
+
 ## Proposed production pass
 
 1. Keep the 3D route short. Set one visual target from the landing, looking along the water with a fisher repairing linen mesh, a weathered hull and hills reflected in the shallows. Compare it at eye height to ChapterOne/art/shore.png.

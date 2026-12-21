@@ -4,7 +4,8 @@ separate skeletal head, with no resident neck axis, so this pass is inert there.
 """
 CONTROL_NAMES = ('ReachS','ReachC','ReachS2','ReachC2',
                  'NeckX','NeckY','NeckZ','CarryX','CarryY','CarryZ',
-                 'HeadYaw','HeadPitch','FrontX','FrontY','CloseLids')
+                 'HeadYaw','HeadPitch','FrontX','FrontY','CloseLids',
+                 'LeanFore','ShiftSide','RibTurn','RibRoll')
 
 def inputs(node, args):
     for i,label in enumerate(CONTROL_NAMES,17):
@@ -35,7 +36,21 @@ JOINT="""
     float3 rotated=axisF*(cy*front-sy*sideways)+axisR*(sy*front+cy*sideways);
     rotated.z=cp*jointVertex.z-sp*forward;
     float3 skull=rotated-rel+float3(CarryX,CarryY,CarryZ);
-    return lerp(P,skull,follow);
+    // The spine carries the entire assembled head, including the two eyes.
+    // Anchor at the ankles, turn above the belt, and rotate the shoulders
+    // and skull as one rigid unit above the clavicles.
+    float3 baseOffset=lerp(P,skull,follow);
+    float3 posture=rel+baseOffset;
+    float stance=saturate(dot(axisF,axisF))*smoothstep(-112.,-4.,rel.z);
+    float ribs=saturate(dot(axisF,axisF))*smoothstep(-55.,-10.,rel.z);
+    sincos(RibRoll,sp,cp);
+    sincos(RibTurn,sy,cy);
+    float chest=dot(posture,axisF);
+    float sideDist=dot(posture,axisR);
+    float rolled=cp*sideDist-sp*posture.z;
+    float3 torso=axisF*(cy*chest-sy*rolled)+axisR*(sy*chest+cy*rolled);
+    torso.z=sp*sideDist+cp*posture.z;
+    return baseOffset+ribs*(torso-posture)+stance*(axisF*LeanFore+axisR*ShiftSide);
 """
 
 def eye_or_hair(name,args,node):
@@ -83,7 +98,11 @@ def resident(name,skin,node,link,prop,vertex,custom,uv,u):
         detailDelta=CloseLids*float3(morph.x*cos(az)-morph.y*sin(az),morph.x*sin(az)+morph.y*cos(az),morph.z);
         """
     code+=eye_or_hair(name,args,node)
-    offset=custom('Resident joint',code+JOINT,-530,780,**args)
+    if name in skin or name=='Cloth':
+        import street_binding as street
+        code+=street.add(args,node,uv)+street.connect(JOINT)
+    else:code+=JOINT
+    offset=custom('Resident joint',code,-530,780,**args)
     world=node('Transform',-210,790,transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     link(offset,world,'')

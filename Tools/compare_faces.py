@@ -77,7 +77,8 @@ def export(market,port,old_market='20261214-134905',old_port='20261214-182724',s
     start=201
     frames=727-start
     lines={key:pos-start for key,pos in info['lines'].items() if pos>=start}
-    audio=reel.sound(frames,lines)+reel.sound(216,{})
+    ears=reel.market_ears(json.loads((market/'segments.json').read_text()))
+    audio=reel.sound(frames,lines,ears[start:],start)+reel.sound(216,{},reel.closeup_ears())
     inputs=[]; filters=[]
     for i,folder in enumerate([before,now,pier,updated]):
         skip=start if i<2 else 3

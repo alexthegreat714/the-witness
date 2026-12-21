@@ -46,7 +46,7 @@ details{border-block:1px solid #40504b;padding:1em 0;margin:1.5em 0}summary{curs
 <nav aria-label="Jump to a place">@BUTTONS</nav>
 <p>This silent Unreal Engine test follows one set of choices. It uses the map between stops. Pause to read the conversations. The recording samples eight frames per second.</p>
 <details><summary>Take the route yourself</summary>
-<p>Open Witness.uproject in Unreal 5.9. Press Play, select an origin and name, then press M and 1. Follow the gold marker. Press E to talk, 1–3 to answer, Q to recall a conversation and T to wait.</p>
+<p>Open Witness.uproject in Unreal 5.9. Press Play, select an origin and name, then press M and 1. Follow the gold marker. Press E to talk, 1–3 to answer, Q to recall a conversation and T to find a bed.</p>
 <p>For a walk around the whole district, follow the shore to Tiberias, head inland over the ridge, round the orchard bend and go down through Cana past the spring. Press M and 8 to return to your campaign.</p></details>
 <h2>Along the road</h2><p>Open a frame to view it at full resolution.</p>
 <section>@IMAGES</section></main>

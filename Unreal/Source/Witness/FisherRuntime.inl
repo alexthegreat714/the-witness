@@ -22,7 +22,8 @@ using FNet=Banks::FFisher;
         if(Step<100.)
         {
             StrideClock+=float(Step)*.061f;
-            Grip=FMath::Max(0.f,Grip-float(Step)/(Shared?1170.f:810.f));
+            const float Endurance=.70f+.004f*Tale.Traits.Strength+.002f*Tale.Traits.Health;
+            Grip=FMath::Max(0.f,Grip-float(Step)/((Shared?1170.f:810.f)*Endurance));
         }
         if(PC->WasInputKeyJustPressed(EKeys::F) && Grip<.77f)
         {
@@ -57,44 +58,55 @@ using FNet=Banks::FFisher;
         const FVector Stops[]={{626,-166,0},{950,210,0},{1100,-118,0},{1320,65,0},{1640,0,0}};
         return Stops[I];
     }
-    void SetGoal()
+    Shore::FStop NightPlace(int I)const
     {
-        if(Fisher.Mode==1)
+        if(I>=0 && I<=FNet::Launch)
         {
             const TCHAR* Tasks[]={TEXT("Meet Hanan and Eleazar"),TEXT("Lift the weighted net"),TEXT("Gather the oars"),TEXT("Bring Mother's lamp"),TEXT("Launch the boat")};
             const TCHAR* Verbs[]={TEXT("Speak to Father"),TEXT("Take the net"),TEXT("Pick up the oars"),TEXT("Light the lamp"),TEXT("Board with your family")};
-            const int I=Fisher.Watch;
-            if(I<=FNet::Launch)NetMark={Kit(I)+FVector(0,0,I==0?164:63),Tasks[I],Verbs[I],I==0?322.f:255.f};
-            else NetMark={{-2180,-225,166},TEXT("Carry him to the salting shed"),TEXT("Lay him down"),359};
-            return;
+            return {Kit(I)+FVector(0,0,I==0?164:63),Tasks[I],Verbs[I],I==0?322.f:255.f};
         }
-        if(Errand)
-        {
-            const int Stops[]={0,4,6,0,1,3,1,2};
-            const TCHAR* Names[]={TEXT(""),TEXT("Natan and the leaking roof"),TEXT("The Bethsaida road"),TEXT("Tamar's lamb"),TEXT("The clerk's supper"),TEXT("Find paid work"),TEXT("Redeem the family boat"),TEXT("Wash and wait")};
-            NetMark=Banks::Lane[Stops[Errand]];NetMark.Goal=Names[Errand];NetMark.Action=TEXT("Begin");return;
-        }
+        return {{-2180,-225,166},TEXT("Carry him to the salting shed"),TEXT("Lay him down"),359};
+    }
+    static Shore::FStop FamilyPlace(int Lead)
+    {
+        const int Stops[]={0,4,6,0,1,3,1,2};
+        const TCHAR* Names[]={TEXT(""),TEXT("Natan and the leaking roof"),TEXT("The Bethsaida road"),TEXT("Tamar's lamb"),TEXT("The clerk's supper"),TEXT("Find paid work"),TEXT("Redeem the family boat"),TEXT("Wash and wait")};
+        if(Lead<1 || Lead>=UE_ARRAY_COUNT(Stops))return {};
+        Shore::FStop Here=Banks::Lane[Stops[Lead]];
+        Here.Goal=Names[Lead];Here.Action=TEXT("Begin");
+        return Here;
+    }
+    Shore::FStop FisherPlace(int I,bool Follow=false)const
+    {
         const int At[]={-1,3,3,3,3,1,0,0,2,-2,2,0,0,6,6,6,6,0,0,0,0,0,-1,-1,6,0,0,5,6};
-        int I=Fisher.Scene,Spot=At[I];
+        if(I<0 || I>=UE_ARRAY_COUNT(At))return {};
+        int Spot=At[I];
         if(I==11)Spot=Fisher.Record[8]==3?-2:Fisher.Record[8]==2?-1:2;
-        NetMark=Spot<0?Shore::Stops[Spot==-1?2:0]:Banks::Lane[Spot];
-        if(Fisher.InCity())
+        Shore::FStop Here=Spot<0?Shore::Stops[Spot==-1?2:0]:Banks::Lane[Spot];
+        if(I>=17 && I<=20)
         {
             const int Places[]={19,3,4,5};
-            NetMark.Where=West::Feet(Places[I-17])+FVector(0,0,162);NetMark.Reach=390;
+            Here.Where=West::Feet(Places[I-17])+FVector(0,0,162);Here.Reach=390;
         }
-        NetMark.Goal=I==27?TEXT("Meet Eleazar at the caravan"):I==1?TEXT("Bring fish to the market"):
+        Here.Goal=I==27?TEXT("Meet Eleazar at the caravan"):I==1?TEXT("Bring fish to the market"):
             I==8?TEXT("Reach the shed before the patrol"):I==11?TEXT("Carry the man to cover"):
             I==13?TEXT("Take the road to Arbel"):I==19?TEXT("Find the man in the market"):I==20?TEXT("Cross the market before the guards"):
             Banks::Tally[I].Title;
-        NetMark.Action=I==27?TEXT("Discuss the convoy"):I==28?TEXT("Leave for the Jordan"):I==13?TEXT("Lead the donkey out"):TEXT("Continue");
+        Here.Action=I==27?TEXT("Discuss the convoy"):I==28?TEXT("Leave for the Jordan"):I==13?TEXT("Lead the donkey out"):TEXT("Continue");
         if(I>=7 && I<=12)
         {
             const TCHAR* Actions[]={TEXT("Listen to Mother"),TEXT("Choose a shelter"),TEXT("Ask Simon"),TEXT("Help him stand"),TEXT("Set him down"),TEXT("Answer the captain")};
-            NetMark.Action=Actions[I-7];
-            if(I==11)NetMark.Goal=Fisher.Record[8]==3?TEXT("Help him to Simon's stairs"):Fisher.Record[8]==2?TEXT("Help him to the boat"):TEXT("Lower him by the barrels");
+            Here.Action=Actions[I-7];
+            if(I==11)Here.Goal=Fisher.Record[8]==3?TEXT("Help him to Simon's stairs"):Fisher.Record[8]==2?TEXT("Help him to the boat"):TEXT("Lower him by the barrels");
         }
-        if(Fisher.Mode==2)ShopGoal();
+        return ShopGoal(I,Here,Follow);
+    }
+    void SetGoal()
+    {
+        if(Fisher.Mode==1)NetMark=NightPlace(Fisher.Watch);
+        else if(Errand)NetMark=FamilyPlace(Errand);
+        else NetMark=FisherPlace(Fisher.Scene,true);
     }
     void PlaceFamily(APlayerController* PC,bool Resume)
     {
@@ -179,7 +191,8 @@ using FNet=Banks::FFisher;
     {
         auto Key=[&](const FKey& K){return PC->WasInputKeyJustPressed(K);};
         if(Key(EKeys::V))Lake.Mode=1-Lake.Mode;
-        Attempt+=Dt;Stamina=FMath::Min(1.f,Stamina+.53f*Dt);
+        const float Recovery=.32f+.002f*Tale.Traits.Health+.003f*Tale.Traits.Strength;
+        Attempt+=Dt;Stamina=FMath::Min(1.f,Stamina+Recovery*Dt);
         switch(Fisher.Watch)
         {
         case FNet::Row:

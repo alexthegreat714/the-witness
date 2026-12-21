@@ -12,7 +12,15 @@ Before Unreal starts, the estimate uses the median of up to twelve recorded laun
 
 Tap **Play the alpha** to request the single seat. Keep the page open through startup. Tap **Sound on** for audio. For a new game, choose **1** for the fisherman's son, **2** for the Pharisee's student or **3** for the Roman auxiliary recruit. Pick a name and byname. All three gain skills through play.
 
-Slide the stick to walk, drag the view to look around and press **E** to interact. **1–8** toggles the full number pad for names, decisions and map destinations. Tap **Keys**, then **J** for the journal. On the number pad, tap **5** for Skills or **6** for Street.
+Slide the stick to walk, drag the view to look around and press **E** to interact. Tap **1–9** to open the number pad. Under **Keys**, use **J** for the journal, then **4** for the map, **5** for traits or **6** for street encounters. The arrow keys change regions and select destinations. **F** filters the marks, **V** zooms and **E** tracks a local destination.
+
+On foot, the four buttons above **Q F E** stay in reach while you walk. Tap **View (V)** to cycle camera distance and **Swap (R)** to switch shoulders. Drag the open area of the scene to look around. **Crouch (U)** lowers your stance. Tap it again to stand. Near a wall, use **Cover (X)** to settle in and listen. Tap **Cover** again to step away. On a keyboard in the browser use **U** for crouch. The standalone Windows game also accepts **Left Ctrl**.
+
+The same buttons follow the game prompts in other activities. **View** zooms the map, replays dialogue when offered and swaps boat views. **Swap** shows or hides routes on the travel map.
+
+Open **Keys** and press **T** to mark home. Walk or use **Y** beside the donkey to ride. Press **Y** to dismount, then **E** at the marked door. Face the bed up close, press **E**, choose a wake time with **1–7** and confirm with **E**. Opening the journal or map cancels the choice.
+
+Use **G** to eat and **N** at a stall to carry a basket. To study, close the journal and use **M**, **9**, **E** after travel opens. Wait until you reach the first desk before pressing **E** again. The gate where you arrive is also the way home.
 
 ### Conversations and trading
 

@@ -6,6 +6,8 @@ from random import Random
 import sys,gzip,pickle
 import numpy as np
 import harbor_people as h,galilee_model as g
+from linen_wrap import headgear
+from mantle import outerwear
 from galilee_model import patch,rot,plus,tint,unit,cross,cord,tube
 from harbor_people import body,robe,mix,sub,scale,ell,link
 base=Path(__file__).resolve().parents[1];src=base/'ArtSource/Faces'
@@ -82,31 +84,6 @@ def identity(i):
     eyes,eye_data=fitted('high-poly',new)
     brows,brow_data=fitted('eyebrow001',new)
     return xyz,local(eyes),eye_data,local(brows),brow_data
-def headgear(i,head,a):
-    basecol=[(.34,.234,.132),(.078,.061,.041),(.236,.252,.213),(.27,.19,.11),(.408,.334,.236),(.085,.115,.108),(.187,.134,.085)][i]
-    if i in (1,3,5):
-        return
-    def hood(u,v):
-        t=u*tau;el=v*pi*.5
-        # Loose asymmetrical linen around the skull.
-        fold=sin(t*11+v*2)*.22+.33*cos(t*19-v*4)
-        rad=cos(el)
-        return head((2+(11.56+fold)*rad*cos(t),(9.99+fold)*rad*sin(t),18.55+(11.67+.45*cos(4*t)*rad)*sin(el)+1.28*sin(t+i)*rad))
-    patch(robe,64,19,hood,basecol,(1,.5))
-    for k in range((3,0,1,0,4,0,2)[i]):
-        def band(u,v):
-            t=u*tau
-            b=sin(t*2+1.2*i+k*.6);s=sin(v*pi)
-            z=18.17+1.37*k+v*2+1.43*sin(t+i+.37*k)+.52*b
-            rho=1.03-.007*k*k+.024*s
-            return (*head((2+11.65*rho*cos(t),9.94*rho*sin(t),z)),u*1.76,v*.075,tint(basecol,.57+.43*s+.064*b))
-        patch(robe,64,6,band)
-    length=[22,12,53,17,29,16,21][i]
-    def hanging(u,v):
-        t=pi+(u-.5)*(3.61 if i==2 else 1.81)
-        rr=.94+v*.22+.05*sin(u*37+v*2)
-        return head((2+11.8*rr*cos(t)-v*.65,9.98*rr*sin(t)+v*.55*cos(a),21-length*v+.54*sin(17*u)+1.9*v*cos(7*u)))
-    patch(robe,38,16,hanging,tint(basecol,.84),(1,1))
 def portrait(i,head,a,work,emph,hair):
     xyz,eyes,eye_data,brows,brow_data=identity(i)
     ids,t,f=HEAD
@@ -162,40 +139,98 @@ def align(source,target):
     K=np.array([[0,z,-y],[-z,0,x],[y,-x,0]])
     return np.eye(3)+K+(K@K)/(1.+np.dot(source,target))
 
-def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=None):
+def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=None,loose=False):
     # Fit loose sleeves over the pivot and blend the hand's direction through the wrist.
     end=mix(shoulder,elbow,[.89,.81,.96,.72,.91,.79,.72][i])
     axis=unit(sub(end,shoulder));left=unit(cross(axis,(0,1,0)));up=cross(axis,left)
     def sleeve(u,v):
         az=u*tau
-        k=round(v*24)
-        # Ease into the crown rather than capping the top of each sleeve with a ball.
-        s=max(0.,(v-.21)/.79)
-        cap=min(1.,v/.21)*pi/2
-        rr=sin(cap)*(.75*sin(8*az+s*1.8)+.76*sin(s*16+sin(4*az))+.6*sin(13*az+s))
-        rr+=max(.04,sin(cap))*(8.04+1.54*s+.53*exp(-((s-.89)/.09)**2))
-        pos=plus(mix(shoulder,end,s),scale(axis,-7.1*cos(cap)))
+        k=round(v*38)
+        cap=min(1.,k/8.)*pi/2
+        s=min(1.,max(0.,(k-8)/28.))
+        # Ease the crown into the shoulder. Bunch the cloth above a raised
+        # forearm and lift the inner edge so it clears the crook of the arm.
+        raised=emph or (not work and (sign>0 or i==2))
+        reach=(.69,.65,.64,.72,.70,.66,.72)[i] if raised else 1.
+        stop=mix(shoulder,elbow,reach) if raised else end
+        lift=(1.84 if raised else .62)*cos(az)+.43*sin(2*az+.72*i)
+        along=-(6.85 if i==2 else 7.35)*cos(cap)-lift*s*s
+        pos=plus(mix(shoulder,stop,s),scale(axis,along))
+        pos=plus(pos,(0,-sign*2.36*cos(cap)**2,0))
+        # Narrow valleys run down from the seam. Short bias folds gather on
+        # the inside of the arm, leaving the opposite side under tension.
+        b=az+.081*sin(2*az+s*3+i)+.112*sign*s
+        flute=sin(6*b+i)+.36*cos(11*b-1.42*s)+.22*sin(15*b+sign)
+        tuck=sin(14*s+2.4*sin(az+.21*i))+.48*cos(23*s-3.1*cos(az))
+        pinch=(.59+.41*cos(az))*exp(-((s-.63)/.31)**2)
+        # A dropped shoulder seam narrowing below the deltoid, with eased
+        # gathers at the cuff. Slim the outer edge without cutting the elbow.
+        folds=.40*flute*(.46+.54*s)+(.53 if raised else .33)*pinch*tuck
+        volume=(7.14 if i==2 else 7.57)-1.31*s+.34*s**4
+        folds+=.44*sin(24*s+2.3*sin(az+i))*exp(-((s-.78)/.173)**2)
+        rr=.042+sin(cap)*max(5.75,volume+folds)
+        # A narrow woven strip with a turned-under lip gives the opening
+        # thickness even when the camera is looking up the sleeve.
+        if k>=32:
+            rr+=(.09,.18,.12,.17,.14,-.21,-.68)[k-32]
+        if k>36:
+            pos=plus(pos,scale(axis,-.21 if k==37 else -1.14))
         pos=plus(pos,plus(scale(left,rr*cos(az)),scale(up,rr*sin(az))))
-        c=stripe if k in (20,22,23) else cloth
-        return (*pos,u*1.4,v,tint(c,.79+.14*cos(az*7+v)+.05*sin(s*14)))
-    patch(robe,42,24,sleeve)
+        dye=(.312,.122,.058) if i==2 else cloth
+        c=mix(dye,stripe,.75) if k in (32,35,36) else dye
+        if k==34:c=mix(dye,(.54,.382,.22),.40)
+        shade=.84+.147*folds+.032*sin(3*az+i+4*s)
+        if k>36:shade*=.57 if k==37 else .34
+        return (*pos,u*1.4,v,tint(c,shade))
+    patch(robe,54,38,sleeve)
     p,uv,tr=handmesh(sign)
     from rig_lab.hands import pose_fingers
-    p=pose_fingers(p,sign,work,emph,a,*handspace(sign)[:2],grip_override=grip_override)
+    relaxed=0.
+    # The lead hand opens to present goods. The support hand keeps its
+    # thumb near its fingers as it folds toward the belt, then relaxes.
+    support=loose and sign!=(-1 if emph else 1)
+    tuck=(.5+.5*cos(a+.35-(.95 if i==2 else .6))) if support else 0.
+    if loose and grip_override is None:
+        active=sign==(-1 if emph else 1)
+        lift=(.5+.5*cos(a+.35)) if active else 0.
+        relaxed=1.-lift-.23*tuck
+        # Stagger the relaxed cascade from index to small finger.
+        grip_override=tuple((value+.026*sin(a+.48*j))*(1.-.61*lift+.15*tuck)
+                            for j,value in enumerate((.33,.385,.425,.46,.51)))
+    p=pose_fingers(p,sign,work,emph,a,*handspace(sign)[:2],grip_override=grip_override,relaxed=relaxed)
     fwd=np.asarray(unit(sub(wrist,elbow)))
-    fingers=np.asarray(unit((.67,-sign*.53,-.51+.09*cos(a)) if work else plus(fwd,(.14,-sign*.08,.24*sin(a) if emph else 0))))
+    # Let the fingertips trail the loose sleeve instead of curling into the
+    # hip pleats. Ease back to the grip orientation for a lifted forearm.
+    away=-.08+.16*max(0.,-fwd[2]) if loose else -.08
+    fingers=np.asarray(unit((.67,-sign*.53,-.51+.09*cos(a)) if work else plus(fwd,(.14,sign*away,.24*sin(a) if emph else 0))))
     # Thumb points towards the sky on the raised arm and forward on the relaxed one.
-    def frame(f):
+    def frame(f,at_wrist=False):
         thumb=unit(cross(f,(0,1,0)))
         palm=cross(f,thumb)
-        turn=sign*((-.54+.17*cos(a)) if work else (.72+.32*sin(a-.48)) if emph and sign<0 else -.08)
+        if loose:
+            # The thumb leads as a relaxed arm drops. Only supinate during
+            # the open phase of a speaking gesture, not while standing idle.
+            active=sign==(-1 if emph else 1)
+            lift=(.5+.5*cos(a+.35)) if active else 0.
+            turn=sign*(-.09+.066*sin(a-.7)+lift*(.78 if emph else -.17)-.32*tuck)
+        else:
+            turn=sign*((-.54+.17*cos(a)) if work else (.72+.32*sin(a-.48)) if emph and sign<0 else -.08)
+        if at_wrist:
+            # The knuckles run diagonally across the MPFB wrist frame.
+            # Roll the palm inward toward the thigh, mirrored on each side.
+            turn+=sign*.69*relaxed
         thumb=plus(scale(thumb,cos(turn)),scale(palm,sin(turn)))
         return np.array([f,thumb,cross(f,thumb)])
     q=p.copy()
     q[:,0]*=np.where(q[:,0]<0,np.linalg.norm(np.subtract(wrist,elbow))/23.62,1.)
     q[:,1]-=np.maximum(q[:,0],0)*.35
     blend=np.clip((p[:,0]+3)/7,0,1)[:,None]
-    xyz=wrist+(q@frame(fwd))*(1-blend)+(q@frame(fingers))*blend
+    forearm=q@frame(fwd)
+    if relaxed:
+        # Distribute pronation along the radius. Keep the elbow seam fixed.
+        roll=np.clip((p[:,0]+22.)/19.,0.,1.)[:,None]
+        forearm+=roll*(q@frame(fwd,True)-forearm)
+    xyz=wrist+forearm*(1-blend)+(q@frame(fingers,True))*blend
     # Keep one continuous UV island and mesh from fingertips to inside the sleeve.
     # Transfer the reference upper arm to the humerus and skin the elbow crease.
     humerus=np.asarray(unit(sub(elbow,shoulder)))
@@ -211,69 +246,85 @@ def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=
 def garments(i,a,spine,cloth,stripe):
     hem=[42,49,12,39,21,32,47][i]
     def fabric(u,v):
-        z,depth,width=[(hem,19,25),(hem+1,19,25),(hem+2,19,25),(hem+4,19,25),(hem+5,19,25),(hem+9,19,25),(hem+14,18,24),(hem+17,17,23),(75,16,21),(85,14,20),(94,11,17),(97,12,17),(101,15,20),(105,13,19),(112,14,20),(126,15,21),(135,13,24),(140,11,21),(142,8,15),(144,7,7)][round(19*v)]
-        h1=u*tau
-        folds=(1.2+.84*(1-v))*sin(h1*13+v*2+.24*sin(a+i))+1.06*cos(21*h1-3*v)+.64*sin(h1*6+8*v)+.35*cos(h1*33-v*6)
-        folds*=.73+.26*cos(5*v+i)
-        if z>100:
-            folds+=.74*sin(.38*z+6*cos(h1)+i)+.6*cos(.27*z-14*sin(h1))
+        # The retouching pass fits the collar to ring 19 and expects exactly
+        # 120 sectors. Distribute the other rings over each person's height.
+        k=round(19*v)
+        length=87-hem
+        z,depth,width=(
+            (hem,18.6,24.5),(hem+.68,18.78,24.65),(hem+1.5,18.7,24.6),
+            (hem+2.53,18.6,24.5),(hem+3.42,18.58,24.49),(hem+4.43,18.53,24.45),
+            (hem+.29*length,18,23.8),(hem+.56*length,17.2,22.6),
+            (hem+.81*length,15.9,21.2),(87,14.35,19.45),(92,12.9,18.1),
+            (98,12.8,17.9),(103,14.25,18.9),(108,13.6,18.5),
+            (116,13.4,18.6),(126,13.5,19.4),(132,12.,20.9),(136,10.5,20.1),
+            (139,8.7,15.5),(142.8,7,7))[k]
+        az=u*tau
+        free=max(0.,(92-z)/(92-hem))
         width*=1+(.024,-.041,-.025,.05,-.02,.027,.01)[i]
-        p=plus(spine(z),((depth+folds)*cos(h1)+sin(h1*2+a)*(1-v)**3,(width+folds)*sin(h1),1.87*sin(4*h1+v+i)*(1-v)+1.1*cos(h1*2+v)))
-        shade=stripe if round(19*v) in (1,4,10,11,19) else cloth
-        if i in (1,3,4,6) and round(120*u)%60 in (9,10,50,51) and 1<v*19<19:
-            shade=tint(stripe,1.42)
-        return (*p,u*2,z/44,tint(shade,.78+.097*folds+.052*sin(h1*4+3*v+i)))
+        # Long, uneven pleats fan out from the belt. The deep troughs soften
+        # into diagonal pulls towards the shoulder seams above the sash.
+        b=az+.062*sin(3*az+i+.65*free)+.045*cos(5*az-1.36*free)
+        b+=.052*free*sin(2*az+i)+.028*free*sin(a)
+        warp=(10+i%3)*b+1.63*i+.38*sin(2*az+free)
+        pleat=.77*cos(warp)-.27*cos(2*warp)+.36*sin(6*b+2.1*i+free)
+        pleat+=.21*sin(17*b-1.38*free)+.15*sin(21*az+.19*i)
+        pull=sin(.34*z+3.85*cos(2*az+.39*i)+1.08*sin(5*az+i))
+        fold=(.24+1.38*sqrt(free))*tanh(pleat)
+        # A forward knee lifts the cloth through the long skirts as it bends.
+        if z<80:
+            fold+=1.12*exp(-((z-51)/16)**2)*max(0.,cos(az-.64))**6
+        if z>98:
+            # Bias tension runs from shoulder to the opposite hip. Let the
+            # gathers at the sash spread into broad folds across the ribs.
+            across=sin(.28*z+3.48*sin(az+.61*i)+.77*cos(4*b))
+            fold=(.59*tanh(pleat)+.25*pull+.54*across)*min(1.,(142.8-z)/12.)
+            if i==2:
+                depth-=.97
+                width-=.91
+        drop=free*(1.15*sin(3*az+i)+.92*cos(5*az+.34*i)+.48*sin(2*az+a))
+        if k>=17:drop-=2.36*((k-16)/3)**2*max(0.,cos(az))**5
+        if 16<=k<19:drop-=1.19*sin(az)**4+.53*sin(az+.71*i)
+        p=plus(spine(z),((depth+fold)*cos(az)+.65*sin(2*az+a)*free**3,
+                         (width+fold)*sin(az),drop))
+        dye=(.312,.122,.058) if i==2 else cloth
+        color=dye
+        if k in (1,4,10,11,19):color=mix(dye,stripe,.76)
+        if k==3:color=mix(dye,(.54,.382,.22),.38)
+        if i in (1,3,4,6) and 5<=k<19:
+            seam=abs(round(120*u)%60-30)
+            if seam in (19,20,21):color=mix(dye,stripe,.72 if seam==20 else .32)
+        return (*p,u*2,z/44,tint(color,.91+.127*fold+.034*sin(4*az+i+2*v)))
     patch(robe,120,19,fabric)
-    mantle=[(.168,.097,.044),(.36,.255,.138),(.29,.249,.17),(.147,.219,.212),(.266,.12,.054),(.309,.255,.15),(.184,.115,.068)][i]
-    if i in [0,1,2,4,5]:
-        # Long shoulder mantle runs from behind to the front, leaving both arms free.
-        side=1 if i in (0,4,5) else -1
-        def shawl(u,v):
-            d=u*2-1;w=6.4 if i!=2 else 8.
-            s=1-v*2
-            z=144.35-abs(s)**1.73*(59 if v<.5 else 76)-2.53*d+.56*cos(6*u+v)+.31*sin(a+v)*d
-            width=18.75-.88*cos(10*v)+.64*sin(19*v+u)
-            x=(width-2.2*d+.84*cos(u*35+v*5)+.77*sin(u*18-v)+1.1*abs(s)**4)*tanh(s*5.74)
-            y=side*(12.19+d*w+.65*cos(7*v)+.83*sin(v*16+u)-4*s*s)
-            c=tint(mantle,.93+.15*cos(u*35+v*5))
-            if round(u*32) in [1,3,29,31]:c=tint((.694,.447,.215),.73)
-            return (*plus(spine(z),(x,y,0)),u*.56,v*3,c)
-        patch(robe,32,50,shawl)
-        # Returning the edges under the mantle avoids a sheet-thin silhouette.
-        for edge in [0,1]:
-            def piping(u,v):
-                x,y,z=shawl(edge,u)[:3]
-                return (x-1.42*v*tanh((.5-u)*5),y+.39*side*(1-2*edge)*v,z-1.07*v)
-            patch(robe,50,2,piping,tint(mantle,.63),(.95,.06))
-        for k in range(29):
-            p=shawl(k/28,1)[:3]
-            cord(robe,[p,plus(p,(.46*sin(k+a),.7*cos(k),-3.3-.89*sin(k*17)))],.17,mantle,3)
-    # Woven sash, knot and two loose ends.
-    def belt(u,v):
-        t=u*tau
-        z=90+v*9+1.44*cos(t+i)+.87*sin(4*t)
-        rr=sin(t*9+v)*.63+sin(v*16+t*.2)*.42
-        return (*plus(spine(z),((15.39+rr)*cos(t),(20.7+rr)*sin(t),0)),2*u,v*.31,tint(mantle,.66+.34*sin(pi*v)))
-    patch(robe,66,13,belt)
-    for k in range(2):
-        def tail(u,v):
-            return plus(spine(94-v*(25+9*k)),(17+v*3+sin(8*u+3*v),-6+k*4+u*5+sin(6*v+a)*v,0))
-        patch(robe,8,17,tail,mantle,(.1,1))
-    ell(robe,plus(spine(94),(17,-4,0)),(3,5,4),mantle)
-def bake():
+    outerwear(i,a,spine)
+
+def bake(cloth_only=False,wardrobe=False,only=None,parcel=False):
     dest=base/'Tools/baked'
     dest.mkdir(exist_ok=True)
+    detail=sys.modules[__name__]
+    if cloth_only or wardrobe:
+        from types import SimpleNamespace
+        def layers(i,head,a,*_):
+            headgear(i,head,a)
+            if wardrobe:
+                import resident_groom
+                resident_groom.append(i,head)
+        detail=SimpleNamespace(SKIN=SKIN,HAIR=HAIR,arm=arm,garments=garments,
+                               portrait=layers,parcel=parcel)
     for i,(x,y,facing,size,role) in enumerate(ROSTER):
+        if only is not None and i not in only:continue
         samples=[]
         for k in range(10):
             g.groups=g.defaultdict(lambda:([],[],[],[]))
-            h.pose(role,i,k*tau/10,i*1.71,sys.modules[__name__])
+            h.pose(role,i,k*tau/10,i*1.71,detail)
             samples.append(g.groups)
         angle=np.arange(10)*tau/10
         basis=np.stack([np.ones(10),2*np.sin(angle),2*np.cos(angle),2*np.sin(2*angle),2*np.cos(2*angle)])/10
         rotation=np.array([rot(p,facing) for p in np.eye(3)])
         dst={}
-        for name in samples[0]:
+        if cloth_only or wardrobe:
+            with (dest/f'resident{i}.bin').open('rb') as stream:dst=pickle.load(stream)
+        # The wrist, shoulder and sleeve must always come from the same motion bank.
+        for name in ([robe,body,'Hands_'+SKINS[i]] if wardrobe else [robe] if cloth_only else samples[0]):
             _,uv,c,faces=samples[0][name]
             frames=np.array([s[name][0] for s in samples])
             coeff=(basis@frames.reshape(10,-1)).reshape(5,-1,3)@rotation*size
@@ -284,7 +335,11 @@ def bake():
             tc=np.array(uv,float)
             tc[:,0]+=4*(i+1)
             dst[name]=((v.tolist(),tc.tolist(),np.array(c).tolist(),np.array(faces).tolist()),an.tolist())
-        with (dest/('resident%d.bin'%i)).open('wb') as f:pickle.dump(dst,f,protocol=4)
+        path=dest/('parcel.bin' if parcel else 'resident%d.bin'%i)
+        with path.open('wb') as f:pickle.dump(dst,f,protocol=4)
         print(i,role,sum(len(data[0][0]) for data in dst.values()),'vertices',flush=True)
-if __name__=='__main__':bake()
+if __name__=='__main__':
+    bake('--cloth-only' in sys.argv,'--wardrobe' in sys.argv)
+    if '--cloth-only' not in sys.argv:
+        bake(wardrobe=True,only=[1],parcel=True)
 

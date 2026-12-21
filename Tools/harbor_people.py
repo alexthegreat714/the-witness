@@ -34,6 +34,37 @@ def link(m,p,q,shape,c,n=12,fold=0):
         idx=int(round((len(shape)-1)*v));radius=shape[idx]*(1+fold*sin(u*44+v*2))
         return plus(mix(p,q,v),plus(scale(lateral,radius*cos(tau*u)),scale(up,radius*sin(tau*u))))
     patch(m,n,len(shape)-1,f,c,(.63,.85))
+def resident_arm(style, sign, shoulder, a):
+    """Keep the arm bones constant as the hand travels from a hip to a working reach."""
+    speaker=style in (0,4)
+    active=sign==(-1 if speaker else 1)
+    # The low end of this arc is also the travelling pose in ResidentMotion.
+    # Lift the elbow clear of the garment before rotating the forearm in.
+    reach=.5+.5*cos(a+.35)
+    if active:
+        forward=-3.35+reach*(12.0 if speaker else 10.3)+1.55*sin(a-.46)
+        outer=6.65+(4.4 if speaker else 1.85)*reach+1.1*sin(a+.6)
+        angle=.38+reach*(1.55 if speaker else 1.26)+.083*sin(a)
+        inward=(-.11 if speaker else -.04)+reach*(.27 if speaker else .52)
+    else:
+        # The other hand has its own beat. On the return the elbow folds
+        # before the palm settles, so the two arms never mirror one another.
+        # Each row is (elbow trail, base flexion, tuck, phase delay, flare).
+        trail,base,fold,delay,flare={
+            0:(-4.8,.38,.54,.53, .9), 1:(-2.5,.37,.64,.60, .3),
+            2:(-4.6,.36,.92,.95,1.1), 4:(-5.1,.48,.37,.80, .6),
+            5:(-3.6,.33,.46,.56,-.2),
+        }[style]
+        bend=.5+.5*cos(a+.35-delay)
+        forward=trail+3.6*bend+1.55*sin(a+.05)
+        outer=6.1+flare+.9*sin(a-.28)+2.8*bend
+        angle=base+fold*bend+.055*sin(a+.3)
+        inward=-.19+(.65 if style==2 else .43)*bend
+    outer+=3.2 if style==2 else 1.7
+    elbow=plus(shoulder,(forward,sign*outer,-sqrt(29.4**2-forward**2-outer**2)))
+    wrist=plus(elbow,scale((sin(angle)*cos(inward),-sign*sin(angle)*sin(inward),-cos(angle)),25.25))
+    return elbow,wrist
+
 def pose(kind,style,t,phase,detail=None):
     R=Random(1241+style)
     skin=[(.39,.18,.095),(.34,.149,.079),(.48,.233,.123),(.29,.124,.057)][style%4]
@@ -56,6 +87,10 @@ def pose(kind,style,t,phase,detail=None):
     # Pair of planted sandals and tapered calves.
     for sign in [-1,1]:
         ankle=(sign*7,sign*12,8);knee=(sign*5+4,sign*10,51)
+        if detail:
+            from sandals import legs
+            legs(style,sign,ankle,knee,skin,hair)
+            continue
         link(body,ankle,knee,[3.25,3.5,5.7,5.2,5.55],skin)
         ell(body,plus(ankle,(6,0,-4.2)),(13.6,5,3.9),skin,14)
         ell(body,plus(ankle,(6,0,-6.2)),(14.2,5.5,1.62),hair)
@@ -76,6 +111,13 @@ def pose(kind,style,t,phase,detail=None):
     tips=[]
     for sign in [-1,1]:
         shoulder=plus(spine(133),(0,sign*20,0))
+        parcel=style==1 and sign>0 and getattr(detail,'parcel',False)
+        if detail and not parcel:
+            shoulder=plus(spine(133),(0,sign*(16.8 if style==2 else 18.3),-1.75))
+        if detail and not parcel and kind in ('rest','talk'):
+            elbow,wrist=resident_arm(style,sign,shoulder,a)
+            tips.append(detail.arm(style,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,loose=True))
+            continue
         if detail and kind=='rest' and sign>0:
             # The listener's hand runs from the belt to the shoulder fold.
             note=.5+.5*cos(a+.35)

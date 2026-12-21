@@ -53,7 +53,7 @@ def runtime_pivots():
     result = np.array(ast.literal_eval(pivots.replace("{", "[").replace("}", "]")))
     assert result.shape == (7, 3)
     assert "SetCustomPrimitiveDataFloatArray(17," in cpp
-    assert list(joint.inputs(lambda *a, **k: k['primitive_data_index'], {}).values()) == list(range(17, 32))
+    assert list(joint.inputs(lambda *a, **k: k['primitive_data_index'], {}).values()) == list(range(17, 36))
     for script in ("face_install", "footfall_materials"):
         source = (TOOLS / (script + ".py")).read_text()
         assert "joint.JOINT" in source and "TRANSFORMSOURCE_LOCAL" in source and "TRANSFORM_WORLD" in source
@@ -82,6 +82,7 @@ def shader_math():
     # Only the joint's scalar/vector arithmetic needs adapting. A trailing singleton
     # dimension broadcasts one scalar per vertex over all three Cartesian components.
     src = joint.JOINT.replace("float sy,cy,sp,cp;", "").replace("Bind.xyz", "Bind")
+    src = re.sub(r"//[^\n]*","",src)
     src = re.sub(r"sincos\((\w+),(\w+),(\w+)\)", r"\2,\3=np.sin(\1),np.cos(\1)", src)
     src = re.sub(r"\bfloat3? +", "", src).replace(", sideways=", "; sideways=")
     src = src.replace(".z", "[:,2:3]").replace("return ", "out=")
@@ -164,14 +165,31 @@ def verify(i, pivot, dialogue, detail_bank, run):
     assert (old[0] > .3).all() and (old[1:] > 1.).all(), old
 
     # The installed bank has a higher-resolution speaking surface and
-    # separately encoded left/right globe offsets. The original vertices
-    # must survive the split unchanged to keep existing poses aligned.
+    # separately encoded left/right globe offsets. Verify the two worker
+    # collar corrections separately from the upper-face identity sculpt.
     for name in (skin, "Brow", "Face_Iris"):
         label = f"SM_Person{i}_Face_Iris" if name=="Face_Iris" else f"SM_Resident{i}_{name}_B"
         refined = mesh(detail_bank[label])
         before = sections[name]
         for channel in [0, 1] if name=="Face_Iris" else [0, 1, 2]:
-            np.testing.assert_allclose(refined[channel][:len(before[0])], before[channel], atol=1e-6)
+            expected=before[channel]
+            if name==skin and channel==0:
+                from resident_likeness import sculpt
+                from face_detail import seat_collar
+                portrait=sculpt(i,expected)
+                expected=seat_collar(i,expected,portrait)
+                if i in (3,6):
+                    height=cast.identity(i)[0][cast.HEAD[0],2]
+                    np.testing.assert_array_equal(expected[height>=4],portrait[height>=4])
+                    # Sample only the flared shoulder cut. The transition up
+                    # to +4 cm includes the worker's forward-projecting chin.
+                    rim=height < -1.
+                    old_radius=np.linalg.norm(portrait[rim,:2]-neck[:2],axis=1)
+                    new_radius=np.linalg.norm(expected[rim,:2]-neck[:2],axis=1)
+                    assert new_radius.max()<old_radius.max()*.66 and new_radius.max()<10.
+                else:
+                    np.testing.assert_array_equal(expected,portrait)
+            np.testing.assert_allclose(refined[channel][:len(before[0])], expected, atol=1e-6)
         if name == skin:
             assert len(refined[0]) > 2*len(before[0])
         sections[name] = refined
@@ -186,7 +204,10 @@ def verify(i, pivot, dialogue, detail_bank, run):
         turn, tilt = .235*cos(phase), .137*sin(phase)
         carry = amount*(spine(i, phase)-neck) + [0, 0, .15*sin(phase*.68)]
         reach = amount*np.array([sin(phase), cos(phase), sin(2*phase), cos(2*phase)])
-        control = [*reach, *pivot, *carry, turn, tilt, cos(h), sin(h), 0.]
+        lean,shift,twist,roll = 2.8*sin(phase),2.2*cos(phase),.09*sin(phase),.055*cos(phase)
+        control = [*reach, *pivot, *carry, turn, tilt, cos(h), sin(h), 0.,lean,shift,twist,roll]
+        roll_x=np.array([[1.,0.,0.],[0.,cos(roll),-sin(roll)],[0.,sin(roll),cos(roll)]])
+        torso=yaw(h+twist) @ roll_x @ yaw(-h)
         rot_y = np.array([[cos(tilt), 0, sin(tilt)], [0, 1, 0], [-sin(tilt), 0, cos(tilt)]])
         rotation = yaw(h+turn) @ rot_y @ yaw(-h)
         weights = (0.,)*5 if step < 3 else (.63, .21*cos(phase), .4, float(step % 3 == 0), .64)
@@ -211,12 +232,16 @@ def verify(i, pivot, dialogue, detail_bank, run):
             target = (relative+detail) @ rotation.T + carry - relative
             w = np.clip((relative[:, 2:3]+4)/8, 0, 1)
             expected = body + w*w*(3-2*w)*(target-body)
+            stance=np.clip((relative[:,2:3]+112)/108,0,1)
+            ribs=np.clip((relative[:,2:3]+55)/45,0,1)
+            expected += ribs*ribs*(3-2*ribs)*((relative+expected)@(torso.T-np.eye(3)))
+            expected += stance*stance*(3-2*stance)*(yaw(h)@np.array([lean,shift,0.]))
             err = np.linalg.norm((offset-expected) @ actor.T, axis=1)
             worst = max(worst, err.max())
             count += len(p)
             if step == 3:
                 # Market heads use skeletal rotation. Missing neck axis must leave them untouched.
-                np.testing.assert_allclose(run(p, body, detail, [0]*15), body, atol=2e-5)
+                np.testing.assert_allclose(run(p, body, detail, [0]*19), body, atol=2e-5)
     assert max_expression > .1
     assert worst < .003, (i, worst)
     print(f"{i} {skin:10} {crown[10:]:5} | original eye/crown drift, mm "

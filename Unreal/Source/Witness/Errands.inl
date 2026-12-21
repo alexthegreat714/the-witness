@@ -69,6 +69,23 @@
         return 2.9*FMath::Sin(.009*X+.002*Y)+2.*FMath::Cos(.017*Y-.004*X)+
             1.3*FMath::Sin(.039*X+.013*Y)+.66*FMath::Sin(.053*Y)+FMath::Max(0.,-X-3100.)*.018;
     }
+    // Match the actual street triangles in galilee_model.py, not the height
+    // function between vertices. The original shore models have baked soles.
+    static double LaneFloor(double X,double Y)
+    {
+        constexpr double DX=9300./160.,DY=10400./174.;
+        const double U=(X+6540.)/DX,V=(Y+5200.)/DY;
+        const int A=FMath::FloorToInt(U),B=FMath::FloorToInt(V);
+        const double S=U-A,T=V-B,X0=A*DX-6540.,Y0=B*DY-5200.;
+        const double Right=StreetHeight(X0+DX,Y0),Top=StreetHeight(X0,Y0+DY);
+        return S+T<=1.?S*Right+T*Top+(1.-S-T)*StreetHeight(X0,Y0):
+            (1.-T)*Right+(1.-S)*Top+(S+T-1.)*StreetHeight(X0+DX,Y0+DY);
+    }
+    static double BakedGround(const FVector& Sole)
+    {
+        const double Edge=1900.+68.*FMath::Sin(.005*Sole.Y)+43.*FMath::Sin(.012*Sole.Y);
+        return StreetHeight(Sole.X,Sole.Y)-.108*FMath::Max(0.,Sole.X-Edge+360.);
+    }
     bool InConversation()const
     {
         return FishPanel || Counter.Working || Walk.Weaving || Walk.Remaining>0 || Job>=0 ||
@@ -85,7 +102,7 @@
         {
             V.Started=true;V.Position=V.Home=Feet;V.Heading=Facing;
             V.Dice.Initialize(11177+Id*731+(Test?0:FMath::RandRange(1,65535)));
-            V.Wait=First+V.Dice.FRandRange(0.f,Once?1.35f:6.f);
+            V.Wait=First+V.Dice.FRandRange(0.f,(Once || Id==11)?1.35f:6.f);
         }
         const double Step=FMath::Clamp(double(Dt),0.,.1);
         const bool Pause=Walk.Journal || Panel==EPanel::Map || Panel==EPanel::Again;
@@ -145,9 +162,12 @@
             V.Speed+=FMath::Clamp(Pace-V.Speed,-Step*335.,Step*205.);
             const double Stride=FMath::Min(V.Speed*Step,Remaining);
             V.Position+=Aim*Stride;V.Travel+=Stride;
-            if((Remaining<2.5 || (!End && Occupied && V.Blocked>.65)) && !Stop)
+            // Don't spend several frames' worth of travel in a single frame
+            // when changing direction at a waypoint on a fast display.
+            const bool Reached=Remaining<=Stride+.001 && !(Yield && V.Offset!=0.);
+            if((Reached || (!End && Occupied && V.Blocked>.65)) && !Stop)
             {
-                if(Remaining<2.5)V.Position=Goal;
+                if(Reached)V.Position=Goal;
                 if(End)
                 {
                     V.Speed=0;V.Offset=0;
@@ -180,6 +200,7 @@
         }
         Facing=V.Heading;
     }
+    static bool LaneCarrier(int I){return I==8 || I==11 || I==12 || I==13;}
     void LocalErrand(int I,float Dt,FVector& P,double& Yaw)
     {
         // The carriers are background roles. The clerk, driver, named companions,
@@ -187,13 +208,18 @@
         auto& V=LaneWalk[I];
         if(I==8) // from the cart to the salt tables, sometimes only as far as the scribe
         {
-            const FWay Road[]={{-5030,69},{-4350,71},{-3930,74},{-3330,116}};
+            const FWay Road[]={{-5025,56},{-4350,71},{-3930,74},{-3330,116}};
             Visit(V,I,Dt,P,Yaw,Road,1.57,18.,105.,false);
         }
-        if(I==12) // from the far edge of the market to the west gate
+        if(I==11) // leave the tax queue, cut across to the bakery
         {
-            const FWay Road[]={{-3590,-72},{-4200,-74},{-4670,-76},{-5270,-92}};
-            Visit(V,I,Dt,P,Yaw,Road,2.88,39.,112.,false);
+            const FWay Road[]={{-1593,58},{-1330,-42},{-916,-101},{-590,-104},{-398,-179}};
+            Visit(V,I,Dt,P,Yaw,Road,-2.,.15,104.,false);
+        }
+        if(I==12) // from the far edge of the market to the caravan
+        {
+            const FWay Road[]={{-3705,-90},{-4180,-52},{-4510,-12},{-4691,141}};
+            Visit(V,I,Dt,P,Yaw,Road,2.70,4.3,112.,false);
         }
         if(I==13) // evening sentry checks the open road and the gate
         {

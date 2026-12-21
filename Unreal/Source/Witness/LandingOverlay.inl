@@ -4,7 +4,7 @@ void FWitnessModule::Draw(AHUD* HUD,UCanvas* Canvas)
     if(!HUD||!Canvas||!Active.IsValid()||HUD->GetWorld()!=Active.Get())return;
     if(Streaming && StreamProbe>0)
         HUD->DrawRect(FLinearColor(0,1,0),0,0,Canvas->SizeX*.035f,Canvas->SizeY*.05f);
-    if(Walk.Hide)return;
+    if(Walk.Hide && !LightMenu)return;
     APlayerController* PC=Active->GetFirstPlayerController();
     if(!PC)return;
     const float S=FMath::Min(Canvas->SizeX/1280.f,Canvas->SizeY/720.f);
@@ -49,6 +49,9 @@ void FWitnessModule::Draw(AHUD* HUD,UCanvas* Canvas)
             Text(Chapter,50,34,16,Amber,false,336);
             Text(Task,49,55,26,Paper,false,335);
         };
+#include "LightingHUD.inl"
+#include "SunGazeHUD.inl"
+#include "ShoulderHUD.inl"
 #include "BanksHUD.inl"
         return;
     }

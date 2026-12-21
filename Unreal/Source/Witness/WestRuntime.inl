@@ -87,6 +87,10 @@ Shore::FStop WestMark{};
         {
             ReturnToLand(PC,true);
             if(Test)UE_LOG(LogTemp,Display,TEXT("WEST returned to campaign stage=%d"),Tale.Stage);
+            if(Tale.Stage==Banks::Road)
+            {
+                LogTime(TEXT("return"));
+            }
             Panel=Tale.Scene()>=0?EPanel::Chronicle:Tale.Stage==Banks::End?EPanel::Finish:Tale.Stage==Banks::Crossing?EPanel::Choice:EPanel::Outside;
             if(PassTime)SaveCamp();
             return;
@@ -120,7 +124,10 @@ Shore::FStop WestMark{};
             const auto& A=West::Actors[I];
             FVector Feet=West::Feet(I);
             const auto Distance=FVector::Dist2D(Feet,Walk.Location);
-            const bool Show=ActiveWest && Distance<9100 && (I<13 || (Tale.Open() || (I%3==0)));
+            // Town trades close with their appointment. Keep road travelers
+            // and the story's city actors for their own scenes.
+            const bool Present=I<9?(Fisher.InCity() || Tale.Open()):I<13 || Tale.Open() || I%3==0;
+            const bool Show=ActiveWest && Distance<9100 && Present;
             for(auto& Part:TownParts[I])if(Part.IsValid() && Part->IsHidden()==Show)Part->SetActorHiddenInGame(!Show);
             if(!Show)continue;
             const auto& Body=Shore::Bodies[West::Faces[I]];
@@ -144,7 +151,7 @@ Shore::FStop WestMark{};
         int Found=-1;double D=338.;
         for(int I=0;I<13;I++)
         {
-            if(!Valley.Done[I])continue;
+            if(!Valley.Done[I] || (I<9 && !Tale.Open()))continue;
             double Candidate=FVector::Dist2D(Walk.Location,West::Feet(I));
             if(Candidate<D){D=Candidate;Found=I;}
         }
@@ -164,12 +171,13 @@ Shore::FStop WestMark{};
         if(K==10&&Valley.Done[2]==3)return TEXT("The second driver has kept his word. The two half loads are here.");
         return TEXT("");
     }
-    void WestInput(APlayerController* PC,int N,bool Confirm,bool Cancel,bool Talk,bool Wait,bool AdvanceKey)
+    void WestInput(APlayerController* PC,int N,bool Confirm,bool Cancel,bool Talk,bool AdvanceKey)
     {
         using namespace Banks;
         if(Panel==EPanel::Map)
         {
-            if(Cancel){Panel=BeforeMap;return;}
+            if(!CanTravelHere())return;
+            if(N>=1 && N<=8)MapFromJournal=false;
             if(N>=1&&N<=7)VisitWest(PC,N);
             else if(N==8)VisitWest(PC,0);
             return;
@@ -185,7 +193,7 @@ Shore::FStop WestMark{};
             return;
         }
         if(Panel!=EPanel::Outside)return;
-        if(Survey && PC->WasInputKeyJustPressed(EKeys::G))SurveyLeg=0;
+        if(Survey && PC->WasInputKeyJustPressed(EKeys::F9))SurveyLeg=0;
         if(Survey && SurveyLeg>=0)WalkCircuit(PC);
         const FVector P=Walk.Location;
         if(P.X< -25100 || P.X>4850 || P.Y-West::South< -5320 || P.Y-West::South>24320 || P.Z< -56)
@@ -200,10 +208,9 @@ Shore::FStop WestMark{};
             SaveCamp();
             if(Test)UE_LOG(LogTemp,Display,TEXT("WEST walked into %d"),Place);
         }
-        if(Wait){Tale.Wait();SaveCamp();Walk.Say(TEXT("THE NEXT WATCH"),Tale.Sabbath()?TEXT("It is the Sabbath. The markets are quiet."):Tale.Open()?TEXT("The traders are at their stalls."):TEXT("The day is over. The doors are closed."));return;}
         if(Talk && RevisitWest()>=0)
         {
-            Trade=RevisitWest();Receipt=true;Panel=EPanel::Trade;return;
+            Trade=RevisitWest();InkMission(56+Trade);Receipt=true;Panel=EPanel::Trade;return;
         }
         if(Survey && AdvanceKey){Travelling=Trail>=0;Signal=0;}
         if(Survey && Travelling && Trail>=0)
@@ -226,10 +233,8 @@ Shore::FStop WestMark{};
         }
         if(!Confirm||!CloseTo(WestMark))return;
         Travelling=false;
-        if(Trail<0){BeforeMap=EPanel::Outside;Panel=EPanel::Map;return;}
-        if(Trail<9 && !Tale.Open())
-        {
-            Walk.Say(TEXT("THE COURT IS CLOSED"),Tale.Sabbath()?TEXT("It is the Sabbath. Press T to wait until the next watch."):TEXT("The day is over. Press T to wait for daylight."));return;
-        }
+        if(Trail<0){OpenChart();ShowRoads=true;BeforeMap=EPanel::Outside;Panel=EPanel::Map;return;}
+        InkMission(56+Trail);
+        if(!CheckAppointment())return;
         Trade=Trail;Receipt=false;Panel=EPanel::Trade;
     }

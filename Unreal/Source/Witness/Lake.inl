@@ -207,20 +207,14 @@ struct FLake
         auto* Lens=Camera->GetCameraComponent();
         Lens->SetFieldOfView(Mode==2?92.f:74.f);
         Lens->bConstrainAspectRatio=false;
-        Lens->PostProcessBlendWeight=Mode==2 || NightRun?1.f:0.f;
+        // Above water the skiff shares the shore's sky, exposure and storm.
+        // Only a submerged lens needs a different grade.
+        Lens->PostProcessBlendWeight=Mode==2?1.f:0.f;
         auto& Fog=Lens->PostProcessSettings;
         Fog.bOverride_SceneColorTint=true;
         Fog.SceneColorTint=FLinearColor(.36f,.86f,.71f,1);
         Fog.bOverride_AutoExposureBias=true;
         Fog.AutoExposureBias=.55f;
-        if(NightRun && Mode!=2)
-        {
-            Fog.SceneColorTint=FLinearColor(.23f,.46f,.88f,1);
-            Fog.bOverride_ColorGamma=true;
-            Fog.ColorGamma=FVector4(1.,1.,1.,1.19);
-            Fog.AutoExposureBias=-.38f-.54f*Wind;
-        }
-        else Fog.bOverride_ColorGamma=false;
     }
     void Tick(APlayerController* PC,float Delta)
     {

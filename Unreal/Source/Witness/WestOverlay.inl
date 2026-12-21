@@ -1,62 +1,4 @@
-if(Panel==EPanel::Map)
-        {
-            PaperPage(FString::Printf(TEXT("THE WITNESS     /     %d OF 13 STOPS"),Valley.Count()),TEXT("Western Galilee"),TEXT("1 - 7   Travel to a stop     8   Resume campaign     M   Close map"));
-            const FLinearColor WaterInk(.024f,.102f,.136f,.86f);
-            Rect(L+42,Y0+151,409,348,FLinearColor(.125f,.091f,.052f,.91f));
-            // An engraved shore and nested hachures, registered to the seven routes.
-            for(int I=0;I<116;I++)
-            {
-                float Edge=L+375+10*FMath::Sin(.105f*I)+6*FMath::Sin(.232f*I)+2*FMath::Cos(.69f*I);
-                Rect(Edge,Y0+151+I*3,L+451-Edge,3,WaterInk);
-                Rect(Edge-2,Y0+151+I*3,2,3,Rule);
-                if(I%5==0)Stroke(Edge+9,Y0+151+I*3,Edge+25,Y0+154+I*3,Rule,1);
-            }
-            const FLinearColor Etch(.68f,.51f,.27f,.37f);
-            for(int B=0;B<4;B++)for(int I=0;I<19;I++)
-            {
-                const float X=L+115+127*(B%2)+I*4;
-                const float Y=Y0+246+(B/2)*112+10*FMath::Cos(.34f*I+B);
-                Stroke(X,Y,X-11,Y+9+4*FMath::Sin(I*.7f),Etch,1);
-                Stroke(X,Y,X+5,Y+5,Etch,1);
-            }
-            Text(TEXT("N"),L+66,Y0+159,16,Amber,true);
-            Stroke(L+66,Y0+182,L+66,Y0+207,Amber,1);
-            Gem(L+66,Y0+188,4,Amber);
-            const auto Plot=[&](float X,float Y){ return FVector2D(L+335+X*.0126,Y0+207+Y*.0121); };
-            auto RouteLine=[&](int A,int B)
-            {
-                auto From=Plot(West::Centers[A].X,West::Centers[A].Y);
-                auto To=Plot(West::Centers[B].X,West::Centers[B].Y);
-                Stroke(From.X,From.Y,To.X,To.Y,Rule,3);
-            };
-            RouteLine(1,3);RouteLine(3,7);RouteLine(6,2);RouteLine(2,1);
-            auto Bend=Plot(-19500,19000),Orchard=Plot(-19500,9500),Ridge=Plot(-9750,19000);
-            Stroke(Orchard.X,Orchard.Y,Bend.X,Bend.Y,Rule,3);
-            Stroke(Bend.X,Bend.Y,Ridge.X,Ridge.Y,Rule,3);
-            for(int I=1;I<=7;I++)
-            {
-                const auto& P=West::Centers[I];auto At=Plot(P.X,P.Y);
-                const FLinearColor Tone=Valley.Next(I)<0?Mist:Amber;
-                Rect(At.X-15,At.Y-15,30,30,Deep);Gem(At.X,At.Y,18,Tone);
-                Text(FString::FromInt(I),At.X,At.Y-11,19,Tone,true);
-                if(I<=3)Text(West::Names[I],At.X,At.Y+23,17,Paper,true);
-                const float Y=Y0+153+(I-1)*46;
-                const int Total=I<=3?3:1;int Done=0;
-                for(int K=0;K<Total;K++)if(Valley.Done[I<=3?(I-1)*3+K:I+5])Done++;
-                if(Valley.Area==I)Rect(L+464,Y-3,318,38,Pine);
-                Text(FString::FromInt(I),L+474,Y+3,20,Amber);
-                Text(West::Names[I],L+503,Y+3,20,Paper);
-                Text(FString::Printf(TEXT("%d / %d"),Done,Total),L+728,Y+4,18,Tone,true);
-            }
-            if(Valley.Area)
-            {
-                auto Here=Plot(Walk.Location.X,Walk.Location.Y-West::South);
-                Rect(Here.X-4,Here.Y-4,8,8,Paper);
-            }
-            Text(FString::Printf(TEXT("%d copper%s   /   %02d:%02d   /   %d min trip"),Tale.Coins,Tale.Coins==1?TEXT(""):TEXT("s"),Tale.Minute/60,Tale.Minute%60,Tale.Practice.TripMinutes()),L+475,Y0+482,17,Mist,false,307);
-            return;
-        }
-        if(ArrivalCover>0.f&&(Valley.Area||Fisher.InCity())&&Panel==EPanel::Outside&&!Walk.Journal)
+if(ArrivalCover>0.f&&(Valley.Area||Fisher.InCity())&&Panel==EPanel::Outside&&!Walk.Journal)
         {
             // Cover the initial distant material streaming after the long trip.
             float Opacity=FMath::Min(1.f,ArrivalCover*3.f);
@@ -79,11 +21,10 @@ if(Panel==EPanel::Map)
             {
                 const int K=Valley.Done[Trade]-1;
                 const auto& Answer=JobInfo.Reply[K];
-                const int Skill=FExperience::Western(Trade,K+1,Early||Harvest);
                 StreetCaption(JobInfo.Speaker,JobInfo.Title,
                     FString(ChoiceText(K))+TEXT("   ")+(Early?Prepared[K]:Harvest?Picked[K]:Answer.Result),0,
-                    FString::Printf(TEXT("%s  %+d   /   Honor  %+d   /   Purse  %d   /   %s  %d XP   /   %d of 13 stops   /   M   Map after visit"),
-                    Factions[Answer.Group],Answer.Delta,Answer.Honor,Tale.Coins,FExperience::Name(Skill),Tale.Practice.XP[Skill],Valley.Count()),true);
+                    FString::Printf(TEXT("%s  %+d   /   Honor  %+d   /   Purse  %d   /   %d of 13 stops   /   M   Map after visit"),
+                    Factions[Answer.Group],Answer.Delta,Answer.Honor,Tale.Coins,Valley.Count()),true);
             }
             else
             {

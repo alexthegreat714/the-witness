@@ -8,6 +8,18 @@ git lfs pull
 git lfs fsck
 ~~~
 
+## Reproduce Rev 02
+
+For a new checkout with Git LFS installed, use the release tag.
+
+~~~powershell
+git clone --branch rev-02 https://github.com/alexthegreat714/the-witness.git TheWitness-Rev02
+cd TheWitness-Rev02
+git lfs pull
+~~~
+
+The [revision notes](Design/REV-02.md) include the archive checksum, controls and examples. The packaged game already has its resident rigs. The optional character studio and capture utilities are development tools and are unnecessary for a normal build.
+
 ## Build on Windows
 
 Install Unreal Engine 5.9, Visual Studio 2022 with C++ game development tools, the Windows SDK and the .NET Framework SDK. If UnrealBuildTool reports that SwarmInterface cannot find NetFxSDK, check the .NET Framework SDK component in Visual Studio Installer.

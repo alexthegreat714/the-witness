@@ -458,7 +458,8 @@ void valleyRoutes() {
             CHECK(s.Honor==before.Honor+reply.Honor);
             CHECK(s.Jobs==before.Jobs+int(i==0||i==3||i==6));
             CHECK(s.Minute+1440*s.Day==before.Minute+1440*before.Day+15);
-            CHECK(s.Wanted==1 && !s.Worked && s.Stage==before.Stage && s.Testimony==testimony);
+            // The patrol changes at midnight. Work renews at sunset only.
+            CHECK(s.Wanted==1 && s.Worked==3 && s.Stage==before.Stage && s.Testimony==testimony);
             for(int f=0;f<8;f++) {
                 int delta=(f==reply.Group?reply.Delta:0)-int(reply.Delta>=2 && f==rival[reply.Group]);
                 CHECK(s.Trust[f]==before.Trust[f]+delta);

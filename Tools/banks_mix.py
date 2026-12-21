@@ -26,9 +26,7 @@ for path in paths:
     assert b.lib.save_loaded_asset(wave,False)
 assert b.level.load_level('/Game/FirstCatch/Kinneret')
 scene={a.get_actor_label():a for a in b.actors.get_all_level_actors()}
-for key,pos in {'LaneBirds':('Olive',-2420,632,279,445,2380,.22),'Caravan':('Reeds',-5180,-561,180,448,2040,.24),
-                 'Ford':('Foreshore',-16960,-463,12,540,3810,.41),'Waterbirds':('Reeds',-15720,969,90,337,3160,.33),
-                 'JordanTree':('Olive',-15140,-951,318,350,3060,.28)}.items():
+for key,pos in mix.source.bank_sources.items():
     name,x,y,z,r,f,v=pos
     label='Banks_Sound_'+key
     a=scene.get(label) or b.spawn(u.AmbientSound,label,x,y,z)

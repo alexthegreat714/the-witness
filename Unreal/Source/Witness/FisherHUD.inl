@@ -2,15 +2,7 @@ if(Fisher.Active() && Panel==EPanel::Outside && !Walk.Journal && !Valley.Area)
         {
             if(FishPanel)
             {
-                if(KinPage==-1)
-                {
-                    PaperPage(TEXT("CAPERNAUM    /    FAMILY AND WORK"),Fisher.Kin.Boat?TEXT("The boat is home"):TEXT("Get the boat back"),TEXT("Choose a lead to mark it on the road.   K   Change lead   /   Backspace   Return"));
-                    Lines(DateLine(),152,20,Amber);
-                    Lines(Fisher.Record[27]?TEXT("The convoy has passed. Make your last visits before the walk south."):TEXT("Find paid work, speak to the clerk or go to Eleazar. The convoy can wait."),194,19,Mist);
-                    const TCHAR* Leads[]={TEXT("The roof"),TEXT("The Bethsaida road"),TEXT("Tamar's lamb"),TEXT("The ledger"),TEXT("Paid work"),TEXT("The boat fund"),TEXT("Purification"),Fisher.Record[27]?TEXT("South to the Jordan"):TEXT("The convoy")};
-                    for(int I=0;I<8;I++)Pick(I+1,Leads[I],267+61*(I/2),true,42+378*(I%2),362);
-                }
-                else if(KinPage)
+                if(KinPage>0)
                 {
                     const auto Page=Fisher.Kin.Page(Tale,KinPage);
                     const float RowsY=StreetCaption(Page.Speaker,Page.Title,Page.Body,Page.Count,
@@ -28,12 +20,6 @@ if(Fisher.Active() && Panel==EPanel::Outside && !Walk.Journal && !Valley.Area)
                     Rect(32,30,408,63,Ink);Rect(32,30,3,63,Amber);
                     Text(Beat.Speaker,51,38,16,Amber,false,370);
                     Text(Beat.Title,51,62,21,Paper,false,370);
-                    if(AfterBeat)
-                    {
-                        const int Skill=FExperience::FisherChoice(Id,Fisher.Record[Id]);
-                        if(Skill!=FExperience::SkillCount)
-                            Text(FString::Printf(TEXT("+1 %s XP"),FExperience::Name(Skill)),W-128,42,18,Amber,true,214);
-                    }
                     Rect(C-494,BaseY,988,H-BaseY-22,Ink);
                     Rect(C-494,BaseY,988,2,Amber);
                     auto Subtitle=[&](FString Message)

@@ -22,13 +22,73 @@ struct Game
     }
     bool Load(const Fields& D){return ReadCampaign(S,V,F,int(D.size()),[&](int I){return D.at(I);});}
 };
+static void TestListening()
+{
+    auto Ear=FStreetEar::Listen;
+    CHECK(Ear(680.,-1.,false,false,true,false).Clear);
+    CHECK(!Ear(690.,1.,false,false,true,false).Clear);
+    CHECK(Ear(790.,.8,false,true,true,false).Focus);
+    CHECK(!Ear(820.,.8,false,true,true,false).Clear);
+    CHECK(Ear(930.,.8,true,false,true,false).Focus);
+    CHECK(!Ear(950.,1.,true,true,true,false).Clear);
+    CHECK(!Ear(870.,-.2,true,true,true,true).Clear);
+    CHECK(!Ear(870.,.53,true,true,true,false).Clear);
+    CHECK(Ear(870.,.53,true,true,true,true).Clear);
+    auto Blocked=Ear(150.,1.,true,true,false,false);
+    CHECK(!Blocked.Clear && !Blocked.Focus && Blocked.Muffled);
+    CHECK(Ear(780.,1.,true,true,true,false).Rank<Blocked.Rank);
+    CHECK(Ear(780.,1.,true,true,true,false).Rank<Ear(515.,-1.,true,true,true,false).Rank);
+    CHECK(Ear(1000.,1.,true,true,true,false).Rank==FStreetEar::Voices);
+
+    for(int Rate:{24,30,60,120})for(int Id=0;Id<StreetCount;++Id)
+    {
+        CHECK(*StreetClues[Id]);
+        for(int Skip:{-1,0,1})
+        {
+            Game G;
+            G.S.Begin(0,3,1,false);
+            G.F.Begin(G.S);
+            G.S.Minute=Periods[StreetHours[Id].First].Start;
+            G.S.Day=Id==5?6:1;
+            const auto Before=G.S.Practice;
+            FStreetBeat B;
+            B.Start();
+            int Notes=0,Frames=0;
+            const float Dt=1.f/Rate;
+            while(B.Phase!=B.Home && ++Frames<Rate*26)
+            {
+                B.Tick(Dt,true,2.4f);
+                if(B.Line()!=Skip && B.Listen(Dt,2.4f))++Notes;
+                CHECK(!B.Answer && !B.Joined && !B.Interrupted && !B.Extended);
+            }
+            CHECK(B.Phase==B.Home && Notes==int(Skip<0) && B.Seen==(Skip<0));
+            G.S.Street.Pass(Id,B.Seen,B.Interrupted);
+            Game Copy;
+            const auto Saved=G.Save();
+            CHECK(Copy.Load(Saved) && Copy.Save()==Saved && Saved.size()==204);
+            CHECK(Copy.S.Practice.Same(Before) && !Copy.S.Atlas.Known(72+Id));
+            CHECK(Copy.S.Street.Result[Id]==(Skip<0?FStreetMemory::Heard:FStreetMemory::Unknown));
+            CHECK(!StreetOpen(Copy.S,Copy.F,Id));
+            for(int I=0;I<300;++I)Copy.S.Street.Second();
+            CHECK(StreetOpen(Copy.S,Copy.F,Id) && StreetAnswer(Copy.S,Copy.F,Id,2));
+            CHECK(Copy.S.Street.Result[Id]==FStreetMemory::Asked);
+            B.Start();
+            CHECK(!B.Seen && !B.Heard[0] && !B.Heard[1]);
+        }
+    }
+    std::puts("Listening passed: direction, range, obstructions, 180 two-voice paths, journal saves, no pins or XP, follow-up answers.");
+}
 int main()
 {
+    TestListening();
     for(int Origin:{0,3,6})for(int Answer:{1,2})for(int Id=0;Id<StreetCount;++Id)
     {
         Game Play;
         Play.S.Begin(Origin,3,1,false);
         if(!Origin)Play.F.Begin(Play.S);
+        Play.S.Minute=Periods[StreetHours[Id].First].Start;
+        Play.S.Day=Id==5?6:1;
+        CHECK(StreetOpen(Play.S,Play.F,Id));
         auto Early=Play.Save();CHECK(Early.size()==173);
         CHECK(StreetAnswer(Play.S,Play.F,Id,Answer));
         const auto Skill=Answer==1?StreetSites[Id].Skill:FExperience::Insight;

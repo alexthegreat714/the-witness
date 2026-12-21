@@ -1,10 +1,20 @@
-int AvailableJob()const
+    // Journal pins and the active goal resolve the same world coordinates.
+    static const Shore::FStop* LanePlace(int Stage,bool AtRiver)
+    {
+        if(Stage<0)return nullptr;
+        if(Stage<Banks::Neighbor)return &Shore::Stops[Stage];
+        if(Stage==Banks::Neighbor)return Banks::Docks;
+        if(Stage<=Banks::Report)return &Banks::Lane[Stage-Banks::Home];
+        if(Stage==Banks::After)return &Banks::Lane[AtRiver?7:6];
+        return nullptr;
+    }
+    int AvailableJob()const
     {
         using namespace Banks;
         if(Fisher.Active() || Valley.Area || !Tale.AtWorksite())return -1;
         if(Lake.Aboard)return Lake.Pos.X>2700.?Haul:-1;
         if(CloseTo(Shore::Stops[1]))return Repair;
-        if(CloseTo(Lane[3]))return Scales;
+        if(CloseTo(Lane[3]))return Banks::Scales;
         if(CloseTo(Lane[4]))return Letters;
         return -1;
     }
@@ -61,7 +71,7 @@ int AvailableJob()const
         case Crossing:case After:case End:
             if(Tale.Stage==Banks::End)Panel=EPanel::Finish;
             else if(Tale.Stage==Crossing)Panel=EPanel::Choice;
-            else if(Tale.Stage==Road)Panel=EPanel::Chronicle;
+            else if(Tale.Stage==Road){Clock=0;Panel=EPanel::Chronicle;LogTime(TEXT("scene"));}
             break;
         default:break;
         }
@@ -76,10 +86,9 @@ int AvailableJob()const
     {
         using namespace Banks;
         if(!Target() || !CloseTo(*Target()))return;
-        if((Tale.Stage==Market || Tale.Stage==Customs) && !Tale.Open())
-        {
-            Walk.Say(TEXT("SHUTTERS CLOSED"),Tale.Sabbath()?TEXT("It is the Sabbath. Press T to rest until the next watch."):TEXT("Come back in daylight. Press T to wait."));return;
-        }
+        // The same return journey can start at either end of the road.
+        InkMission(Tale.Stage==After && Tale.Bank?118:100+Tale.Stage);
+        if(!CheckAppointment())return;
         if(Tale.Stage==Net){Walk.Weaving=true;Walk.Remaining=0;return;}
         if(Tale.Stage==Customs||Tale.Stage==Refuge||Tale.Stage==Caravan||Tale.Stage==Gate||Tale.Stage==Report||Tale.Stage==After)
         {
@@ -147,7 +156,9 @@ int AvailableJob()const
             (FishPanel && KinPage<0) || InspectingCounter();
         const bool HoldStill=Freeze || (Supporting() && Grip<=0);
         if(HoldStill!=Lock){PC->SetIgnoreMoveInput(HoldStill);PC->SetIgnoreLookInput(HoldStill);Lock=HoldStill;}
-        District(World,Dt);Lake.Tick(PC,Dt);NightSet(World,PC,Dt);
+        District(World,Dt);
+        if(!Walk.Journal && Panel!=EPanel::Map)Lake.Tick(PC,Dt);
+        NightSet(World,PC,Dt);
         DashMarket(World,PC,Dt);
         CastTick(PC,Dt);
         // Consume a tap on the exit frame rather than immediately starting a
@@ -156,8 +167,6 @@ int AvailableJob()const
         if(Counter.Working){CounterInput(PC,Dt,Confirm,Cancel);return;}
         if(!Freeze)
         {
-            if(Fisher.Mode!=1 && Fisher.Mode!=2)Clock+=Dt;
-            if(Clock>=3.f){Tale.Advance(1); Clock-=3.f;}
             if(!Valley.Area && Tale.Bank && (Walk.Location.X< -16452. || Walk.Location.X> -13500. || FMath::Abs(Walk.Location.Y)>2450. || Walk.Location.Z< -150.))
                 ReturnToLand(PC);
             else if(!Valley.Area && !Tale.Bank && (Walk.Location.X< -6060. || Walk.Location.Z< -275.))
@@ -165,37 +174,58 @@ int AvailableJob()const
             if(Key(EKeys::H) && !Speaking && !FishPanel)Walk.Hide=!Walk.Hide;
             if(Walk.Hide)return;
         }
-        if(Key(EKeys::M) && !Lake.Aboard && !Walk.Weaving && Job<0 && !FishPanel && (!Fisher.Active()||Fisher.Mode==3))
+        if(ChartControls(PC))return;
+        if(Panel==EPanel::Map && (Key(EKeys::M) || Key(EKeys::J) || Cancel))
         {
-            if(Panel==EPanel::Map){Panel=BeforeMap;return;}
-            if(Panel==EPanel::Outside||Panel==EPanel::Chronicle||Panel==EPanel::Finish||
+            Panel=BeforeMap;Walk.Journal=MapFromJournal || Key(EKeys::J);MapFromJournal=false;
+            LogTime(TEXT("map-close"));return;
+        }
+        if(Key(EKeys::M) && !Walk.Weaving && Job<0 && (!FishPanel || Walk.Journal))
+        {
+            if(Walk.Journal||Panel==EPanel::Outside||Panel==EPanel::Chronicle||Panel==EPanel::Finish||
                (Panel==EPanel::Choice && Tale.Stage==Crossing))
             {
-                BeforeMap=Panel;Panel=EPanel::Map;Walk.Journal=false;Travelling=false;Driving=false;return;
+                OpenChart(Walk.Journal && Spread==3);
+                MapFromJournal=Walk.Journal;BeforeMap=Panel;Panel=EPanel::Map;Walk.Journal=false;
+                Travelling=false;Driving=false;LogTime(TEXT("map"));return;
             }
         }
-        if(Key(EKeys::J) && !Lake.Aboard && !Walk.Weaving && Job<0 && Panel!=EPanel::Select && Panel!=EPanel::Map && Panel!=EPanel::Trade &&
+        if(Key(EKeys::J) && !Walk.Weaving && Job<0 && Panel!=EPanel::Select && Panel!=EPanel::Map && Panel!=EPanel::Trade &&
            Panel!=EPanel::Given && Panel!=EPanel::Byname && Panel!=EPanel::Again)
         {
-            Walk.Journal=!Walk.Journal;Spread=0;return;
+            Walk.Journal=!Walk.Journal;Spread=0;LogTime(Walk.Journal?TEXT("journal"):TEXT("close"));return;
         }
         if(Walk.Journal)
         {
-            if(Key(EKeys::R) && (PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift)))
+            if(!Riding && Key(EKeys::R) && (PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift)))
             {Walk.Journal=false;BeforeMap=Panel;Panel=EPanel::Again;}
             else if(N>=1 && N<=6)
             {
                 Spread=N-1;
+                if(Spread==3)OpenChart();
+                LogTime(TEXT("sheet"));
                 if(Test && Spread==4)UE_LOG(LogTemp,Display,TEXT("PRACTICE journal open"));
                 if(Test && Spread==5)UE_LOG(LogTemp,Display,TEXT("STREET_JOURNAL net=%d"),Tale.Street.Result[0]);
             }
             else if(Cancel)Walk.Journal=false;
             return;
         }
+        if(Panel==EPanel::Outside && SaddleKey(PC))return;
+        if(Riding)
+        {
+            if(Panel==EPanel::Outside)
+            {
+                if(Valley.Area)WestInput(PC,0,false,false,false,false);
+                if(Key(EKeys::T)){TrackHome=!TrackHome;TrackedInk=-1;RideLog(TEXT("track"));}
+                if(Confirm || Key(EKeys::G))RideHint=3.f;
+            }
+            return;
+        }
+        if(HomeApproach(World,PC,Key(EKeys::T),Confirm,Key(EKeys::P)))return;
         if(StreetInput(PC))return;
         if(Panel==EPanel::Map||Panel==EPanel::Trade||(Valley.Area&&Panel==EPanel::Outside))
         {
-            WestInput(PC,N,Confirm,Cancel,Key(EKeys::Q),Key(EKeys::T),Key(EKeys::P));return;
+            WestInput(PC,N,Confirm,Cancel,Key(EKeys::Q),Key(EKeys::P));return;
         }
         if(Fisher.Active() && Panel==EPanel::Outside)
         {
@@ -229,7 +259,11 @@ int AvailableJob()const
             if(Cancel)Panel=EPanel::Given;
             else if(N && N<=3)
             {
+                if(Lake.Aboard)Lake.Leave();
                 Tale.Begin(ChosenRoute,ChosenName,N-1,YoungMode); Walk={};Baptism=0;Valley={};Trade=-1;
+                ResetHome();ResetLife();RideRegion=-1;
+                ResetChart();
+                MapFromJournal=false;
                 Clock=0;Visitor=-1;ChatRead=false;LastScene=-1;LastDecision=0;Travelling=false;ArrivalCover=0;
                 Fisher={};ResetWatch();ResetErrands();if(NewFisher)Fisher.Begin(Tale);
                 ReturnToLand(PC);Panel=Tale.Route?EPanel::Chronicle:EPanel::Outside;
@@ -242,7 +276,9 @@ int AvailableJob()const
             if(N && N<=3)
             {
                 LastScene=Tale.Scene();LastDecision=N;
-                Tale.Choose(N);Panel=EPanel::Receipts;SaveCamp();
+                Tale.Choose(N);
+                if(Tale.Stage==Road){Clock=0;LogTime(TEXT("scene"));}
+                Panel=EPanel::Receipts;SaveCamp();
             }
             return;
         case EPanel::Visitor:
@@ -253,7 +289,10 @@ int AvailableJob()const
             if(Confirm)
             {
                 if(Tale.Stage==Jordan){Panel=EPanel::Outside;ReturnToLand(PC);CallByName();Walk.Say(TEXT("ON THE ROAD"),Tale.Echo(-1));}
-                else Panel=Tale.Stage==Banks::End?EPanel::Finish:EPanel::Chronicle;
+                else
+                {
+                    Panel=Tale.Stage==Banks::End?EPanel::Finish:EPanel::Chronicle;
+                }
             }
             return;
         case EPanel::Finish:
@@ -291,7 +330,7 @@ int AvailableJob()const
             {
                 const int Pay=Tale.Practice.Wage(Job),Minutes=Tale.Practice.WorkMinutes(Job);
                 Tale.Work(Job);
-                Walk.Say(TEXT("A DAY'S WORK"),*FString::Printf(TEXT("%d coppers in %d minutes.   +2 %s XP"),Pay,Minutes,FExperience::Name(FExperience::Job(Job))));
+                Walk.Say(TEXT("A DAY'S WORK"),*FString::Printf(TEXT("%d coppers in %d minutes.   J   5   Traits"),Pay,Minutes));
                 Job=-1;SaveCamp();
             }
             return;
@@ -299,8 +338,9 @@ int AvailableJob()const
         if(Key(EKeys::F) && AvailableJob()>=0)
         {
             int J=AvailableJob();
+            InkMission(96+J);
             if(Tale.CanWork(J)){Job=J;JobMark=0;Walk.Remaining=0;}
-            else Walk.Say(TEXT("NO WORK"),Tale.Worked&(1<<J)?TEXT("You have done this job today."):TEXT("The stall is closed. Press T to wait."));
+            else Walk.Say(TEXT("NO WORK"),Tale.Worked&(1<<J)?TEXT("You have done this job today."):TEXT("The stall is closed. Press T to find a bed."));
             return;
         }
         if(Key(EKeys::B))
@@ -309,13 +349,16 @@ int AvailableJob()const
             else if(!Tale.Bank && !BoatGone && Lake.AtBeach(Walk.Location))Lake.Board(PC);
         }
         if(Lake.Aboard){if(Key(EKeys::V))Lake.Mode=(Lake.Mode+1)%(Lake.Pos.X>=3080.?3:2);return;}
-        if(Key(EKeys::T)){Tale.Wait();SaveCamp();Walk.Say(TEXT("TIME PASSES"),Tale.Sabbath()?TEXT("The shutters are down. The market will reopen after the Sabbath."):Tale.Open()?TEXT("The traders are at their stalls."):TEXT("The last carts have gone. The watch is out."));return;}
         if(Key(EKeys::Q) && Listener()>=0)
         {
             Visitor=Listener();ChatRead=Tale.Friends[Visitor]>0;Panel=EPanel::Visitor;Walk.Remaining=0;
+            InkMission(88+Visitor);
             return;
         }
-        if(Key(EKeys::Q) && Nearby()>=0){Revisit(Nearby());return;}
+        if(Key(EKeys::Q) && Nearby()>=0)
+        {
+            const int I=Nearby();InkMission(100+Home+I);Revisit(I);return;
+        }
         // QA sends forward input down the clear lane and turns to face the next speaker.
         if(Survey && Key(EKeys::P)){Driving=Target()!=nullptr;Signal=0;}
         if(Survey && Driving && Target())

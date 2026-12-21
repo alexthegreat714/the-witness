@@ -21,7 +21,7 @@
         CounterBody.Reset();
         CounterViewer.Reset();
     }
-    enum EStock { Mat, Silver, Cat, Tub, Scales, Beam, Money, Loaf, Jar, Tablet, Tent, PropCount };
+    enum EStock { Mat, Silver, Cat, Tub, ScaleProp, Beam, Money, Loaf, Jar, Tablet, Tent, PropCount };
     TArray<TWeakObjectPtr<AActor>> Stock[PropCount];
     double Pan=0,Shake=0,DonkeyHeading=180;
     float AnswerTime=0;
@@ -41,19 +41,25 @@
             {-4200,299100,1390},{-4780,298590,1655},{-5040,298500,1700}};
         return Trail[FMath::Clamp(Index,0,5)];
     }
-    void ShopGoal()
+    Shore::FStop ShopGoal(int I,Shore::FStop Here,bool Follow)const
     {
-        const int I=Fisher.Scene;
         const TCHAR* Names[]={TEXT("Sort the morning catch"),TEXT("Bring the catch to Miriam"),TEXT("Serve the widow"),TEXT("Find Magdala's buyer"),TEXT("Meet the centurion's cook"),TEXT("Pay Avtalion's son"),TEXT("Collect bread and oil")};
         if(I<=6)
         {
             const FVector Points[]={BeachMat(),Canopy(),{-2950,-200,0},{-2680,-181,0},{-3195,-174,0},{-1450,182,0},{-476,-228,0}};
-            NetMark={Points[I]+FVector(0,0,I==0?111.:146.),Names[I],I==0?TEXT("Sort the fish"):I==1?TEXT("Set down the basket"):I==5?TEXT("Look at the ledger"):I==6?TEXT("Get supplies"):TEXT("Trade"),I==0?248.f:290.f};
+            return {Points[I]+FVector(0,0,I==0?111.:146.),Names[I],I==0?TEXT("Sort the fish"):I==1?TEXT("Set down the basket"):I==5?TEXT("Look at the ledger"):I==6?TEXT("Get supplies"):TEXT("Trade"),I==0?248.f:290.f};
         }
-        if(I==13)NetMark={{-1550,-95,125},TEXT("Take the donkey to the gate"),TEXT("Take the halter"),244};
-        if(I==13 && Leading)NetMark={{-5360,0,155},TEXT("Lead the donkey west"),TEXT("Set out for Arbel"),245};
-        if(I==14)NetMark={PathPoint(Ascent)+FVector(0,0,128),Ascent==0?TEXT("Leave the donkey at the foot"):TEXT("Climb to Menahem's cave"),Ascent==0?TEXT("Leave the halter"):TEXT("Enter the cave"),229};
-        if(I==15||I==16)NetMark={{-5320,298500,1905},I==15?TEXT("Face Menahem"):TEXT("Find the right consignment"),I==15?TEXT("Speak to Menahem"):TEXT("Compare the seals"),379};
+        // The objective can move during a journey. Keep the journal entry
+        // anchored where the player first picked up the halter or left it.
+        if(I==13 && Follow && Leading)return {{-5360,0,155},TEXT("Lead the donkey west"),TEXT("Set out for Arbel"),245};
+        if(I==13)return {{-1550,-95,125},TEXT("Take the donkey to the gate"),TEXT("Take the halter"),244};
+        if(I==14)
+        {
+            const int Step=Follow?Ascent:0;
+            return {PathPoint(Step)+FVector(0,0,128),Step==0?TEXT("Leave the donkey at the foot"):TEXT("Climb to Menahem's cave"),Step==0?TEXT("Leave the halter"):TEXT("Enter the cave"),229};
+        }
+        if(I==15||I==16)return {{-5320,298500,1905},I==15?TEXT("Face Menahem"):TEXT("Find the right consignment"),I==15?TEXT("Speak to Menahem"):TEXT("Compare the seals"),379};
+        return Here;
     }
     void FindMarket(UWorld* World)
     {
@@ -157,8 +163,13 @@
     {
         const bool ActiveHere=Fisher.Mode==2 && !Valley.Area;
         const int I=ActiveHere?Fisher.Scene:-1;
-        const bool Market=ActiveHere && I<=12;
+        const bool Market=ActiveHere && I<=12 && Banks::EarlyMarket.Open(Tale);
         const bool Work=Counter.Working;
+        // The market remains a source of meals after Miriam's story closes.
+        const bool PublicStall=!Market && Tale.Open() && !Valley.Area && HereChart()==0;
+        const bool WesternTable=Valley.Area && Tale.Open() && !Tale.Traits.InCourt;
+        const FVector StandPlace=WesternTable?MealSpot(134+Valley.Area)-FVector(0,0,96):Canopy();
+        const FRotator StandTurn(0,WesternTable?West::Landings[Valley.Area].Angle-90.:-90.,0);
         const double Sec=World->GetTimeSeconds();
         if(Work)CameraAtCounter(PC);
         if(AnswerTime>0 && !Walk.Journal)AnswerTime-=Dt;
@@ -175,14 +186,17 @@
         };
         FVector View=Walk.Location+FVector(0,0,63);
         if(CounterFocused && TableCam.IsValid())View=TableCam->GetActorLocation();
-        FVector Feet[]={{-2790,-204,0},{-2922,-217,0},{-2680,-180,0},{-3200,-182,0},{-1453,171,0}};
+        // The widow is already bargaining. The salter waits one step back,
+        // the cook watches from the far end and the clerk faces his books.
+        FVector Feet[]={{-2790,-197,0},{-2922,-217,0},{-2708,-165,0},{-3178,-160,0},{-1453,175,0}};
+        static constexpr double QueueYaw[]={164.,30.,-171.,21.,103.};
         const int Talker=Speaker==2?1:Speaker==3?2:Speaker==4?3:Speaker==5?4:
             (Speaker==1 || Speaker==6)?0:-1;
         for(int M=0;M<5;M++)
         {
             const bool Watch=M==Talker && (Work || Reply);
             const bool Clerk=M==4;
-            double Yaw=Clerk?-90.:M==0?124.:90.;
+            double Yaw=QueueYaw[M];
             if(Market && M<4)AfterSale(M,I,Dt,Feet[M],Yaw);
             // Give the player some room to step back without constantly
             // retriggering the opening wave at the edge of the stall.
@@ -192,20 +206,28 @@
                 FVector::Dist2D(Feet[M],View)<GreetingRange && Talker==M?1:0;
             const bool Passing=M<4 && Shopping[M].Leg>=0 && !Shopping[M].Finished;
             if(Passing)Gesture=0;
-            MerchantPose(M,Market,Feet[M],Yaw,View,Gesture,Sec,Dt);
+            if(Gesture && (Clerk || Shopping[M].Leg==-1))Yaw=Clerk?-90.:M==0?124.:90.;
+            if(Clerk && I==5 && FVector::Dist2D(Feet[M],Walk.Location)<625.)Yaw=-90.;
+            if(PublicStall && M==0){Feet[M]={-2900,-228,0};Yaw=100.;}
+            if(Market || (PublicStall && M==0))Feet[M].Z=LaneFloor(Feet[M].X,Feet[M].Y);
+            if(WesternTable && M==0)
+            {
+                Feet[M]=StandPlace+StandTurn.RotateVector(FVector(96,0,0));Yaw=StandTurn.Yaw+180.;
+            }
+            MerchantPose(M,Market || ((PublicStall||WesternTable) && M==0),Feet[M],Yaw,View,Gesture,Sec,Dt);
         }
         Move(Mat,Market && I==0,BeachMat());
         double Slide=Counter.Slide>0?1.-Counter.Slide/.45:0;
         FVector OnBoard=BeachMat()+FVector(0,Counter.Side*58.*Slide,83.+4.*Slide+105.*Slide*(1.-Slide));
-        const bool Fish=I==0 && Counter.Sorted<2;
+        const bool Fish=Market && I==0 && Counter.Sorted<2;
         for(auto& A:Stock[Silver])if(A.IsValid())A->SetActorScale3D(FVector(Fish && !Counter.Sorted?.69:1.));
         const FRotator FishRot(FMath::Sin(8.*Sec)*1.1,Counter.Sorted==1?178.:0.,FMath::Sin(Sec*4.)*4.);
         const FVector Palm=MerchantHand(3,1)+FVector(0,0,2.2);
-        Move(Cat,(I==0 && Counter.Sorted>=2) || (I==4 && Fisher.Record[0]==2 && Work),I==0?OnBoard:Palm,I==0?FishRot:FRotator(0,75,0));
+        Move(Cat,(Market && I==0 && Counter.Sorted>=2) || (I==4 && Fisher.Record[0]==2 && Work),I==0?OnBoard:Palm,I==0?FishRot:FRotator(0,75,0));
         const FRotator Booth(0,-90,0);
-        Move(Tent,Market,Canopy(),Booth);
+        Move(Tent,Market||PublicStall||WesternTable,StandPlace,StandTurn);
         const FVector Foot=Canopy()+FVector(-51,0,75.);
-        Move(Scales,Market,Foot,Booth);
+        Move(ScaleProp,Market,Foot,Booth);
         const int Weights=Work && I==1 && !Counter.Phase?Counter.Units:3;
         const double Want=(I==1 && Work)?(Weights-3)*.082:0.;
         Shake+=((Want-Pan)*97.-Shake*12.)*FMath::Min(double(Dt),.05);
@@ -224,15 +246,28 @@
         Move(Money,Market && Weights>0,Cash,Booth);
         for(auto& Part:Stock[Money])if(Part.IsValid())Part->SetActorScale3D(FVector(1,1,I==1?.4+Weights*.54:1.));
         Move(Tablet,Market,LedgerPlace(),FRotator(0,90,0));
-        Move(Loaf,Market && I<=6 && !(I==6 && ((Counter.Units&1)||Fisher.Record[4]==2)),{-452,-269,65});
-        Move(Jar,Market && I<=6 && !(I==6 && (Counter.Units&2)),{-413,-275,64});
+        Move(Loaf,PublicStall || WesternTable || (Market && I<=6 && !(I==6 && ((Counter.Units&1)||Fisher.Record[4]==2))),
+             WesternTable?StandPlace+StandTurn.RotateVector(FVector(0,-51,75)):FVector(-452,-269,65),WesternTable?StandTurn:FRotator::ZeroRotator);
+        Move(Jar,PublicStall || WesternTable || (Market && I<=6 && !(I==6 && (Counter.Units&2))),
+             WesternTable?StandPlace+StandTurn.RotateVector(FVector(0,-18,75)):FVector(-413,-275,64));
         FVector Basket=Canopy()+FVector(47,0,75);
         if(I==1 && !Work)
         {
             const auto Aim=PC->GetControlRotation();
             Basket=View+Aim.RotateVector(FVector(65,22,-49.+1.1*FMath::Sin(Sec*8.)));
         }
-        Move(Tub,Market && I>=1,Basket,Booth);
+        if(PublicStall || WesternTable)Basket=StandPlace+StandTurn.RotateVector(FVector(0,47,75));
+        if(Delivery)
+        {
+            const auto Aim=PC->GetControlRotation();
+            const float Moving=FMath::Clamp(PC->GetPawn()->GetVelocity().Size2D()/260.,0.,1.);
+            Basket=View+Aim.RotateVector(FVector(69,24,-51.+Moving*1.4*FMath::Sin(Sec*8.)));
+        }
+        const bool InHands=Delivery || (I==1 && !Work);
+        const FRotator Facing=WalkingDirection(PC);
+        if(InHands && Hero.Mode!=2)
+            Basket=HeroFeet()+FRotator(0,Facing.Yaw,0).RotateVector(FVector(39,0,82.-39.*Hero.Crouch+1.3*FMath::Sin(Sec*8.)));
+        Move(Tub,Delivery || WesternTable || PublicStall || (Market && I>=1),Basket,InHands?FRotator(0,Facing.Yaw,0):StandTurn);
         const bool Pack=I==13 || I==14 || (I==17 || I==18);
         if(Pack)
         {
@@ -249,6 +284,7 @@
             if(StopHere)PackPlace=To;
             else PackPlace.Z=Climbing?FMath::Clamp((-PackPlace.X-50)*.16,0.,147.):FMath::Max(0.,-PackPlace.X-3100.)*.018;
         }
-        PoseDonkey(Pack,PackPlace,DonkeyHeading,Sec,Dt);
+        if(Pack)PoseDonkey(true,PackPlace,DonkeyHeading,Sec,Dt);
+        else ShowMount(Sec,Dt);
     }
 #include "MarketInput.inl"

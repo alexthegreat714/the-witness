@@ -3,6 +3,7 @@ from pathlib import Path
 import unreal as u
 import galilee_materials as m,galilee_build as b
 import strand_detail
+import street_finishes as street_fx
 FOLDER='/Game/FirstCatch/Finish/Near'
 MATERIALS={
     'Walk':['Ground','Strand_Shore'],
@@ -16,6 +17,7 @@ MATERIALS={
     'Talus':[], 'Litter':[],
 }
 def shader(name,mat,node,link,prop,sample,vertex):
+    market=m.lib.does_asset_exist(street_fx.APRONDST)
     pos=node('WorldPosition',-2500,-70)
     time=node('Time',-2400,760)
     def fx(label,expr,x,y,n=3,**pins):
@@ -30,7 +32,7 @@ def shader(name,mat,node,link,prop,sample,vertex):
         return obj
     def tex(key,kind,x,y,uv=None):
         folder=('/Game/Harbor' if key in ('Footpath','Shingle','Stucco','Sunstone','Fibre') else
-                FOLDER if key=='Trail' else '/Game/Galilee')
+                FOLDER if key=='Trail' else '/Game/FirstCatch/MarketRoad' if key in ('Lane','Apron') else '/Game/Galilee')
         asset=u.load_asset(folder+'/Maps/'+key+kind)
         assert asset,key+kind
         typ={'Color':'COLOR','Normal':'NORMAL','Rough':'LINEAR_COLOR'}[kind]
@@ -42,9 +44,34 @@ def shader(name,mat,node,link,prop,sample,vertex):
         uv=fx('Unique footprint coordinates','return saturate((P.xy+float2(780.,768.))/float2(3072.,1536.));',-2170,105,2,P=pos)
         mask=tex('Trail','Rough',-1680,50,uv)
         wear=tex('Trail','Normal',-1680,430,uv)
-        base=fx('Packed earth coordinates','return P.xy/233.;',-2260,-520,2,P=pos)
-        grit=fx('Gravel coordinates','return P.xy/161.+float2(.008,.33);',-2270,-830,2,P=pos)
-        fine=fx('Grit detail coordinates','return P.xy/64.3;',-2210,880,2,P=pos)
+        # Keep the shoreline maps inside their real footprints. At the west
+        # edge, blend to soil instead of projecting the last column to the gate.
+        mask=fx('End of shore wear','return lerp(float3(.28,.48,.51),M.rgb,smoothstep(-780.,-580.,P.x));',
+                -1390,0,P=pos,M=mask)
+        wear=fx('End of shore impressions','return lerp(float3(0,0,1),N.rgb,smoothstep(-780.,-580.,P.x));',
+                -1390,430,P=pos,N=wear)
+        grainpos=pos
+        if name=='VergeSoil':
+            # The market sits outside the near-shore bake. One world-space
+            # texel per cm. The entire beach lies past the eastern fade.
+            street=fx('Gate to landing','return saturate((P.xy+float2(6656,512))/float2(8192,1024));',
+                      -2850,1420,2,P=pos)
+            road=tex('Lane','Color',-2490,1280,street)
+            packed=tex('Lane','Rough',-2490,1630,street)
+            relief=tex('Lane','Normal',-2490,1960,street)
+            lane=fx('Soften the shoulders',"""
+                float border=abs(P.y)+48.*(G.b-.5)+115.*(.2-D.r);
+                return smoothstep(-6525.,-6200.,P.x)*(1.-smoothstep(706.,1160.,P.x))*
+                       (1.-smoothstep(301.,473.,border));
+            """,-1800,1250,1,P=pos,G=packed,D=road)
+            grainpos=fx('Bend fine detail independently of the street plan',"""
+                float2 a=sin(mul(float2x2(.016,.003,-.005,.023),P.xy));
+                float2 b=cos(mul(float2x2(.004,.007,.005,-.002),P.xy));
+                return float3(P.xy+W*(a*8.2+b*34.),P.z);
+            """,-2700,-1010,P=pos,W=lane)
+        base=fx('Packed earth coordinates','return P.xy/233.;',-2260,-520,2,P=grainpos)
+        grit=fx('Gravel coordinates','return P.xy/161.+float2(.008,.33);',-2270,-830,2,P=grainpos)
+        fine=fx('Grit detail coordinates','return P.xy/64.3;',-2210,880,2,P=grainpos)
         dirt=tex('Footpath','Color',-1720,-650,base)
         gravel=tex('Shingle','Color',-1720,-970,grit)
         small=tex('Shore','Color',-1760,-1280,fine)
@@ -62,21 +89,47 @@ def shader(name,mat,node,link,prop,sample,vertex):
             return tile*dust*lerp(.58,1.49,d)*(.80+1.34*Fine.g)*(1.-.47*W.y);
         """,-540,-710,Earth=dirt,Stones=gravel,Fine=small,Mask=mask,W=params)
         if name=='VergeSoil':
+            dirt_color=fx('Rutted clay and coarse grit',"""
+                float powder=clamp(.56+.72*Earth.r+1.22*Fine.g,.56,1.62);
+                float grains=clamp(.54+1.69*Stones.r+1.32*Fine.g,.51,1.86);
+                float3 soil=D.rgb*lerp(powder,grains,G.b*.79);
+                return lerp(Old.rgb,soil,W);
+            """,-230,1380,Old=dirt_color,D=road,G=packed,W=lane,Earth=dirt,Stones=gravel,Fine=small)
             uv2=fx('Ground cover footprint','return saturate((P.xy+float2(1666.,3074.))/float2(4096.,6144.));',-2350,-1640,2,P=pos)
             cover=sample('Rough',-1690,-1620)
             link(uv2,cover,'UVs')
             dirt_color=fx('Sage litter, roots and straw',"""
-                float m=saturate(Layer.r*1.15+.45*Layer.g+.23*Layer.b+.48*(Fine.g-.22)*Layer.r);
+                float m=saturate(Layer.r*1.15+.45*Layer.g+.23*Layer.b+.48*(Fine.g-.22)*Layer.r)
+                    *smoothstep(-1666.,-1490.,P.x);
                 float3 mulch=lerp(float3(.055,.061,.019),float3(.127,.086,.032),saturate(Layer.b));
                 return lerp(Soil.rgb,mulch*(.46+1.85*Fine.g+.26*Mask.g),m*.87);
-            """,-211,-1250,Layer=cover,Fine=small,Mask=mask,Soil=dirt_color)
+            """,-211,-1250,Layer=cover,Fine=small,Mask=mask,Soil=dirt_color,P=pos)
+            if market:
+                apron=street_fx.apron(pos,fx,tex)
+                dirt_color=street_fx.earth_color(fx,dirt_color,small,dirt,apron)
         prop(dirt_color,'BASE_COLOR')
-        prop(fx('Grit and heel imprints',"""
+        a=tex('Footpath','Normal',-1190,462,base)
+        b_gravel=tex('Shingle','Normal',-1200,749,grit)
+        c=tex('Shore','Normal',-1200,1049,fine)
+        normal=fx('Grit and heel imprints',"""
             float2 slope=lerp(A.xy*.92,B.xy*.86,W.x)+N.xy*1.5+C.xy*.33;
             return normalize(float3(slope*(1.-.25*W.y),1.));
-        """,-477,389,A=tex('Footpath','Normal',-1190,462,base),B=tex('Shingle','Normal',-1200,749,grit),C=tex('Shore','Normal',-1200,1049,fine),W=params,N=wear),'NORMAL')
-        prop(fx('Smooth wet gravel','return lerp(.82+.10*W.x-.12*Mask.r,.24+.18*W.x,W.y);',-438,-211,1,W=params,Mask=mask),'ROUGHNESS')
-        prop(fx('Interstices','return W.z;',-355,682,1,W=params),'AMBIENT_OCCLUSION')
+        """,-477,389,A=a,B=b_gravel,C=c,W=params,N=wear)
+        rough=fx('Smooth wet gravel','return lerp(.82+.10*W.x-.12*Mask.r,.24+.18*W.x,W.y);',-438,-211,1,W=params,Mask=mask)
+        ao=fx('Interstices','return W.z;',-355,682,1,W=params)
+        if name=='VergeSoil':
+            normal=fx('Broken tracks and packed grit',"""
+                float2 grain=lerp(A.xy*.94,B.xy*.9,G.b*.88)+C.xy*.50;
+                float3 n=normalize(float3(N.xy*1.74+grain,1.));
+                return normalize(lerp(Old.rgb,n,W));
+            """,-208,1750,A=a,B=b_gravel,C=c,N=relief,W=lane,G=packed,Old=normal)
+            rough=fx('Road roughness','return lerp(Old,G.r,W);',-385,2100,1,G=packed,W=lane,Old=rough)
+            ao=fx('Hoof indentations and gravel pores','return lerp(Old,G.g,W);',-385,2300,1,G=packed,W=lane,Old=ao)
+            if market:
+                rough,ao=street_fx.earth_response(fx,rough,ao,apron)
+        prop(normal,'NORMAL')
+        prop(rough,'ROUGHNESS')
+        prop(ao,'AMBIENT_OCCLUSION')
         val(.32,'SPECULAR',28)
     elif name=='Orchard':
         mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -99,6 +152,13 @@ def shader(name,mat,node,link,prop,sample,vertex):
         prop(vertex,'BASE_COLOR')
         val(.82,'ROUGHNESS',91)
         val(.17,'SPECULAR',191)
+    elif name=='Mud':
+        assert market
+        color=fx('Original clay','return B.rgb*V.rgb;',-420,-290,
+                 B=sample('Color',-1240,-620),V=vertex)
+        rough=fx('Original roughness','return R.r;',-490,150,1,R=sample('Rough',-1240,120))
+        street_fx.dress(name,pos,node('TextureCoordinate',-2200,-410),vertex,fx,tex,
+                        prop,color,sample('Normal',-1160,510),rough)
     else:
         base={'Hull':'Wood','Timber':'Wood','Limewash':'Stucco','Masonry':'Sunstone','Shell':'Shore','Canvas':'Sail'}[name]
         coord=node('TextureCoordinate',-2140,-430)
@@ -121,11 +181,17 @@ def shader(name,mat,node,link,prop,sample,vertex):
           'Masonry':'return c*float3(.79,.83,.88)*(.47+.49*W.z)*(1.-.43*W.x);',
           'Shell':'return c*float3(.59,.72,.79)*(.59+.43*W.z)*(1.-.56*W.y);',
           'Canvas':'return c*float3(.92,.83,.76)*(.71+.26*W.z);'}[name]
-        prop(fx('Weathered '+name,'float3 c=Base.rgb*V.rgb*(.84+.85*Grain.r); '+style,-415,-296,Base=texcol,Grain=detail,V=vertex,W=params),'BASE_COLOR')
-        prop(fx('Fine relief',"""
+        color=fx('Weathered '+name,'float3 c=Base.rgb*V.rgb*(.84+.85*Grain.r); '+style,-415,-296,Base=texcol,Grain=detail,V=vertex,W=params)
+        normal=fx('Fine relief',"""
             return normalize(float3(.78*B.xy+.24*D.xy,max(.64,B.z)));
-        """,-358,382,B=tex(base,'Normal',-1180,563),D=tex('Fibre' if name=='Canvas' else 'Shore','Normal',-1160,835,uv)),'NORMAL')
-        prop(fx('Wet and dry roughness','return lerp(clamp(.32+.52*R.r,.46,.9),.23,W.y);',-481,-12,1,W=params,R=tex(base,'Rough',-1130,-17)),'ROUGHNESS')
+        """,-358,382,B=tex(base,'Normal',-1180,563),D=tex('Fibre' if name=='Canvas' else 'Shore','Normal',-1160,835,uv))
+        rough=fx('Wet and dry roughness','return lerp(clamp(.32+.52*R.r,.46,.9),.23,W.y);',-481,-12,1,W=params,R=tex(base,'Rough',-1130,-17))
+        if name in street_fx.NEAR and market:
+            street_fx.dress(name,pos,coord,vertex,fx,tex,prop,color,normal,rough)
+        else:
+            prop(color,'BASE_COLOR')
+            prop(normal,'NORMAL')
+            prop(rough,'ROUGHNESS')
         val(.24,'SPECULAR',192)
         if name=='Canvas':
             prop(fx('Wind in the suspended sail',"""

@@ -146,13 +146,27 @@
         if(!IsRunningCommandlet() && !GIsEditor && TableCam.IsValid())
         {
             // Hidden and freshly swapped meshes may not have scene proxies yet.
-            // Limit this barrier to the five performers and their costumes.
+            // Resident eyes and faces are separate meshes. They must both
+            // have their vertex deformation shader on the first visible frame.
             TSet<UMaterialInterface*> Required;
+            TSet<UStaticMeshComponent*> Components;
+            auto Gather=[&](const auto& Group)
+            {
+                for(const auto& Piece:Group)if(Piece.IsValid())
+                {
+                    auto* C=CastChecked<AStaticMeshActor>(Piece.Get())->GetStaticMeshComponent();
+                    if(auto* Mat=C->GetMaterial(0))
+                    {
+                        Required.Add(Mat);
+                        Components.Add(C);
+                    }
+                }
+            };
             for(const auto& Actor:Merchants)
-                for(const auto& Group:Actor.Parts)
-                    for(const auto& Piece:Group)if(Piece.IsValid())
-                        if(auto* Mat=Piece->GetStaticMeshComponent()->GetMaterial(0))
-                            Required.Add(Mat);
+                for(const auto& Group:Actor.Parts)Gather(Group);
+            for(const auto& Group:Cast)Gather(Group);
+            for(const auto& Group:Extras)Gather(Group);
+            for(const auto& Group:TownParts)Gather(Group);
             int32 Warmed=0;
             {
                 FMaterialUpdateContext Context(FMaterialUpdateContext::EOptions::SyncWithRenderingThread);
@@ -161,15 +175,16 @@
                     auto* Resource=Mat->GetMaterialResource(TableCam->GetWorld()->GetFeatureLevel());
                     if(!Resource)continue;
                     Resource->FinishCacheShaders();
+                    Context.AddMaterialInterface(Mat);
                     if(!Mat->IsComplete() || Mat->IsCompiling() || !Resource->GetGameThreadShaderMap())
                     {
-                        Context.AddMaterialInterface(Mat);
                         Mat->CacheShaders(EMaterialShaderPrecompileMode::Synchronous);
-                        Resource->FinishCompilation();
                         ++Warmed;
                     }
+                    Resource->FinishCompilation();
                 }
             }
+            for(auto* Component:Components)Component->MarkRenderStateDirty();
             UE_LOG(LogTemp,Display,TEXT("MARKET materials ready %d (%d warmed)"),Required.Num(),Warmed);
         }
 #endif

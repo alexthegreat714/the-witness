@@ -75,15 +75,26 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
         float aa=1.-smoothstep(.35,1.05,max(fwidth(a.x),fwidth(a.y)));
         float mark=smoothstep(.801,.96,h.z)*exp2(-rad2*(42.-25.*h.x))*aa;
         float sun=.34+.72*blush+.32*gold;
-        float age=Role==4?.92:(Role==5?.71:1.);
+        float spotContrast=Role==4?.92:(Role==5?.71:1.);
         float2 mottling=clamp(Grain.xy*6.,-.8,.8);
         float micro=clamp(Fine.x*.78+Fine.y*.26,-.095,.095);
         float3 detail=1.+micro+float3(.044,.066,.058)*mottling.x
                      +float3(.025,-.015,-.024)*mottling.y;
-        detail*=1.-mark*sun*age*float3(.29,.41,.46);
+        detail*=1.-mark*sun*spotContrast*float3(.29,.41,.46);
         float3 warmth=float3(1.,.916,.9)+float3(.032,.046,.042)*mottling.y;
         detail*=lerp(float3(1.,1.,1.),warmth,saturate(.64*blush+.56*gold+.25*socket));
-        return c*pigment*(1.-shade)*(.59+.215*weight)*lerp(1.+micro*.33,detail,area);
+        // Preserve uneven colour at conversation distance. Small red and olive
+        // shifts stay in UV space as the head turns. Use broad forms for the
+        // shadow at the temples and the transition from jaw to throat.
+        float2 field=st*float2(109.,87.)+mottling*.17+Role*1.31;
+        float mottles=.48*sin(field.x*3.1+sin(field.y*4.)) * cos(2.2*field.y)
+                     +.31*sin(field.y*6.6+field.x*4.1)+.21*mottling.x;
+        float edge=smoothstep(.052,.094,p.x)*(1.-smoothstep(.851,.92,p.y));
+        float chin=smoothstep(.926,.958,p.y);
+        float3 warm=(1.+mottles*float3(.079,.033,-.022))*(1.-.109*edge-.12*chin);
+        float3 surface=c*pigment*(1.-shade)*(.59+.215*weight)*lerp(1.+micro*.33,detail*warm,area);
+        float value=dot(surface,float3(.23,.67,.10));
+        return lerp(surface,value.xxx,.14*area+.043)*float3(.965,.993,1.018);
         """,-637,-473,Base=base,Dye=swatch,Coord=uv(0),Grain=grain,Fine=fine,Role=role)
         if performance:
             smile=control('Corner',2,3170)
@@ -165,7 +176,10 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
             // darkens a thin line between the lips, not a permanent dot.
             float contact=exp2(-abs(z-.909)*1050.)*seal*mouth;
             float shadow=exp2(-dot(corner,corner))*(.074+.109*stretch)+vermilion*.131+.157*contact;
-            float3 circles=exp2(-dot(hollow,hollow))*float3(.085,.138,.109);
+            float3 circles=exp2(-dot(hollow,hollow))*float3(.072,.12,.098);
+            float2 philtrum=float2((z-.899)*135.,(side-.004)*282.);
+            float2 ala=float2((z-.886)*231.,(side-.010)*239.);
+            skin*=1.-zone*(.063*exp2(-dot(philtrum,philtrum))+.176*exp2(-dot(ala,ala)));
             skin*=1.-zone*(shadow+circles+cheek*float3(.013,.056,.047)*(.75+.38*Smile));
             float dusk=smoothstep(.878,.922,z)*(1.-exp2(-abs(side)*42.));
             float3 chin=(Role==5 || Role==4) ? float3(.8,.87,.93):float3(1.,1.,1.);
@@ -247,7 +261,7 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
             float radius=length(d);
             // Upper lid casts a broad soft shadow. Leave the pupil dark,
             // including the sunlit side of the market.
-            float lamina=.26+.65*smoothstep(-.057,.083,d.y);
+            float lamina=.39+.48*smoothstep(-.074,.055,d.y);
             float dark=step(3.5,Role)*step(Role,4.5);
             float strength=lerp(.76,.41,dark);
             float edge=smoothstep(.096,.112,radius);
@@ -258,8 +272,11 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
             float3 iris=Base.rgb*float3(.392,.338,.286)+(ray+stroma)*float3(.061,.031,.015);
             iris=strength*(iris*(.8+.29*amber)+float3(.013,.007,.0)*amber);
             iris=lerp(float3(.003,.0021,.0016),iris,smoothstep(.041,.051,radius));
-            float3 white=max(Base.rgb,float3(.236,.216,.203))*float3(.357,.329,.31)*lerp(1.,.59,dark);
-            float3 globe=lerp(iris,white,edge)*(1.-.59*exp2(-pow(abs(radius-.094)*93.,2.)));
+            // Separate limbal shading from baked shadows in the old atlas.
+            // A soft tear line keeps the shadowed eye readable at stall distance.
+            float3 white=lerp(float3(.207,.177,.154),Base.rgb*.289,.31);
+            white*=lerp(1.,.84,dark)*(1.-.21*smoothstep(.145,.228,radius));
+            float3 globe=lerp(iris,white,edge)*(1.-.43*exp2(-pow(abs(radius-.094)*93.,2.)));
             return globe*lamina;
         """,-438,-274,Base=base,Coord=uv(0),
             Role=node('ScalarParameter',-1110,2950,parameter_name='CastIndex',use_custom_primitive_data=True,primitive_data_index=10,default_value=0.)),'BASE_COLOR')
@@ -267,10 +284,10 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
             float2 uv=frac(Coord);
             float2 d=uv-(uv.x>uv.y?float2(.706,.297):float2(.292,.711));
             // Both atlas islands use the same horizontal direction.
-            float2 glint=(d-float2(-.037,-.027))*float2(85.,103.);
+            float2 glint=(d-float2(-.025,-.033))*float2(88.,112.);
             float2 sky=(d-float2(0.,-.043))*float2(10.,26.);
             float flare=exp2(-dot(glint,glint));
-            return float3(.94,.96,1.)*(.083*flare+.00075*exp2(-dot(sky,sky))+.00012*smoothstep(.09,.12,length(d)));
+            return float3(.94,.96,1.)*(.062*flare+.0028*exp2(-dot(sky,sky))+.00048*smoothstep(.09,.12,length(d)));
         """,-464,36,Coord=uv(0)),'EMISSIVE_COLOR')
         constant(.27,'ROUGHNESS',-64)
         constant(.182,'SPECULAR',62)
@@ -303,7 +320,9 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
             float slub=clamp(.4*Nap.x+.3*Nap.y,-.09,.09);
             float warp=sin(32.*Coord.x+2.*sin(Coord.y*4.+id));
             float basting=sin(62.*Coord.y+3.*warp);
-            cloth*=.96+weather+.043*tension+slub+.055*warp+.022*basting;
+            float gather=sin(8.4*Coord.x+sin(7.*Coord.y+id)+3.*Coord.y);
+            float kink=sin(13.*Coord.y+gather*1.7+.32*warp);
+            cloth*=.964+weather+.032*tension+slub+.041*warp+.015*basting+.049*gather+.032*kink;
             cloth*=lerp(float3(.81,.74,.66),float3(1.,1.,1.),smoothstep(.22,.58,Coord.y));
             float ash=dot(cloth,float3(.2126,.7152,.0722));
             return max(0.,lerp(cloth,ash.xxx,.061));

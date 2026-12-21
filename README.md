@@ -6,11 +6,19 @@
 
 ![A buyer at the Capernaum fish market in the Unreal Engine alpha](Captures/20261214-134905/view0391.png)
 
+## Rev 02 · The Road Home
+
+[Watch six Unreal recordings](https://alex-blythe.com/games/witness/#rev-02) · [Read the full revision notes](Design/REV-02.md) · [Get the Windows alpha](https://sky.alex-blythe.com/games/witness/download/windows?rev=02)
+
+Read the hour from the sun, listen around a corner and find your way home by donkey. The handwritten atlas remembers first encounters. Meals, work, sleep and Temple study shape three traits. Return to the lane for new ground cover, captured gestures, directional shore sound and a choice of lighting.
+
+**J** opens the journal. **T** marks a place to stay. To sleep, walk up to the bed and press **E**. [See the field guide](Design/Hours.md) for the weekly calendar and controls.
+
 ## Rev 01 · Life in Capernaum
 
 [Watch both ways the net repair can play out](https://alex-blythe.com/games/witness/#rev-01). At dawn, Hanan and another fisherman discover a tear in the net. Stop to listen, lend a hand or carry on to market. They finish the conversation even if you never press a key.
 
-There are 15 optional encounters across Capernaum, Magdala, Tiberias and Cana. Keep walking and looking around as people talk. Move close and press **Q** to join, then **1** to help or **2** to ask a question. Press **Q** again or walk away to leave before answering. Press **J**, then **6** to see your notes. [Build Rev 01 from source](SETUP.md). The Windows download is an earlier build.
+There are 15 optional encounters across Capernaum, Magdala, Tiberias and Cana. Keep walking and looking around as people talk. Move close and press **Q** to join, then **1** to help or **2** to ask a question. Press **Q** again or walk away to leave before answering. Press **J**, then **6** to see your notes. [Build Rev 01 from source](https://github.com/alexthegreat714/the-witness/blob/f6bd033102620f5466fc6d4a6b206a14f7774941/SETUP.md).
 
 ## Market performances
 
@@ -30,7 +38,7 @@ Press **Y** before choosing for gentler scenes. Pick a name and byname. Walk wit
 
 All three begin with zero XP. Press **F** at a work site in Capernaum to take a job. Completing it earns two XP. Mending nets builds **Craft**, weighing goods builds **Trade** and copying records builds **Insight**. Your answers in conversations can also build **Fellowship**, which shortens journeys in Western Galilee. Every four XP in a skill adds a rank, up to rank three. Any character can learn all four skills.
 
-Press **J**, then **5** to see your progress and bonuses. Older saves keep their original household and decisions, including the five households that no longer appear on the opening screen. They start tracking XP at zero. To start over, press **J**, then **Shift + R** and confirm.
+Press **J**, then **5** to see Health, Strength and Intelligence and when each can improve again. Older saves keep their original household and decisions, including the five households that no longer appear on the opening screen. They start tracking XP at zero. To start over, press **J**, then **Shift + R** and confirm.
 
 [Watch the updated residents in Unreal](https://media.githubusercontent.com/media/alexthegreat714/the-witness/main/Captures/The-Witness-Resident-Motion.mp4) · [Download the Windows alpha](https://sky.alex-blythe.com/games/witness/download/windows)
 
