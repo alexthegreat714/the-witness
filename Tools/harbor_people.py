@@ -114,6 +114,11 @@ def pose(kind,style,t,phase,detail=None):
         parcel=style==1 and sign>0 and getattr(detail,'parcel',False)
         if detail and not parcel:
             shoulder=plus(spine(133),(0,sign*(16.8 if style==2 else 18.3),-1.75))
+        if detail and work:
+            import net_grip
+            elbow,wrist=net_grip.solve(style,sign,shoulder,a)
+            tips.append(detail.arm(style,sign,shoulder,elbow,wrist,cloth,stripe,skin,True,False,a))
+            continue
         if detail and not parcel and kind in ('rest','talk'):
             elbow,wrist=resident_arm(style,sign,shoulder,a)
             tips.append(detail.arm(style,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,loose=True))
@@ -127,9 +132,6 @@ def pose(kind,style,t,phase,detail=None):
         elif work:
             h=a+sign*.57
             wrist=(42+6*sin(h),sign*(16+6*cos(h)),108+7*sin(h-.7)+3*cos(2*h))
-            if detail:
-                lift=(.5+.5*cos(a+.64))*sign
-                wrist=plus(wrist,(1.6*cos(a+style),sign*3.4*sin(a),lift*6.2))
         elif detail and emph:
             wrist=(34+7*sin(a),-24+8*cos(a),120+12*sin(a-.74)+3.7*cos(2*a))
         elif emph and sign<0:wrist=(32+6*sin(a),-24+8*cos(a),116+9*sin(a-.74)+4*cos(2*a))
@@ -157,7 +159,9 @@ def pose(kind,style,t,phase,detail=None):
             start=plus(tip,scale(width,(k-1.5)*1.56));joint=plus(start,scale(palm,3.63))
             cord(body,[start,joint,plus(joint,plus(scale(palm,1.7),(0,-sign*2,-.59)))],.88,skin)
         cord(body,[mix(wrist,tip,.46),plus(tip,(2.4,sign*1.2,2.25))],1.45,skin)
-    if work:
+    if work and detail:
+        net_grip.weave(body,tips,a)
+    elif work:
         for j in range(9):
             def thread(u,v):
                 p=mix(tips[0],tips[1],u)

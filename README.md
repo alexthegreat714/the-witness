@@ -6,9 +6,17 @@
 
 ![A buyer at the Capernaum fish market in the Unreal Engine alpha](Captures/20261214-134905/view0391.png)
 
+## Rev 03 · At the Water’s Edge
+
+[Watch the three recordings and compare four views](https://alex-blythe.com/games/witness/#rev-03) · [Full notes and measured results](Design/REV-03.md) · [Windows alpha · 1.34 GB](https://sky.alex-blythe.com/games/witness/download/windows?rev=03)
+
+Walk from the stalls to the lake. Watch the workers shift their weight before they turn, then follow the twine through the fisherman’s fingers. This revision rebuilds the street surface, eleven house fronts and the planted margins, changes how light moves through the shallows and adds graphics presets.
+
+Press **P** on foot and choose **1** for Balanced, **2** for High or **3** for Ultra. **E** switches Realistic lighting separately. **Backspace** takes you back to the lane.
+
 ## Rev 02 · The Road Home
 
-[Watch six Unreal recordings](https://alex-blythe.com/games/witness/#rev-02) · [Read the full revision notes](Design/REV-02.md) · [Get the Windows alpha](https://sky.alex-blythe.com/games/witness/download/windows?rev=02)
+[Watch six Unreal recordings](https://alex-blythe.com/games/witness/#rev-02) · [Read the full revision notes](Design/REV-02.md)
 
 Read the hour from the sun, listen around a corner and find your way home by donkey. The handwritten atlas remembers first encounters. Meals, work, sleep and Temple study shape three traits. Return to the lane for new ground cover, captured gestures, directional shore sound and a choice of lighting.
 

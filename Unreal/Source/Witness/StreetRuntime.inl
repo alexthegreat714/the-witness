@@ -6,6 +6,7 @@
         FBeat Beat;
         FVisit Feet[2];
         FVector Mark[2],Home[2];
+        double AtWork[2]={};
         float FrameDebt=0;
         bool Visible=false;
     };
@@ -13,7 +14,7 @@
     TArray<TWeakObjectPtr<AStaticMeshActor>> StreetBodies[Banks::StreetCount*2];
     float StreetTime=0,SecondLeft=1,NextVisit[7]={},StreetHint=0;
     int ClosestPair=-1,HeardPair=-1,HeardLine=-1,SpokeTo=-1,HintId=-1;
-    bool StreetPreview=false;
+    bool StreetPreview=false,TraceTurns=false;
     static FVector StreetCenter(int I)
     {
         const auto& Site=Banks::StreetSites[I];
@@ -53,6 +54,7 @@
     void PrepareStreet()
     {
         StreetPreview=Survey && FParse::Param(FCommandLine::Get(),TEXT("StreetPreview"));
+        TraceTurns=StreetPreview && FParse::Param(FCommandLine::Get(),TEXT("TurnTrace"));
         for(auto& Parts:StreetBodies)Parts.Reset();
         // The original pier cast already has the fitted heads. Copy the fitted
         // sections lazily, never spawn a second pawn, camera, or input receiver.
@@ -102,6 +104,7 @@
             if(I==11 && Side)P.Home[Side]=FVector(-5482,-104,0);
             V.Position=P.Home[Side];
             V.Heading=(P.Mark[Side]-V.Position).Rotation().Yaw*UE_DOUBLE_PI/180.;
+            V.Pivot.Reset(V.Heading);
         }
         if(Test)UE_LOG(LogTemp,Display,TEXT("STREET_OPEN id=%d"),I);
     }
@@ -145,7 +148,12 @@
         FVector Toward=P.Feet[1-Side].Position-V.Position;
         const bool WithPlayer=Beat.Joined && !Returning && Distance<430;
         if(WithPlayer)Toward=Walk.Location-V.Position;
-        if(Returning && !Going && Gap<=1)Toward=P.Mark[Side]-V.Position;
+        const bool Settling=Returning && Gap<=1.;
+        if(Settling)
+        {
+            P.AtWork[Side]+=Dt;
+            Toward=P.Mark[Side]-V.Position;
+        }
         if(Going || (Beat.Phase==FBeat::Approach && Beat.Age<0))Toward=Delta;
         double Pace=(89.+(I*11+Side*7)%29)*(I==10?.73:1.);
         FVector Aim=Toward.GetSafeNormal2D();
@@ -158,11 +166,19 @@
             V.Blocked+=Dt;
             Aim=(Aim*.55+Across*V.Offset).GetSafeNormal2D();
         }
-        const double Turn=FMath::UnwindRadians(FMath::Atan2(Aim.Y,Aim.X)-V.Heading);
-        V.Heading+=FMath::Clamp(Turn,-3.2*Dt,3.2*Dt);
+        // The open stance belongs to the aim. Adding it after locomotion
+        // made both speakers snap at the start and end of the exchange.
+        const double TurnOut=WithPlayer || Going || Gap>1.?0.:
+            (Side?-1.:1.)*(Banks::StreetSites[I].Y>0?.26:-.26);
+        const bool PauseAtWork=Settling && P.AtWork[Side]<.78+1.03*FResidentTurn::Vary(Member,66);
+        const double GoalYaw=(!Going && Returning && (Gap>1. || PauseAtWork))?V.Heading:
+            Aim.IsNearlyZero()?V.Heading:FMath::Atan2(Aim.Y,Aim.X)+TurnOut;
+        V.Pivot.Advance(StreetBase+Member,GoalYaw,Dt,Going);
+        V.Heading=V.Pivot.Yaw;
+        const double Turn=FMath::UnwindRadians(GoalYaw-V.Heading);
         const double Desired=Going?FMath::Min(Pace,FMath::Sqrt(420.*Gap))*FMath::Clamp(1.-FMath::Abs(Turn)*.63,0.,1.):0.;
         V.Speed+=FMath::Clamp(Desired-V.Speed,-Dt*330.,Dt*242.);
-        const double Stride=Going?FMath::Min(Gap,V.Speed*Dt):0.;
+        const double Stride=Going?FMath::Min(Gap,V.Speed*Dt)*FMath::Clamp((1.33-FMath::Abs(Turn))/.65,0.,1.):0.;
         V.Travel+=Stride;
         V.Position+=Stride*Aim;
         V.Blend+=(V.Speed/Pace-V.Blend)*(1.-FMath::Exp(-9.*Dt));
@@ -177,13 +193,14 @@
         float Stress=Speaks?StreetPose(I,Line,Beat.Age,Pose):0;
         double Yaw=V.Heading;
         FQuat Leaning=FQuat::Identity;
-        MerchantStride(StreetBase-PierCount+Member,Sec,Dt,Feet,Yaw,Leaning);
+        MerchantStride(StreetBase-PierCount+Member,Sec,Dt,Feet,Yaw,Leaning,&V.Pivot);
+        if(TraceTurns && I==0 && Returning)
+            UE_LOG(LogTemp,Display,TEXT("TURN side=%d sec=%.4f yaw=%.4f head=%.4f ribs=%.4f feet=%.2f,%.2f speed=%.2f"),
+                Side,Sec,V.Heading,V.Pivot.Head,V.Pivot.Ribs,V.Pivot.Left,V.Pivot.Right,V.Speed);
         if(!Going && Beat.Phase>=FBeat::Opening && Beat.Phase<=FBeat::Ending)
         {
             // Open the shoulders a little toward the aisle. A listener nods
             // after a line, rather than mimicking each syllable.
-            const double TurnOut=WithPlayer?0.:(Side?-1.:1.)*(Banks::StreetSites[I].Y>0?.26:-.26);
-            Yaw+=TurnOut;
             auto& Motion=Moves[StreetBase+Member];
             if(Speaks || WithPlayer)
             {
@@ -199,7 +216,7 @@
         if(Distance<4000.)PerformResident(Parts,StreetBase+Member,Model,Sec,Dt,V.Blend,Speaks,Stress,
             false,Speaks && Distance<1500.?I:-1,Line,Beat.Age);
         const FQuat Q=Leaning*FQuat(FVector::UpVector,Yaw-Source.Heading);
-        FVector Base=Feet-Q.RotateVector(Source.Feet*PairScale(I,Side));
+        FVector Base=Feet+PlantOffset(V,Yaw)*PairScale(I,Side)-Q.RotateVector(Source.Feet*PairScale(I,Side));
         for(auto& Part:Parts)if(Part.IsValid())Part->SetActorLocationAndRotation(Base,Q,false,nullptr,ETeleportType::TeleportPhysics);
     }
     FVector StreetMouth(int I,int Side)const

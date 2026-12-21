@@ -197,12 +197,15 @@ def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=
         # Stagger the relaxed cascade from index to small finger.
         grip_override=tuple((value+.026*sin(a+.48*j))*(1.-.61*lift+.15*tuck)
                             for j,value in enumerate((.33,.385,.425,.46,.51)))
+    if work:
+        import net_grip
+        grip_override=net_grip.grip(sign,a)
     p=pose_fingers(p,sign,work,emph,a,*handspace(sign)[:2],grip_override=grip_override,relaxed=relaxed)
     fwd=np.asarray(unit(sub(wrist,elbow)))
     # Let the fingertips trail the loose sleeve instead of curling into the
     # hip pleats. Ease back to the grip orientation for a lifted forearm.
     away=-.08+.16*max(0.,-fwd[2]) if loose else -.08
-    fingers=np.asarray(unit((.67,-sign*.53,-.51+.09*cos(a)) if work else plus(fwd,(.14,sign*away,.24*sin(a) if emph else 0))))
+    fingers=np.asarray(net_grip.palm(fwd,sign,a) if work else unit(plus(fwd,(.14,sign*away,.24*sin(a) if emph else 0))))
     # Thumb points towards the sky on the raised arm and forward on the relaxed one.
     def frame(f,at_wrist=False):
         thumb=unit(cross(f,(0,1,0)))
@@ -214,7 +217,7 @@ def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=
             lift=(.5+.5*cos(a+.35)) if active else 0.
             turn=sign*(-.09+.066*sin(a-.7)+lift*(.78 if emph else -.17)-.32*tuck)
         else:
-            turn=sign*((-.54+.17*cos(a)) if work else (.72+.32*sin(a-.48)) if emph and sign<0 else -.08)
+            turn=sign*((.43+.112*cos(a+sign*.44)) if work else (.72+.32*sin(a-.48)) if emph and sign<0 else -.08)
         if at_wrist:
             # The knuckles run diagonally across the MPFB wrist frame.
             # Roll the palm inward toward the thigh, mirrored on each side.
@@ -223,7 +226,12 @@ def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=
         return np.array([f,thumb,cross(f,thumb)])
     q=p.copy()
     q[:,0]*=np.where(q[:,0]<0,np.linalg.norm(np.subtract(wrist,elbow))/23.62,1.)
-    q[:,1]-=np.maximum(q[:,0],0)*.35
+    if work:
+        # Centre the knuckle arch on the radius. The two hands are mirrored.
+        q[:,1]-=np.maximum(q[:,0],0)*.139
+        q[:,2]-=np.maximum(q[:,0],0)*.193*sign
+    else:
+        q[:,1]-=np.maximum(q[:,0],0)*.35
     blend=np.clip((p[:,0]+3)/7,0,1)[:,None]
     forearm=q@frame(fwd)
     if relaxed:
@@ -242,6 +250,10 @@ def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=
     upper=joint@align(ref_upper,(1.,0.,0.))@frame(fwd)@align(fwd,humerus)
     xyz=xyz*(1-weight)+(elbow+upper)*weight
     emit('Hands_'+SKINS[i],xyz,uv,np.tile((.502,.502,.502),(len(p),1)),tr)
+    if work:
+        contact=xyz[list(net_grip.PADS)].mean(0)
+        direction=unit(frame(fingers,True)[0]+.26*frame(fingers,True)[1])
+        return tuple(contact),tuple(contact+np.asarray(direction)*2.65)
     return plus(wrist,scale(fingers,10.2))
 def garments(i,a,spine,cloth,stripe):
     hem=[42,49,12,39,21,32,47][i]
@@ -342,4 +354,3 @@ if __name__=='__main__':
     bake('--cloth-only' in sys.argv,'--wardrobe' in sys.argv)
     if '--cloth-only' not in sys.argv:
         bake(wardrobe=True,only=[1],parcel=True)
-

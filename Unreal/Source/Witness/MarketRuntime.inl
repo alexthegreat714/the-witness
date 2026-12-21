@@ -197,7 +197,18 @@
             const bool Watch=M==Talker && (Work || Reply);
             const bool Clerk=M==4;
             double Yaw=QueueYaw[M];
-            if(Market && M<4)AfterSale(M,I,Dt,Feet[M],Yaw);
+            if(Market && M<4)
+            {
+                // The shopper might still be facing the clerk or the boy.
+                // Start the first departing stride in the visible pose.
+                auto& Route=Shopping[M];
+                if(Route.Leg==-1 && Route.Started && CounterTurns[M].Ready)
+                {
+                    Route.Pivot=CounterTurns[M];
+                    Route.Heading=Route.Pivot.Yaw;
+                }
+                AfterSale(M,I,Dt,Feet[M],Yaw);
+            }
             // Give the player some room to step back without constantly
             // retriggering the opening wave at the edge of the stall.
             const double GreetingRange=Merchants[M].Action==1?403.:315.;

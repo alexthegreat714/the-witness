@@ -40,6 +40,7 @@
         FVector Prev=FVector::ZeroVector;
         double Last=-1,Phase=0,Angle=0,Pace=0;
     } StreetStep[UE_ARRAY_COUNT(Banks::People)+UE_ARRAY_COUNT(West::Actors)+2*Banks::StreetCount];
+    FResidentTurn CounterTurns[5];
 
 #include "MerchantCapture.inl"
 
@@ -156,8 +157,12 @@
         const double StepDuration=FMath::Clamp(double(Dt),0.,.12);
         const double Radians=UE_DOUBLE_PI/180.;
         const double Desired=YawDegrees*Radians;
-        if(Snap)M.Heading=Desired;
-        else M.Heading+=FMath::Clamp(FMath::UnwindRadians(Desired-M.Heading),-2.8*StepDuration,2.8*StepDuration);
+        auto& PivotStep=CounterTurns[N];
+        if(Snap)PivotStep.Reset(Desired);
+        const bool WalkingAway=N<4 && !Snap && Shopping[N].Visit>0 && Shopping[N].Leg>=0;
+        if(WalkingAway)PivotStep=Shopping[N].Pivot;
+        else PivotStep.Advance(200+N,Desired,Walk.Journal?0.:StepDuration,false);
+        M.Heading=PivotStep.Yaw;
         const FQuat Base(FVector::UpVector,M.Heading);
         const FVector* J=MarketJoints[N];
         auto Apply=[&](int Part,FVector Pivot,const FQuat& Q)
@@ -489,13 +494,17 @@
         // The lower body mesh exposes one shared fore-aft offset and a
         // separate lift per sandal. Drive it in phase with the same take.
         const double PivotWeight=MarketEase(FMath::Abs(Capture.Pose.TurnRate),.12,.58);
-        const double FootWeight=FMath::Max(double(WalkBlend),PivotWeight);
+        const double Plant=1.-WalkBlend;
+        const double FootWeight=FMath::Max(double(WalkBlend),PivotWeight*.22);
         const FVector LeftFoot=Capture.Point(StreetClips::LAnkle),RightFoot=Capture.Point(StreetClips::RAnkle);
         const double Support=FMath::Min(LeftFoot.Z,RightFoot.Z);
-        const float ShoePose[]={0.f,0.f,1.f,0.f,
-            float(FMath::Clamp((RightFoot.X-LeftFoot.X)*.5*Size,-33.,33.)*FootWeight),
-            float(FMath::Clamp((LeftFoot.Z-Support-1.4)*Size,0.,13.)*FootWeight),
-            float(FMath::Clamp((RightFoot.Z-Support-1.4)*Size,0.,13.)*FootWeight)};
+        float ShoePose[]={0.f,0.f,1.f,0.f,
+            float(FMath::Clamp((RightFoot.X-LeftFoot.X)*.5*Size,-33.,33.)*FootWeight+PivotStep.Swing*Plant),
+            float(FMath::Max(FMath::Clamp((LeftFoot.Z-Support-1.4)*Size,0.,13.)*FootWeight,PivotStep.Left*Plant)),
+            float(FMath::Max(FMath::Clamp((RightFoot.Z-Support-1.4)*Size,0.,13.)*FootWeight,PivotStep.Right*Plant))};
+        const float LowSole=FMath::Min(ShoePose[5],ShoePose[6]);
+        ShoePose[5]-=LowSole;ShoePose[6]-=LowSole;
+        Feet+=Base.RotateVector(FVector(PivotStep.PlantX,PivotStep.PlantY,0.))*Plant;
         for(const auto& Piece:M.Parts[0])if(Piece.IsValid())
             Piece->GetStaticMeshComponent()->SetCustomPrimitiveDataFloatArray(10,MakeArrayView(ShoePose));
         if(WalkBlend>0.)
@@ -510,6 +519,9 @@
         // Counterbalance at the waist. The root stays planted and the neck
         // absorbs a different fraction of the turn from the shoulders.
         Apply(0,Feet,Base);
+        Turn+=PivotStep.Ribs/Radians;
+        WalkSide+=PivotStep.Shift;
+        WalkLift-=PivotStep.Drop;
         const FVector BodyAngles=M.Spine.Follow({-ChestLean,Turn,Tilt},9.,StepDuration,Snap);
         const FQuat Chest=Base*FRotator(BodyAngles.X,BodyAngles.Y,BodyAngles.Z).Quaternion();
         const FVector Waist=Feet+Base.RotateVector(J[1]+FVector(.16*Breath,.99*Shift+WalkSide,.29*Breath+WalkLift));
@@ -526,6 +538,7 @@
         Pitch+=8.*Expression.PitchAim;
         Look=FMath::Lerp(Look,-4.,Focus);
         Pitch=FMath::Lerp(Pitch,-29.,Focus);
+        Look=FMath::Lerp(Look,PivotStep.Head/Radians,MarketEase(FMath::Abs(PivotStep.Head),.06,.48));
         const FVector EyeAngles=M.Eyes.Follow({FMath::Clamp(Pitch,-31.,23.),FMath::Clamp(Look,-68.,68.),
             -.48*Tilt+.8*FMath::Sin(.98*Time)},16.,StepDuration,Snap);
         const FQuat Skull=Base*FRotator(EyeAngles.X,EyeAngles.Y,EyeAngles.Z).Quaternion();
@@ -611,7 +624,8 @@
 
     // Older villagers have a single rigid pose. Base the lean, loading of the
     // planted side and head-height change on distance traveled, excluding cuts.
-    void MerchantStride(int I,double Sec,float Dt,FVector& Loc,double& Facing,FQuat& Sway)
+    void MerchantStride(int I,double Sec,float Dt,FVector& Loc,double& Facing,FQuat& Sway,
+                        const FResidentTurn* Route=nullptr)
     {
         auto& S=StreetStep[I];
         const double StepDuration=FMath::Clamp(double(Dt),.0001,.12);
@@ -619,6 +633,9 @@
         const double Distance=Travelled.Size2D();
         const bool Cut=S.Last<0 || Sec<S.Last || Sec-S.Last>.3 || Distance>StepDuration*910.+4.;
         S.Prev=Loc;S.Last=Sec;
+        auto& PivotStep=FacingTurns[PierCount+I];
+        if(Route)PivotStep=*Route;
+        else if(Cut)PivotStep.Reset(Facing);
         if(Cut){S.Pace=0.;S.Angle=Facing;S.Phase=I*1.81;return;}
         const double Speed=Distance/StepDuration;
         const double Run=MarketEase(Speed,175.,470.);
@@ -626,8 +643,8 @@
         S.Phase=FMath::Fmod(S.Phase+2.*UE_DOUBLE_PI*Distance/Stride,2.*UE_DOUBLE_PI);
         S.Pace+=(MarketEase(Speed,4.,93.)-S.Pace)*(1.-FMath::Exp(-13.*StepDuration));
         const double TargetYaw=Speed>21.?FMath::Atan2(Travelled.Y,Travelled.X):Facing;
-        const double Rate=2.75+S.Pace*5.6;
-        S.Angle+=FMath::Clamp(FMath::UnwindRadians(TargetYaw-S.Angle),-Rate*StepDuration,Rate*StepDuration);
+        if(!Route)PivotStep.Advance(PierCount+I,TargetYaw,Walk.Journal?0.:StepDuration,Speed>21.);
+        S.Angle=PivotStep.Yaw;
         const double Weight=FMath::Sin(S.Phase)*S.Pace;
         Facing=S.Angle+.044*Weight;
         if(S.Pace<.001)return;

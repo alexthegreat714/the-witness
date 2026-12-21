@@ -74,8 +74,19 @@
             const double Yaw=FMath::DegreesToRadians(Yaws[I]);
             const double Aim=FMath::Atan2(To.Y,To.X);
             const double Follow=FMath::Clamp((500.-To.Size2D())/260.,0.,.83);
-            const FQuat Rot(FVector::UpVector,Yaw+Follow*FMath::UnwindRadians(Aim-Yaw)-B.Heading);
-            const FVector Place=Foot-Rot.RotateVector(B.Feet*V.Scale);
+            auto& Pivot=FacingTurns[PierCount+J];
+            auto& Stance=StreetStep[J];
+            if(Stance.Last<0. || Sec-Stance.Last>.3 || Sec<Stance.Last || FVector::DistSquared(Foot,Stance.Prev)>250000.)
+                Pivot.Reset(Yaw);
+            Stance.Prev=Foot;Stance.Last=Sec;
+            const double Delta=FMath::UnwindRadians(Aim-Yaw);
+            const double Request=Yaw+Follow*FMath::Clamp(Delta,-1.92,1.92)*(1.-FMath::SmoothStep(2.28,3.09,FMath::Abs(Delta)));
+            Pivot.Advance(PierCount+J,Request,Walk.Journal?0.:Dt,false);
+            FVisit Steps;
+            Steps.Pivot=Pivot;
+            Footfall(Extras[J],Steps,V.Model);
+            const FQuat Rot(FVector::UpVector,Pivot.Yaw-B.Heading);
+            const FVector Place=Foot+PlantOffset(Steps,Pivot.Yaw)*V.Scale-Rot.RotateVector(B.Feet*V.Scale);
             const bool Talks=LifeMenu==ELife::Question && LessonStation()==I+1;
             if(Tale.Daylight())
             {

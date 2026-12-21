@@ -9,7 +9,7 @@ struct FStreetBody
     double Reach=0., Hold=0., Rest=0., Age=0., Turn=0.;
     int Pieces=0, Activity=0;
     bool Report=false;
-    void Sample(int Id,int Model,double Step,double Pace,bool Speaking,bool Quiet,double Inspect,float* SpineOut)
+    void Sample(int Id,int Model,double Step,double Pace,bool Speaking,bool Quiet,double Inspect,float* SpineOut,int32 ClothTier,double TurnRate)
     {
         namespace MC=StreetClips;
         const bool Stall=(Id==2 || Id==7);
@@ -20,17 +20,17 @@ struct FStreetBody
         }
         Hold=FMath::Max(0.,Hold-Step);
         Rest=FMath::Max(0.,Rest-Step);
-        if(Speaking || Quiet || Pace>.08)Hold=0.;
+        if(Speaking || Quiet || Pace>.08 || TurnRate!=0.)Hold=0.;
         else if(Stall && Hold<=0. && Rest<=0. && Inspect>.12)
         {
             Activity=Id==2?7:6;
             Hold=(MC::Clips[Activity].Count-3.)/MC::Rate;
             Rest=Hold+12.+FMath::Fmod(Age*2.3,14.);
         }
-        const auto Kind=Pace>.08?MC::Walk:Speaking?MC::Talk:Hold>0.?MC::Task:MC::Idle;
-        const int Clip=Speaking?((Model==0 || Model==4)?5:4):Hold>0.?Activity:-1;
+        const auto Kind=Pace>.15?MC::Walk:TurnRate!=0.?MC::Turn:Speaking?MC::Talk:Hold>0.?MC::Task:MC::Idle;
+        const int Clip=Kind==MC::Talk?((Model==0 || Model==4)?5:4):Kind==MC::Task?Activity:-1;
         const int Old=Motion.ClipIndex;
-        const auto Take=Motion.Tick(Step,Kind,float(Pace*125.),0.f,Clip);
+        const auto Take=Motion.Tick(Step,Kind,float(Pace*125.),float(TurnRate),Clip);
         Report=Old!=Motion.ClipIndex || int(Age*0.5)!=int((Age+Step)*0.5);
         Age+=Step;
         const auto Point=[&](MC::EJoint I)
@@ -50,7 +50,7 @@ struct FStreetBody
         SpineOut[18]=float(SpineOut[18]*.53+Roll*.78);
         // Keep the original gaze target while the rib cage turns underneath.
         SpineOut[10]-=float(Twist*.48);
-        const auto Drag=Linen.Tick(Step,FVector2D(Forward*.51,Side*.6),Pace*125.,(Twist-Turn)/FMath::Max(.016,Step));
+        const auto Drag=Linen.Tick(Step,FVector2D(Forward*.51,Side*.6),Pace*125.,(Twist-Turn)/FMath::Max(.016,Step),ClothTier);
         Turn=Twist;
         Pose[8]=float(16.+Drag.X);
         Pose[9]=float(16.+Drag.Y);

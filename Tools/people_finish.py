@@ -4,6 +4,7 @@ import pickle
 import unreal as u
 import galilee_build as b
 import galilee_materials as m
+import cast_surfaces
 
 source=Path(__file__).resolve().parents[1]/'ArtSource/PeopleFinish'
 folder='/Game/FirstCatch/Finish/People'
@@ -204,10 +205,7 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
         else:
             folds=node('Constant3Vector',-1110,2520,constant=u.LinearColor(0.,0.,0.,1.))
         prop(pigment,'BASE_COLOR')
-        mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_SUBSURFACE)
-        prop(custom('Warm transmitted light','return C.rgb*float3(.398,.173,.077);',
-                    -257,-575,C=pigment),'SUBSURFACE_COLOR')
-        constant(.949,'OPACITY',-385)
+        cast_surfaces.skin(mat,prop,custom,uv)
         prop(custom('Anatomical skin relief',"""
             float2 a=frac(Coord);
             float z=a.x, s=abs(a.y-.51683);
@@ -309,6 +307,7 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
     elif name=='Cloth':
         fabric=tex('LoomColor')
         nap=tex('LoomNormal',True,2.75)
+        cast_surfaces.linen(mat,prop,custom,vertex,nap)
         prop(custom('Thread relief','return normalize(float3(N.xy+.39*D.xy,N.z));',
              -260,-621,N=tex('LoomNormal',True),D=nap),'NORMAL')
         prop(custom('Woven linen and worn hems',"""
@@ -338,16 +337,17 @@ def shader(name,mat,node,link,prop,sample,vertex,performance=None):
             float2 st=frac(Coord);
             float phase=19.*Coord.x+1.42*sin(7.*Coord.y);
             float fiber=phase*4.3+sin(st.y*17.+phase*.51);
-            float comb=.52+.26*sin(phase)+.15*cos(2.7*phase+st.y)+.16*sin(fiber);
+            float coarse=1.-smoothstep(1.,3.,fwidth(phase));
+            float resolved=1.-smoothstep(.8,3.,fwidth(fiber));
+            float comb=.52+.26*coarse*sin(phase)+resolved*(.15*cos(2.7*phase+st.y)+.16*sin(fiber));
             float3 c=Tint.rgb;
             float taper=.54+.53*smoothstep(.0,.73,st.y);
             float edge=saturate(4.*st.x*(1.-st.x));
             float3 root=c*taper*(.68+.32*comb+.12*edge)*float3(1.08,.969,.885);
             return lerp(c*float3(.78,.74,.74),root,hair);
         """,-440,-268,Tint=vertex,Coord=uv(0)),'BASE_COLOR')
-        prop(custom('Hair sheen','return lerp(.69,.55,step(1.99,Coord.y));',
-             -355,-34,True,Coord=uv(0)),'ROUGHNESS')
-        constant(.142,'SPECULAR',90)
+        cast_surfaces.hair(node,link,prop,custom('Resident strand finish',
+             cast_surfaces.resident_finish,-555,32,Coord=uv(0)))
 
 def apply():
     old=(m.folder,m.src)

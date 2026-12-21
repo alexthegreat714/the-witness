@@ -33,7 +33,10 @@ def shader(name,mat,node,link,prop,sample,vertex):
     if name!='Lake':
         w=node('WorldPosition',-1650,450)
         t=node('Time',-1650,320)
-        args=dict(Tint=vertex,Pos=w,Seconds=t)
+        args=dict(Tint=vertex,Pos=w,Seconds=node('ScalarParameter',-1810,154,
+                  parameter_name='LakeTime',default_value=0.),
+                  SunWater=node('VectorParameter',-1840,676,parameter_name='SunWater',
+                                default_value=u.LinearColor(.25,-.20,.7,1.)))
         if name!='Botanical':
             tex=u.load_asset('/Game/Galilee/Maps/'+name+'Color')
             args['Stone']=node('TextureSample',-1580,-250,texture=tex,sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
@@ -45,17 +48,24 @@ def shader(name,mat,node,link,prop,sample,vertex):
             return float3(9*s,6*sin(Seconds+Pos.x*.044),1.2*s)*Coord.y*Coord.y;
             """,-670,640,Pos=w,Seconds=t,Coord=uv),'WORLD_POSITION_OFFSET')
         lit=custom('Refracted sunlight',"""
-            float2 q=Pos.xy*.042;
-            float t=Seconds*.77;
-            float2 v=q+.72*sin(q.yx*1.3+t)+.46*cos(q.xy*1.7-t*.8);
-            float lineA=abs(.5*sin(v.x+v.y+t)+.52*cos(v.x*.72-v.y*1.2-t*.64));
-            float lineB=abs(.6*sin(v.y*1.73-t)+.43*cos(v.x*1.6+t));
-            float focus=exp(-16.*min(lineA,lineB));
+            // Reverse-project the sun through the water column to sample the
+            // wave field. Depth in cm. Shallow ripples lose contrast offshore.
+            float depth=max(0.,-32.-Pos.z);
+            float2 p=Pos.xy+SunWater.xy*depth;
+            float T=Seconds, angle=0., height=0.;
+            float2 slope=0.;
+            """+lake_waves.shader()+"""
+            float2 q=(p+slope*min(140.,depth)*.71)*.051;
+            float2 v=q+.63*sin(q.yx*1.37+T*.84)+.36*cos(q.xy*1.62-T*.7);
+            float lineA=abs(.5*sin(v.x+v.y+T*.72)+.52*cos(v.x*.72-v.y*1.2-T*.5));
+            float lineB=abs(.6*sin(v.y*1.73-T*.74)+.43*cos(v.x*1.6+T*.8));
+            float contrast=smoothstep(1.,28.,depth)*(1.-smoothstep(80.,295.,depth));
+            float focus=exp(-14.*min(lineA,lineB))*contrast*SunWater.z;
             float3 pigment=Tint.rgb"""+("*Stone.rgb" if name!='Botanical' else "")+""";
             return pigment*(.74+1.54*focus)*lerp(float3(.78,.82,.69),float3(.18,.53,.45),smoothstep(70.,500.,-Pos.z));
             """,-750,-140,**args)
         prop(lit,'BASE_COLOR')
-        prop(custom('Blue green fill','return C * float3(.035,.09,.073);',-320,-410,C=lit),'EMISSIVE_COLOR')
+        prop(custom('Blue green fill','return C * float3(.020,.054,.044) * Day.z;',-320,-410,C=lit,Day=args['SunWater']),'EMISSIVE_COLOR')
         prop(node('Constant',-370,155,r=.69),'ROUGHNESS')
         return
     mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_SINGLE_LAYER_WATER)
@@ -140,23 +150,24 @@ def shader(name,mat,node,link,prop,sample,vertex):
     float grain=sin(warp.y*2.6-warp.x*1.7-T*4.)+.49*cos(q.x*6.7+q.y*4.2+T*7.);
     float crests=gust*depth*smoothstep(5.,17.,height+grain*2.)*smoothstep(.06,.24,length(slope));
     float rough=.031+.044*gust+.079*(core+envelope+white+churn);
-    slope+=rough*float2(micro,grain);
-    slope+=float2(.038,-.013)*cos(q.x*1.21-.39*q.y+.6*grain+T*3.93);
+    float ripple=1.-smoothstep(930.,8600.,length(Eye.xy-p));
+    slope+=ripple*(rough*float2(micro,grain)+float2(.038,-.013)*cos(q.x*1.21-.39*q.y+.6*grain+T*3.93));
     float lace=exp(-.061*abs(p.x-shore+height*6.+grain*8.))*(.26+.18*sin(T*2.7+warp.y));
     float noise=saturate(.55+.26*grain+.19*micro+.16*cos(warp.x*7.+warp.y*9.-T*3.));
     float bubbles=frac(52.982*frac(dot(floor(p*.47),float2(.0671,.00584))));
     float foam=saturate(lace+.79*white+.74*envelope+.34*core+.55*churn+.76*crests);
     float patches=smoothstep(.31,.92,noise*.81+.25*bubbles);
     return float3(slope,saturate(foam*(.15+.94*patches)));
-    """,-984,150,**args)
+    """,-984,150,Eye=node('CameraPositionWS',-1730,2600),**args)
     prop(custom('World normal','return normalize(float3(-V.xy,1));',-436,272,V=packed),'NORMAL')
     prop(custom('Aerated crests','return lerp(float3(.002,.013,.014),float3(.52,.69,.64),V.z);',-510,-440,V=packed),'BASE_COLOR')
-    for index,(name,offset,gain) in enumerate([('ROUGHNESS',.11,.48),('OPACITY',.013,.87)]):
+    for index,(name,offset,gain) in enumerate([('ROUGHNESS',.085,.53),('OPACITY',.013,.87)]):
         l=custom(name.title(),f'return float3({offset}+V.z*{gain},0.,0.);',-670,-222+index*708,V=packed)
         mask=node('ComponentMask',-225,-250+index*740,r=True,g=False,b=False,a=False)
         link(l,mask,'')
         prop(mask,name)
-    prop(node('Constant',-200,70,r=.285),'SPECULAR')
+    # F0 at a fresh water boundary is close to 2%.
+    prop(node('Constant',-200,70,r=.255),'SPECULAR')
     output=node('SingleLayerWaterMaterialOutput',-298,875)
     for j,(pin,col) in enumerate([('ScatteringCoefficients',(.00023,.00060,.00064)),
                                   ('AbsorptionCoefficients',(.0105,.0052,.0054)),

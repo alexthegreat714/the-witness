@@ -66,7 +66,13 @@ def install():
     scene={a.get_actor_label():a for a in b.actors.get_all_level_actors()}
     for name in ['Ground','Strand_Shore']:
         assert scene[name].static_mesh_component.get_material(0).get_path_name().split('.')[0]==surface
-    assert scene['Ground'].static_mesh_component.get_editor_property('static_mesh').get_name()=='SM_Ground'
+    current=scene['Ground'].static_mesh_component.get_editor_property('static_mesh').get_name()
+    if current.startswith('SM_LaneGround_'):
+        # The rebuilt mesh needs the matching conformed fragments. Running
+        # this legacy helper must never reset their baked Z to the flat lane.
+        u.log('CHECK preserving fitted road fragments on '+current)
+        return
+    assert current=='SM_Ground'
     # Hash both the scatter recipe and the sampler that determines footing.
     key=hashlib.sha256(b''.join((tools/name).read_bytes() for name in
                                ['lane_fragments.py','strand_detail.py','galilee_model.py'])).hexdigest()[:12]

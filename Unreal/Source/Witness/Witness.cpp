@@ -1,4 +1,8 @@
 #include "Modules/ModuleManager.h"
+#include "HAL/IConsoleManager.h"
+#include "RHI.h"
+#include "RenderUtils.h"
+#include "MarketFlora.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "Engine/Canvas.h"
@@ -25,6 +29,7 @@
 #include "Math/ControlRigMathLibrary.h"
 #include "StreetMatcher.h"
 #include "StreetCloth.h"
+#include "ResidentTurn.h"
 #include "StreetBody.h"
 #if WITH_EDITOR
 #include "Materials/MaterialInterface.h"
@@ -129,6 +134,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
     TArray<TWeakObjectPtr<AActor>> Cast[UE_ARRAY_COUNT(Shore::Bodies)];
     TSet<FKey> Held;
     bool Streaming=false;
+    int32 GraphicsTier=1;
     float StreamProbe=0;
 #include "ResidentMotion.inl"
 #include "PassingLook.inl"
@@ -155,6 +161,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
 #include "SunGaze.inl"
 #include "CookedSunCheck.inl"
 #include "CookedBedCheck.inl"
+#include "DisplayQuality.inl"
 #include "LightingSettings.inl"
 #include "CookedLightCheck.inl"
 #include "ShoreAudio.inl"
@@ -220,11 +227,13 @@ class FWitnessModule final : public FDefaultGameModuleImpl
                 auto& Body=Pier[I];
                 if(I==4 || I==0)
                 {
-                    if(!Body.Started){Body.Started=true;Body.Heading=Pose.Heading;}
-                    Body.Heading+=FMath::Clamp(FMath::UnwindRadians(Yaw-Body.Heading),-1.8*Dt,1.8*Dt);
-                    Yaw=Body.Heading;
+                    if(!Body.Started){Body.Started=true;Body.Pivot.Reset(Pose.Heading);}
+                    Body.Pivot.Advance(I,Yaw,Walk.Journal?0.:Dt,false);
+                    Body.Heading=Yaw=Body.Pivot.Yaw;
+                    Footfall(Cast[I],Body,I);
                 }
                 Rotation=Tilt*FQuat(FVector::UpVector,Yaw-Pose.Heading);
+                Place+=PlantOffset(Body,Yaw);
             }
             const bool Conversing=Walk.Remaining>0 && ((I==0 && Walk.Stage==1) || (I==2 && Walk.Stage==4) || (I==1 && Walk.Stage==5));
             auto& Look=BystanderLooks[I];
@@ -254,6 +263,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
             const double L=Look.Weight;
             const double Blend=L+(1.-L)*Examine;
             const double Share=Blend>.0001?L/Blend:0.;
+            FacingTurns[I]=Pier[I].Pivot;
             PerformResident(Cast[I],I,I,Now,Dt,Pier[I].Blend,Conversing,0.f,false,-1,-1,0.f,
                             Blend,FMath::Lerp(Across,Look.Yaw,Share),FMath::Lerp(Down,Look.Pitch,Share));
             const FVector Delta=Place-Rotation.RotateVector(Pose.Feet);
@@ -299,6 +309,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
         for(auto& M:Moves)M=FResidentMotion{};
         Lake=Kinneret::FLake{};
         Lake.Setup(World,Test);
+        BeginDisplay(World);
         Held.Reset();
         int32 PartCount=0;
         for(auto& Person:Cast)Person.Reset();
@@ -343,6 +354,9 @@ class FWitnessModule final : public FDefaultGameModuleImpl
         APlayerController* PC=World->GetFirstPlayerController();
         if(!PC || !PC->GetPawn() || !PC->IsLocalController()) return;
         if(World!=Active.Get()) Start(World);
+        if(DisplayWarmup>0 && --DisplayWarmup==0 && GraphicsTier==2)
+            SetQuality(World,GraphicsTier,true);
+        RecordFrameSample();
         if(Streaming)
         {
             StreamProbe=PC->WasInputKeyJustPressed(EKeys::Z) ? .55f : FMath::Max(0.f,StreamProbe-Dt);
@@ -480,6 +494,8 @@ public:
     }
     virtual void ShutdownModule() override
     {
+        if(EndDisplayHandle.IsValid())FWorldDelegates::OnWorldCleanup.Remove(EndDisplayHandle);
+        RestoreQuality();
         ResetMerchantHeads();
         FWorldDelegates::OnWorldPostActorTick.Remove(UpdateHandle);
         if(CookedCheckHandle.IsValid())FWorldDelegates::OnWorldPreActorTick.Remove(CookedCheckHandle);

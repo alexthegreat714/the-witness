@@ -189,12 +189,14 @@
                 Other->SetActorHiddenInGame(true);
                 Extras[I].Add(Other);
             }
-            if(LaneCarrier(I))FitSteps(Extras[I]);
+            if(Banks::People[I].Duty!=3)FitSteps(Extras[I]);
             if(I==11 && !Extras[I].IsEmpty())MakeBakeryParcel(Extras[I][0].Get());
         }
         FitSteps(Cast[5]);
         FitSteps(Cast[1]);
-        for(int M=0;M<4;++M)FitSteps(Merchants[M].Parts[0]);
+        FitSteps(Cast[0]);
+        FitSteps(Cast[4]);
+        for(int M=0;M<5;++M)FitSteps(Merchants[M].Parts[0]);
     }
     void District(UWorld* World,float Dt)
     {
@@ -257,12 +259,18 @@
             if(Show && LaneCarrier(I))
             {
                 LocalErrand(I,Dt,Loc,Facing);
-                Footfall(Extras[I],LaneWalk[I],V.Model);
             }
             FQuat Sway=FQuat::Identity;
             const bool InLane=Show && !River && V.Duty!=3 && !Mate && FMath::Abs(Loc.Y)<1500.;
             if(InLane)Loc.Z=LaneFloor(Loc.X,Loc.Y)-BakedGround(Source.Feet)*V.Scale;
-            if(Show && V.Duty!=3 && !Mate)MerchantStride(I,Sec,Dt,Loc,Facing,Sway);
+            if(Show && V.Duty!=3 && !Mate)
+            {
+                MerchantStride(I,Sec,Dt,Loc,Facing,Sway,LaneCarrier(I)?&LaneWalk[I].Pivot:nullptr);
+                if(!LaneCarrier(I))LaneWalk[I].Pivot=FacingTurns[PierCount+I];
+                Footfall(Extras[I],LaneWalk[I],V.Model);
+                Loc+=PlantOffset(LaneWalk[I],Facing)*V.Scale;
+            }
+            else if(Show)FacingTurns[PierCount+I]=FResidentTurn{};
             auto& Look=BystanderLooks[PierCount+I];
             Look.Update(PierCount+I,Sec,Walk.Location.X-Loc.X,Walk.Location.Y-Loc.Y,Facing,
                         (V.Scale-1.)*150.+(Riding?-48.:-3.),Riding,
@@ -270,7 +278,7 @@
                         !Tale.BedSite && !StreetAddressed(Loc) && Villagers[I].Attention<.18f &&
                         StreetStep[I].Pace<.4 && LaneWalk[I].Blend<.4 && I!=2);
             auto& Observer=Moves[PierCount+I];
-            Villagers[I].LeadYaw=float(Look.Weight*FMath::Clamp(1.17*Look.Yaw-Observer.Glance,-.124,.124));
+            Villagers[I].LeadYaw=float(FMath::Clamp(Look.Weight*(1.17*Look.Yaw-Observer.Glance)+FacingTurns[PierCount+I].Eye,-.124,.124));
             Villagers[I].LeadPitch=float(Look.Weight*FMath::Clamp(Observer.Dip-Look.Pitch,-.11,.086));
             if(InLane && !Supporting())
             {

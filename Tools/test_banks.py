@@ -67,7 +67,12 @@ def test_traits():
     run_suite("traits_test")
 
 
+def test_resident_turn():
+    run_suite("resident_turn_test")
+
+
 if __name__ == "__main__":
     suites={"--fisher": "fisher_test", "--origins": "origins_test", "--experience": "experience_test", "--street": "street_test", "--time": "time_test", "--sleep": "sleep_test", "--atlas": "atlas_save_test"}
     suites["--traits"] = "traits_test"
+    suites["--turn"] = "resident_turn_test"
     run_suite(next((stem for option,stem in suites.items() if option in sys.argv), "banks_test"))

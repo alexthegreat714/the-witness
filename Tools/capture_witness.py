@@ -266,7 +266,7 @@ def plan():
         else:cmds+=['defer exec {directory}/Binaries/%04d.txt'%(frame+WARM+1)]
         steps.append('\n'.join(cmds)+'\n')
     return steps
-def main():
+def main(*,display_trial=None):
     steps=plan()
     assert EDITOR.is_file() and PROJECT.is_file() and (PROJECT.parent/'Content'/(MAP+'.umap')).is_file()
     mats=list((PROJECT.parent/'Content'/('Galilee/Surfaces' if SHORE else 'Study')).glob('M_*.uasset'))
@@ -340,6 +340,8 @@ def main():
         cmd[cmd.index('-ResX=1280')]='-ResX=1920'
         cmd[cmd.index('-ResY=720')]='-ResY=1080'
         cmd+=['-NoScreenMessages']
+    if display_trial:
+        display_trial(cmd,out)
     proc=subprocess.Popen(cmd,cwd=PROJECT.parent,stdin=subprocess.DEVNULL,
         creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS|subprocess.CREATE_NO_WINDOW)
     start=time.monotonic()
@@ -355,6 +357,7 @@ def main():
             proc.terminate()
             proc.wait(timeout=30)
     print('Engine exit',proc.returncode,flush=True)
+    if proc.returncode:sys.exit('Unreal session failed. See session.log')
     if not all((out/('view%04d.png'%i)).is_file() for i in range(count)):
         sys.exit('Incomplete capture. Inspect log and any remaining stills.')
     print('All frames saved. Inspect actual movement before encoding with ffmpeg.')

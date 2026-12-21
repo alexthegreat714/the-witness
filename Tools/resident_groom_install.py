@@ -4,8 +4,11 @@ import sys,pickle
 import unreal as u
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import galilee_build as b
-def replace_section(i,section,data,carrier=False):
+def replace_section(i,section,data,carrier=False,retouched=False):
     path='/Game/FirstCatch/Meshes/SM_'+('Parcel' if carrier else f'Person{i}')+'_'+section
+    if retouched:
+        assert not carrier and section=='Retouched_Cloth'
+        path=f'/Game/FirstCatch/Finish/People/Meshes/SM_Person{i}_Retouched_Cloth'
     if carrier and not b.lib.does_asset_exist(path):
         source=('/Game/FirstCatch/Finish/People' if section.endswith('Cloth') else '/Game/FirstCatch')
         assert b.lib.duplicate_asset(source+f'/Meshes/SM_Person{i}_{section}',path)

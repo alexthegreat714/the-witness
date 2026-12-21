@@ -46,8 +46,13 @@ def check(log):
     assert 'WEST complete job=' not in street
     xp = re.compile(r'PRACTICE craft=(\d+) trade=(\d+) insight=(\d+) fellowship=(\d+) save=1')
     start = list(map(int, xp.findall(before)[-1]))
+    # Map discovery and joining can also save. Check both sides of the
+    # actual answer, including the repeat tap and the return to the Jordan.
+    pending, answered = street.split(answer)
+    assert all(list(map(int, row)) == start for row in xp.findall(pending))
     start[2] += 1
-    saved = xp.findall(street) + xp.findall(after)
+    assert xp.search(answered) and xp.search(after)
+    saved = xp.findall(answered) + xp.findall(after)
     assert len(saved) >= 2 and all(list(map(int, row)) == start for row in saved), saved
     print('Jordan -> Tiberias -> Jordan passed. One Insight, free controls, independent departure.')
 

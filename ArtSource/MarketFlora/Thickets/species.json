@@ -1,0 +1,156 @@
+{
+  "Brome": {
+    "mesh": "SM_Brome_6240ef8dc8",
+    "sha256": "6240ef8dc86bb7f29cb6180bad584d3ffe7db2cea51f2277125e7c236a291b2a",
+    "triangles": [
+      300,
+      77,
+      28
+    ],
+    "tiers": [
+      834,
+      1431,
+      2011
+    ]
+  },
+  "Straw": {
+    "mesh": "SM_Straw_c5444bb8e3",
+    "sha256": "c5444bb8e3af74706b9202b81d7aee7e5a05095eac85042484f40b95d53fba48",
+    "triangles": [
+      418,
+      109,
+      38
+    ],
+    "tiers": [
+      116,
+      278,
+      485
+    ]
+  },
+  "Plantain": {
+    "mesh": "SM_Plantain_c093d46cce",
+    "sha256": "c093d46cce049a4cec6d37f1c10e1bb32f6b47a04f60659893cefdd4afb09c64",
+    "triangles": [
+      198,
+      40,
+      15
+    ],
+    "tiers": [
+      184,
+      311,
+      470
+    ]
+  },
+  "Sage": {
+    "mesh": "SM_Sage_f420848f9a",
+    "sha256": "f420848f9aa8afb61c0ef04fbd5a32c292fe001e1b7aa861d7ffc9af0db31650",
+    "triangles": [
+      438,
+      111,
+      39
+    ],
+    "tiers": [
+      188,
+      338,
+      473
+    ]
+  },
+  "Poppy": {
+    "mesh": "SM_Poppy_68e9089149",
+    "sha256": "68e9089149d24974379901b12afbf72dbc0093779129eefc39e688c4a7eabc2d",
+    "triangles": [
+      158,
+      41,
+      16
+    ],
+    "tiers": [
+      73,
+      73,
+      73
+    ]
+  },
+  "Yarrow": {
+    "mesh": "SM_Yarrow_50b1e4e81d",
+    "sha256": "50b1e4e81dcee42475e7ba89328cd3671dc7fb79f579241c17a8a661b3e3116b",
+    "triangles": [
+      458,
+      92,
+      34
+    ],
+    "tiers": [
+      180,
+      180,
+      180
+    ]
+  },
+  "Hyssop": {
+    "mesh": "SM_Hyssop_a44e05cb99",
+    "sha256": "a44e05cb999c174ec35413fe4183af5c0e8b3bfafc34141f52c78b0f5c2ed5b7",
+    "triangles": [
+      1446,
+      219,
+      75
+    ],
+    "tiers": [
+      38,
+      88,
+      166
+    ]
+  },
+  "Dock": {
+    "mesh": "SM_Dock_a30a50b377",
+    "sha256": "a30a50b377940215de1a2f50a81f7672fed6bd5aa246894252d218defb61f5e6",
+    "triangles": [
+      198,
+      40,
+      15
+    ],
+    "tiers": [
+      76,
+      185,
+      336
+    ]
+  },
+  "Sedge": {
+    "mesh": "SM_Sedge_559449c4cb",
+    "sha256": "559449c4cb9aca397c213d0863d89c093ca8e5bb81dd708267c4690720f5a43a",
+    "triangles": [
+      182,
+      45,
+      18
+    ],
+    "tiers": [
+      94,
+      234,
+      410
+    ]
+  },
+  "WildOat": {
+    "mesh": "SM_WildOat_c1315d3278",
+    "sha256": "c1315d32781b985dfa7d340036d556e992367ada7c202477b91310181ad339de",
+    "triangles": [
+      418,
+      109,
+      38
+    ],
+    "tiers": [
+      46,
+      105,
+      192
+    ]
+  },
+  "Thistle": {
+    "mesh": "SM_Thistle_e965d015f9",
+    "sha256": "e965d015f9b6cdb4523137717d5fc62f96a820d4d6292e896be4fc9fcb057116",
+    "triangles": [
+      428,
+      76,
+      28
+    ],
+    "tiers": [
+      46,
+      99,
+      167
+    ]
+  }
+}

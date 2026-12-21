@@ -1,6 +1,6 @@
 """Unique centimetre-scale surface relief for the Capernaum gate to lakeshore.
-Run this from desktop Python before run_shore.py lane_install.py. No height
-changes to the walkable terrain. All sculpting below is in the material.
+The standalone script bakes the legacy flat surface. For the current relief
+mesh and stochastic scan layers run lane_rebuild.py with desktop Python.
 """
 from pathlib import Path
 from math import cos, sin, pi
@@ -25,7 +25,7 @@ def axis(x):
     return 17*np.sin(.0027*x-1.2)+12*np.cos(.0053*x+1.2)+41*np.maximum(0.,1-np.abs(x+2910)/500.)
 
 
-def build():
+def build(output=OUT, finish=None):
     rng = np.random.default_rng(29042)
     cv2.setNumThreads(3)
     rand, normal = rng.uniform, rng.standard_normal
@@ -154,12 +154,14 @@ def build():
     rough = np.clip(.865-.102*tread+.052*chip-.047*track-.191*damp-.045*mineral,.48,.96)
     occlusion = np.clip(.98-.31*marks-.29*cracks-.08*track-.12*chip-np.maximum(0.,inset),.32,1.)
     masks = np.stack((rough,occlusion,np.clip(chip+.42*mineral,0,1)),axis=2)
-    OUT.mkdir(exist_ok=True,parents=True)
+    if finish is not None:
+        finish(z,color,masks,slopes)
+    output.mkdir(exist_ok=True,parents=True)
     for key,values in [('Color',np.where(color<=.0031308,12.92*color,1.055*color**(1./2.4)-.055)),
                        ('Rough',masks),('Normal',.5+.5*slopes)]:
         assert np.isfinite(values).all()
         pixels = np.uint8(np.clip(values*255+.5,0,255))
-        assert cv2.imwrite(str(OUT/('Lane'+key+'.png')),pixels[:,:,::-1],[cv2.IMWRITE_PNG_COMPRESSION,3])
+        assert cv2.imwrite(str(output/('Lane'+key+'.png')),pixels[:,:,::-1],[cv2.IMWRITE_PNG_COMPRESSION,3])
         print(key,'mean',pixels.mean((0,1)).round(2),'std',pixels.std((0,1)).round(2),flush=True)
 
 

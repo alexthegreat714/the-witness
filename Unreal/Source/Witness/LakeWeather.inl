@@ -156,6 +156,7 @@
         if(Daylight.IsValid())
         {
             const double Yaw=Morning.Yaw-17.4+Bearing;
+            Lake.SetSunlight(Altitude,float(Yaw),RainFront);
             if(SunPower>0)Daylight->SetWorldRotation(FRotator(-Altitude,Yaw,0.));
             Daylight->SetIntensity(SunPower);
             Daylight->SetTemperature((Realistic?5680.f-1910.f*Gold:5900.f-1320.f*Gold)+RainFront*640.f);

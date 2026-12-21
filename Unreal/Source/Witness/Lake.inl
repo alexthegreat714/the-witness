@@ -30,6 +30,17 @@ struct FLake
 {
     TWeakObjectPtr<UMaterialInstanceDynamic> Surface;
     TWeakObjectPtr<UMaterialInstanceDynamic> WestSurface;
+    TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Shoal;
+    void SetSunlight(float Altitude,float Yaw,float Rain)
+    {
+        const float Rad=FMath::DegreesToRadians(Altitude);
+        const float Incident=FMath::Cos(Rad)/1.333f;
+        const float Bend=Incident/FMath::Sqrt(FMath::Max(.01f,1.f-Incident*Incident));
+        const float Heading=FMath::DegreesToRadians(Yaw);
+        const float Intensity=FMath::SmoothStep(0.f,.55f,FMath::Sin(Rad))*(1.-.9f*Rain);
+        const FLinearColor Ray(-Bend*FMath::Cos(Heading),-Bend*FMath::Sin(Heading),Intensity,1);
+        for(auto& Ref:Shoal)if(auto* Bed=Ref.Get())Bed->SetVectorParameterValue(TEXT("SunWater"),Ray);
+    }
     TWeakObjectPtr<ACameraActor> Camera;
     TWeakObjectPtr<APlayerController> Pilot;
     TWeakObjectPtr<AActor> Original;
@@ -60,6 +71,8 @@ struct FLake
             if(!C->GetStaticMesh())continue;
             const FString Name=C->GetStaticMesh()->GetName();
             if(Name==TEXT("SM_Kinneret"))Surface=C->CreateDynamicMaterialInstance(0);
+            if(Name==TEXT("SM_Bed_Botanical") || Name==TEXT("SM_Bed_Shore") || Name==TEXT("SM_Bed_Rock"))
+                Shoal.Add(C->CreateDynamicMaterialInstance(0));
             if(Name.StartsWith(TEXT("SM_Valley_Galilee_")))WestSurface=C->CreateDynamicMaterialInstance(0);
             if(Name.StartsWith(TEXT("SM_Skiff_"))||Name.StartsWith(TEXT("SM_Rower_"))) Hull.Add(*It);
             for(int I=0;I<2;I++)
@@ -233,6 +246,7 @@ struct FLake
         for(auto& Part:Hull)Place(Part,Pos,Body);
         Row(0,Body);Row(1,Body);
         Surface->SetScalarParameterValue(TEXT("LakeTime"),float(T));
+        for(auto& Ref:Shoal)if(auto* Bed=Ref.Get())Bed->SetScalarParameterValue(TEXT("LakeTime"),float(T));
         if(WestSurface.IsValid())WestSurface->SetScalarParameterValue(TEXT("LakeTime"),float(T));
         Surface->SetVectorParameterValue(TEXT("Hull"),Point(Pos,Bearing));
         const double Amount=FMath::Clamp(Speed/310.,0.,1.);

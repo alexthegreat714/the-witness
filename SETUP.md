@@ -8,17 +8,17 @@ git lfs pull
 git lfs fsck
 ~~~
 
-## Reproduce Rev 02
+## Reproduce Rev 03
 
 For a new checkout with Git LFS installed, use the release tag.
 
 ~~~powershell
-git clone --branch rev-02 https://github.com/alexthegreat714/the-witness.git TheWitness-Rev02
-cd TheWitness-Rev02
+git clone --branch rev-03 https://github.com/alexthegreat714/the-witness.git TheWitness-Rev03
+cd TheWitness-Rev03
 git lfs pull
 ~~~
 
-The [revision notes](Design/REV-02.md) include the archive checksum, controls and examples. The packaged game already has its resident rigs. The optional character studio and capture utilities are development tools and are unnecessary for a normal build.
+The [revision notes](Design/REV-03.md) include the archive checksum, controls and examples. The packaged game already has its resident rigs. The optional character studio and capture utilities are development tools and are unnecessary for a normal build.
 
 ## Build on Windows
 

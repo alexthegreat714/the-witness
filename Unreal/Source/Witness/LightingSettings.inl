@@ -66,7 +66,18 @@
         {
             ReleaseLightMenu();LightTrace(TEXT("close"));
         }
-        else if(Hit(EKeys::E) || Hit(EKeys::Enter) || Hit(EKeys::Left) || Hit(EKeys::Right))
+        else if(Hit(EKeys::Left) || Hit(EKeys::Right) || Hit(EKeys::A) || Hit(EKeys::D)
+                || Hit(EKeys::One) || Hit(EKeys::Two) || Hit(EKeys::Three))
+        {
+            const int32 Pick=Hit(EKeys::One)?0:Hit(EKeys::Two)?1:Hit(EKeys::Three)?2:
+                (GraphicsTier+((Hit(EKeys::Left)||Hit(EKeys::A))?2:1))%3;
+            if(Pick!=GraphicsTier)
+            {
+                SetQuality(PC->GetWorld(),Pick);
+                SaveQuality();
+            }
+        }
+        else if(Hit(EKeys::E) || Hit(EKeys::Enter))
         {
             Realistic=!Realistic;StoreLighting();
             WeatherDelta=.067f;WeatherTick(0,!Tale.Daylight());

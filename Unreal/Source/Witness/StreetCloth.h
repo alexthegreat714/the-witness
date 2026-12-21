@@ -12,7 +12,7 @@ private:
     using FPoint = Chaos::Softs::FSolverVec3;
     static constexpr int32 Width = 3;
     static constexpr int32 Count = 4 * Width;
-    static constexpr int32 Iterations = 4;
+    int32 Iterations = 4;
     static constexpr double Interval = 1.0 / 120.0;
     static constexpr float Dt = static_cast<float>(Interval);
 
@@ -117,8 +117,21 @@ public:
         Seams->ApplyProperties(Dt, Iterations);
     }
 
-    FVector2D Tick(double Step, FVector2D WaistOffsetCm, double ForwardSpeedCmPerSec, double TurnRadPerSec)
+    FVector2D Tick(double Step, FVector2D WaistOffsetCm, double ForwardSpeedCmPerSec, double TurnRadPerSec, int32 Tier)
     {
+        // The base cut and walk folds remain in the cloth shader at every tier.
+        // Reset the solver when restoring physics so the hem doesn't jump.
+        if (Tier <= 0)
+        {
+            bStarted = false;
+            return FVector2D::ZeroVector;
+        }
+        const int32 DesiredIterations = Tier >= 2 ? 7 : 4;
+        if (DesiredIterations != Iterations)
+        {
+            Iterations = DesiredIterations;
+            Seams->ApplyProperties(Dt, Iterations);
+        }
         if (!FMath::IsFinite(Step) || WaistOffsetCm.ContainsNaN() ||
             !FMath::IsFinite(ForwardSpeedCmPerSec) || !FMath::IsFinite(TurnRadPerSec))
         {

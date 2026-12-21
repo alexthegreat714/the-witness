@@ -376,8 +376,9 @@ def shader(name,mat,node,link,prop,sample,vertex):
     prop(world,'WORLD_POSITION_OFFSET')
     color=custom('Comb and shaded roots',colour,-462,-313,dict(Tint=vertex,UV=uv(0),Context=args['Context']))
     prop(color,'BASE_COLOR')
-    prop(node('Constant',-250,-105,r=.548),'ROUGHNESS')
-    prop(node('Constant',-250,3,r=.155),'SPECULAR')
+    import cast_surfaces
+    cast_surfaces.hair(node,link,prop,custom('Market strand finish',
+        cast_surfaces.groom_finish,-526,40,dict(UV=uv(0),Context=args['Context'])))
 
 def install():
     import unreal as u

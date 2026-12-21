@@ -19,6 +19,7 @@ def test_lane_motion():
 #include <cstdio>
 #include <cstdint>
 #include <string>
+#include "ResidentTurn.h"
 #define TEXT(x) x
 #define UE_LOG(...) ((void)0)
 namespace FMath {

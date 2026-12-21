@@ -52,7 +52,7 @@ Shore::FStop WestMark{};
                 Townsperson->SetActorHiddenInGame(true);
                 TownParts[I].Add(Townsperson);
             }
-            if(I==13||I==15||I==20||I==24||I==28||I==30)FitSteps(TownParts[I]);
+            FitSteps(TownParts[I]);
         }
     }
     void WestGoal()
@@ -136,8 +136,10 @@ Shore::FStop WestMark{};
             WatchStreet(Feet,LaneCount+I,Heading);
             FQuat Leaning=FQuat::Identity;
             TownErrand(I,Dt,Feet,Heading);
-            if(WestWalk[I].Started)Footfall(TownParts[I],WestWalk[I],West::Faces[I]);
-            MerchantStride(LaneCount+I,Now,Dt,Feet,Heading,Leaning);
+            MerchantStride(LaneCount+I,Now,Dt,Feet,Heading,Leaning,WestWalk[I].Started?&WestWalk[I].Pivot:nullptr);
+            if(!WestWalk[I].Started)WestWalk[I].Pivot=FacingTurns[PierCount+LaneCount+I];
+            Footfall(TownParts[I],WestWalk[I],West::Faces[I]);
+            Feet+=PlantOffset(WestWalk[I],Heading);
             PerformResident(TownParts[I],PierCount+LaneCount+I,West::Faces[I],Now,Dt,WestWalk[I].Blend,
                 Distance<370 && InConversation());
             const FQuat Spin(FVector::UpVector,Heading-Body.Heading);

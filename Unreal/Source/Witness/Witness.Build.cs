@@ -6,7 +6,7 @@ public class Witness : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.AddRange(new[] {"ProceduralMeshComponent","ControlRig","Chaos","PoseSearch"});
         PrivateDefinitions.Add("WITNESS_POSE_SEARCH=1");
-        if (target.bBuildEditor) PrivateDependencyModuleNames.Add("RHI");
+        PrivateDependencyModuleNames.AddRange(new[] {"RHI","RenderCore"});
         PublicDependencyModuleNames.AddRange(new[] {"Core","CoreUObject","Engine","InputCore","SlateCore"});
     }
 }

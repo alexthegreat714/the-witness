@@ -131,6 +131,7 @@
     static constexpr int LaneCount=UE_ARRAY_COUNT(Banks::People);
     static constexpr int StreetBase=PierCount+LaneCount+UE_ARRAY_COUNT(West::Actors);
     FResidentMotion Moves[StreetBase+2*Banks::StreetCount];
+    FResidentTurn FacingTurns[StreetBase+2*Banks::StreetCount];
     TUniquePtr<FStreetBody> StreetPlayers[StreetBase+2*Banks::StreetCount];
     TWeakObjectPtr<UProceduralMeshComponent> BakeryParcel;
 
@@ -318,6 +319,7 @@
             float(M.Tone),float(Rest.Side*(.38+.67*M.Welcome)+(M.Action==2?.043:-.023)*Stroke)};
         if(SpeechScene>=0)StreetPose(SpeechScene,SpeechLine,LocalSeconds,Look);
         int Applied=0;
+        const auto& PivotStep=FacingTurns[Id];
         // Limit this casting pass to the lane, the landing and their visiting pairs.
         // The injured man, net workers, delivery poses and offshore crew keep their grips.
         const bool LaneBody=Id==0 || Id==1 || Id==2 || Id==7 || Id==8 || Id==11 || Id==12 || Id==17 ||
@@ -328,8 +330,22 @@
             auto& Rig=StreetPlayers[Id];
             if(Fresh || !Rig)Rig=MakeUnique<FStreetBody>();
             BodyRig=Rig.Get();
-            Rig->Sample(Id,Model,Step,InMotion,Speaking,Quiet,M.Inspect,Values);
+            Rig->Sample(Id,Model,Step,InMotion,Speaking,Quiet,M.Inspect,Values,GraphicsTier,
+                        Quiet?0.:PivotStep.ClipRate);
             Rig->Pieces=0;
+        }
+        if(PivotStep.Ready && !Quiet)
+        {
+            // Eyes, skull and ribs rotate in different frames. Subtract the
+            // rib rotation once from skull yaw so the gaze doesn't double.
+            const double Lead=Parcel?.46:1.;
+            const double Rib=PivotStep.Ribs*Lead;
+            Values[17]=float(FMath::Clamp(double(Values[17])+Rib,-.58,.58));
+            Values[10]=float(FMath::Clamp(double(Values[10])+PivotStep.Head*Lead-Rib,-.98,.98));
+            Values[16]+=float(PivotStep.Shift*Lead);
+            Values[18]+=float(.012*PivotStep.Shift*Lead);
+            Values[9]-=float(PivotStep.Drop*.42*Lead);
+            Look[5]=float(FMath::Clamp(double(Look[5])+PivotStep.Eye,-.15,.15));
         }
         for(const auto& P:Parts)if(P.IsValid())
         {

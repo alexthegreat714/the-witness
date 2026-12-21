@@ -7,12 +7,15 @@
         int Leg=-1,Visit=0,Choice=0;
         bool Started=false,Returning=false,Finished=false,Dwelling=false;
         FRandomStream Dice;
+        FResidentTurn Pivot;
     };
     FVisit Pier[UE_ARRAY_COUNT(Shore::Bodies)],LaneWalk[UE_ARRAY_COUNT(Banks::People)],WestWalk[UE_ARRAY_COUNT(West::Actors)],Shopping[4];
 
     void ResetErrands()
     {
         ResetStreet();
+        for(auto& T:FacingTurns)T=FResidentTurn{};
+        for(auto& T:CounterTurns)T=FResidentTurn{};
         for(auto& V:Pier)V=FVisit{};
         for(auto& V:LaneWalk)V=FVisit{};
         for(auto& V:WestWalk)V=FVisit{};
@@ -38,6 +41,12 @@
             }
         }
     }
+    static FVector PlantOffset(const FVisit& V,double Yaw)
+    {
+        const auto& P=V.Pivot;
+        const double C=FMath::Cos(Yaw),S=FMath::Sin(Yaw);
+        return FVector(C*P.PlantX-S*P.PlantY,S*P.PlantX+C*P.PlantY,0.)*(1.-FMath::Clamp(V.Blend,0.,1.));
+    }
     template<class List>
     void Footfall(const List& Parts,const FVisit& V,int Model)
     {
@@ -50,9 +59,14 @@
         double T=Cycle<.5?Cycle*2.:2.-Cycle*2.;
         double Swing=(26.-52.*T-(Shop?3.:7.))*V.Blend;
         double Lift=7.*FMath::Square(FMath::Sin(T*UE_DOUBLE_PI))*V.Blend;
+        const double Plant=1.-FMath::Clamp(V.Blend,0.,1.);
+        Swing+=V.Pivot.Swing*Plant;
+        const double AirLeft=(Cycle<.5?Lift:0.)+Plant*V.Pivot.Left;
+        const double AirRight=(Cycle<.5?0.:Lift)+Plant*V.Pivot.Right;
+        const double Low=FMath::Min(AirLeft,AirRight);
         float Values[]={Shop?0.f:float(Body.Feet.X),Shop?0.f:float(Body.Feet.Y),
             float(FMath::Cos(Angle)),float(FMath::Sin(Angle)),float(Swing),
-            float(Cycle<.5?Lift:0.),float(Cycle<.5?0.:Lift)};
+            float(AirLeft-Low),float(AirRight-Low)};
         for(auto& Piece:Parts)if(Piece.IsValid())
         {
             auto* C=CastChecked<AStaticMeshActor>(Piece.Get())->GetStaticMeshComponent();
@@ -101,6 +115,7 @@
         if(!V.Started)
         {
             V.Started=true;V.Position=V.Home=Feet;V.Heading=Facing;
+            V.Pivot.Reset(Facing);
             V.Dice.Initialize(11177+Id*731+(Test?0:FMath::RandRange(1,65535)));
             V.Wait=First+V.Dice.FRandRange(0.f,(Once || Id==11)?1.35f:6.f);
         }
@@ -155,12 +170,14 @@
             if(Yield && V.Offset!=0.)
                 Aim=(Dir*.43+Side*V.Offset).GetSafeNormal();
             const bool Stop=Busy || (Occupied && End) || (Yield && V.Offset==0.);
-            const double Turn=FMath::UnwindRadians(FMath::Atan2(Aim.Y,Aim.X)-V.Heading);
-            V.Heading+=FMath::Clamp(Turn,-Step*3.5,Step*3.5);
+            const double GoalYaw=Remaining>.01?FMath::Atan2(Aim.Y,Aim.X):V.Heading;
+            V.Pivot.Advance(Id,GoalYaw,Step,true);
+            V.Heading=V.Pivot.Yaw;
+            const double Turn=FMath::UnwindRadians(GoalYaw-V.Heading);
             double Pace=Stop?0.:Speed*(.94+.06*FMath::Cos(.007*V.Travel+Id))*FMath::Clamp(1.-FMath::Abs(Turn)*.72,0.,1.);
             if(End)Pace=FMath::Min(Pace,FMath::Sqrt(420.*Remaining));
             V.Speed+=FMath::Clamp(Pace-V.Speed,-Step*335.,Step*205.);
-            const double Stride=FMath::Min(V.Speed*Step,Remaining);
+            const double Stride=FMath::Min(V.Speed*Step,Remaining)*FMath::Clamp((1.33-FMath::Abs(Turn))/.65,0.,1.);
             V.Position+=Aim*Stride;V.Travel+=Stride;
             // Don't spend several frames' worth of travel in a single frame
             // when changing direction at a waypoint on a fast display.
@@ -189,7 +206,8 @@
         else if(!Pause)
         {
             const double Target=AtHome?Facing:Look;
-            V.Heading+=FMath::Clamp(FMath::UnwindRadians(Target-V.Heading),-Step*2.7,Step*2.7);
+            V.Pivot.Advance(Id,Target,Step,false);
+            V.Heading=V.Pivot.Yaw;
         }
         if(!Pause)V.Blend+=FMath::Clamp(V.Speed/Speed-V.Blend,-Step*5.,Step*5.);
         Feet=V.Position;
@@ -279,5 +297,4 @@
             V.Leg=M==2?5:4;V.Dwelling=V.Finished=true;
         }
         Yaw=FMath::RadiansToDegrees(Angle);
-        Footfall(Merchants[M].Parts[0],V,-1);
     }
