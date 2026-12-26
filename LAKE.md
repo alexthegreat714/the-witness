@@ -2,7 +2,7 @@
 
 ## Starting the game
 
-Extract the whole Windows folder. Open Witness.exe. **Begin** starts Night Catch
+Extract the whole Windows folder. Open Witness.exe. **Begin** starts A Good Night’s Catch
 as the fisherman's son. **Continue** uses the last Lake checkpoint. Choose
 **Rev 03 – Kinneret** for the earlier campaign and its separate saves. That
 version still contains the Pharisee's student, auxiliary recruit and original

@@ -1,14 +1,26 @@
 # The Witness
 
-**AD 27.** In Capernaum, a wounded stranger is tangled in your family’s nets. In Jerusalem, two neighbors are waiting for you to hear their dispute. In Sebaste, your first pay could help your mother make it through the winter. Which road will you take to the Jordan?
+**Rev 04 · The Lake** brings the fisherman’s son to the foreground. Start on the shore at Capernaum in AD 27, load your family’s boat and follow the consequences of a night on the water through two acts.
 
-[Play the alpha](https://alex-blythe.com/games/witness/) · [Watch the market scene in 1080p](https://media.githubusercontent.com/media/alexthegreat714/the-witness/main/Captures/The-Witness-Market-Performances.mp4) · [Build from source](SETUP.md)
+[Watch the gameplay](https://alex-blythe.com/games/witness/#rev-04) · [Download for Windows · 3.09 GB](https://sky.alex-blythe.com/games/witness/download/windows?rev=04) · [Release notes](Design/REV-04.md) · [Player guide](LAKE.md) · [Source setup](SETUP.md)
 
-![A buyer at the Capernaum fish market in the Unreal Engine alpha](Captures/20261214-134905/view0391.png)
+[![View from the market path toward the landing in Capernaum](Captures/Rev04/The-Lake.jpg)](https://alex-blythe.com/games/witness/#rev-04)
+
+## Starting the game
+
+Extract the entire ZIP into a new directory and run **The Witness/Witness.exe**. Choose **Begin** for the Lake story or **Continue** to load its last checkpoint. Select **Rev 03 – Kinneret** to revisit the original three beginnings and their separate saves.
+
+Press **V** to change view, **E** to interact, **J** for the notebook and **M** for the map. During free travel you can ride the donkey near home with **R**. Return to the sleeping mat to skip ahead. Reading the journal pauses the clock.
+
+The Windows package includes the finished cast. The public source leaves out the raw MetaHuman libraries, generated crowd character files and private hosting tools. See [what comes with the source](SETUP.md) before building. The full-resolution [gameplay recording](Captures/Rev04/The-Witness-Lake.mp4) is stored in Git LFS.
+
+## Earlier releases
+
+The sections below describe Kinneret. Previous updates and recordings remain available on the [game page](https://alex-blythe.com/games/witness/#rev-03).
 
 ## Rev 03 · At the Water’s Edge
 
-[Watch the three recordings and compare four views](https://alex-blythe.com/games/witness/#rev-03) · [Full notes and measured results](Design/REV-03.md) · [Windows alpha · 1.34 GB](https://sky.alex-blythe.com/games/witness/download/windows?rev=03)
+[Watch the three recordings and compare four views](https://alex-blythe.com/games/witness/#rev-03) · [Full notes and measured results](Design/REV-03.md)
 
 Walk from the stalls to the lake. Watch the workers shift their weight before they turn, then follow the twine through the fisherman’s fingers. This revision rebuilds the street surface, eleven house fronts and the planted margins, changes how light moves through the shallows and adds graphics presets.
 

@@ -1,12 +1,37 @@
-# The Witness for Unreal Engine
+# The Witness · Rev 04
 
-Install Git LFS before cloning. Run these commands in the checkout if any assets are still pointer files.
+**To play the complete game**, [get the Windows build](https://sky.alex-blythe.com/games/witness/download/windows?rev=04). The [release notes](Design/REV-04.md) include the Windows checksum. The package contains the finished characters, compiled dialogue and both maps. It needs 64-bit Windows, DirectX 12, the Microsoft Visual C++ x64 runtime and about 7 GB free during extraction.
+
+## Inspect the Lake source
+
+Install Git LFS, then run these commands in a fresh location.
 
 ~~~powershell
-git lfs install --local
+git lfs install
+git clone --branch rev-04 https://github.com/alexthegreat714/the-witness.git TheWitness-Rev04
+cd TheWitness-Rev04
 git lfs pull
 git lfs fsck
+python -B Tools/test_lake_progression.py
 ~~~
+
+Start with [LakeRegion.cpp](Unreal/Source/WitnessLake/LakeRegion.cpp), [LakeOffers.cpp](Unreal/Source/WitnessLake/LakeOffers.cpp), [the dialogue sources](ArtSource/Story/) and [the town schedules](Unreal/Content/Town/). The progression check uses Python and the source files. The full cast test also needs the character assets described below.
+
+## Build requirements and exclusions
+
+The project targets Unreal Engine 5.9 on Windows with Visual Studio 2022, C++ game development tools and the Windows SDK. Set `UE_WITNESS` to the Unreal installation root if needed. Build WitnessEditor for **Unreal/Witness.uproject**. The default map is **/Game/LakeRegion/LakeRegion**. The earlier map is **/Game/FirstCatch/Kinneret**.
+
+This is a source snapshot. It cannot reproduce the complete Windows build from a clean public checkout alone.
+
+* The five assembled MetaHuman characters and common resources under `Unreal/Content/MetaHumans`, their derived town meshes and materials under `Unreal/Content/LakeRegion/People`, and raw authoring exports under `ArtSource/Villager` are omitted. Supply your own compatible, licensed characters for the Clerk, Cook, Miriam, Salter and Widow roles and their crowd variants. Missing meshes can prevent some scenes from running.
+* The Inkpot plugin source, notices and compiled story asset are included. For authoring, supply the compatible inklecate compiler and runtime using [Inkpot’s setup instructions](Unreal/Plugins/Inkpot/README.md) before reimporting Ink scripts. Standalone compiler binaries are omitted.
+* Host tools, personal save files, service credentials, generated editor caches and the Windows ZIP are outside source control. Use the game page for the complete Windows download.
+
+With a complete development checkout, compile the editor first. `Tools/lake_region_package.py` cooks both maps. `Tools/test_lake_life.py` and `Tools/test_lake_chain.py` exercise isolated sessions against a packaged development executable. The [Lake guide](LAKE.md) describes their scope.
+
+## Archived Kinneret instructions
+
+The following setup notes and test commands describe [the rev-03 tag](https://github.com/alexthegreat714/the-witness/tree/rev-03). Use that tag to reproduce its source layout.
 
 ## Reproduce Rev 03
 
