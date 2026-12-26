@@ -22,7 +22,7 @@ namespace Shore { struct Body { double Heading; }; const Body Bodies[7]={}; }
 struct Scene {
     static constexpr int PierCount=7, LaneCount=32;
     bool Test=true;
-    struct Visit {double Travel;} LaneWalk[LaneCount]{};
+    struct Visit {double Travel;double Cycle()const{return Travel;}} LaneWalk[LaneCount]{};
     template<typename T> void StreetPose(int,int,float,T&){}
 ''' + src[src.index('struct FResidentMotion'):src.index('static constexpr int PierCount')] + r'''
     FResidentMotion Moves[60];

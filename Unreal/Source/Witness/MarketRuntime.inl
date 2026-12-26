@@ -181,7 +181,7 @@
             for(auto& Part:Stock[K])if(Part.IsValid())
             {
                 if(Part->IsHidden()==Show)Part->SetActorHiddenInGame(!Show);
-                if(Show)Part->SetActorLocationAndRotation(P,R,false,nullptr,ETeleportType::TeleportPhysics);
+                if(Show)Part->SetActorLocationAndRotation(P,R,false,nullptr,Leap(Part.Get(),P));
             }
         };
         FVector View=Walk.Location+FVector(0,0,63);

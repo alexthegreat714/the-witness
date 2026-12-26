@@ -98,7 +98,7 @@ def sash(i,a,spine):
         fold=.48*sin(13*v+.98*sin(2*t+i))+.16*cos(22*v+1.4*sin(t+i))
         radius=1.38+.21*sin(t*7+.98*v)+.25*sin(pi*v)+.52*fold-.23*shade
         color=mix(dye,FLAX,.30) if round(v*18) in (2,16) else dye
-        return (*plus(spine(z),((13.16+radius)*cos(t),(18.68+radius)*sin(t),0)),
+        return (*plus(spine(z),((11.3+radius)*cos(t),(15.2+radius)*sin(t),0)),
                 2.4*u,.69+v*.21,tint(color,.89+.18*fold-.27*shade))
     patch(robe,92,18,belt)
 
@@ -107,9 +107,9 @@ def sash(i,a,spine):
             z=95.-v*((15.+1.29*i) if k else (24.-.8*i))+(u-.5)*v*1.9
             t=tie+hand*(.145*(k-.5)+(.114+.032*v)*(2*u-1)+(.145 if k else -.09)*v)
             t+=.037*v*sin(a+i+2*k)
-            dx=15.35+.92*k+2.3*v+.51*sin(9*u+v*4)+.21*sin(9*v+u)
+            dx=13.5+.92*k+2.9*v+.51*sin(9*u+v*4)+.21*sin(9*v+u)
             c=mix(dye,FLAX,.39) if round(v*24) in (20,22) else dye
-            return (*plus(spine(z),(dx*cos(t),(dx+4.8)*sin(t),0)),
+            return (*plus(spine(z),(dx*cos(t),(dx+3.6)*sin(t),0)),
                     u*.19,.4+v*.71,tint(c,.79+.105*sin(u*9+v*4)))
         patch(robe,14,24,end,reverse=True)
 
@@ -117,8 +117,8 @@ def sash(i,a,spine):
         t=tie+.227*(2*u-1)
         h=v*tau
         r=2.25+.48*cos(9*u+h)+.32*sin(18*u)
-        d=15.47+cos(h)*r
-        return (*plus(spine(94.7+.5*cos(i+tie)+r*sin(h)+2*(u-.5)),(d*cos(t),(d+4.8)*sin(t),0)),
+        d=13.6+cos(h)*r
+        return (*plus(spine(94.7+.5*cos(i+tie)+r*sin(h)+2*(u-.5)),(d*cos(t),(d+3.6)*sin(t),0)),
                 .23*u,.54+v*.29,tint(dye,.9+.17*cos(h+u*9)))
     patch(robe,24,20,knot)
 
@@ -139,8 +139,11 @@ def stole(i,a,spine):
         if not front:y+=5.7*h*h
         curve=23*u + 1.48*sin(5*v+.7*i) + .63*cos(11*u+3*v)
         folds=.44*sin(curve)-.16*cos(2*curve)+.13*cos(49*u+5*v)+.12*sin(9*u+v)
+        z0=profile([142.26,141.35,139.86,136.2,131.,125.,119.,112.,105.,99.,94.7],h)
         depth=profile([0.,6.5,10.4,12.91,14.69,15.8,16.1,15.93,15.48,15.36,16.87],h)
-        depth*=sqrt(max(.41,1.-(y/23.7)**2))
+        depth*=.93*sqrt(max(.41,1.-(y/23.7)**2))
+        # The tunic is fuller over the shoulder blades than in front.
+        if not front:depth+=2.5*exp(-((z0-133.)/11.)**2)
         depth+=min(1.,6*h)*(.74+folds+(.33*cos(15*v+u) if i==4 else 0.))
         z=profile([142.26,141.35,139.86,136.2,131.,125.,119.,112.,105.,99.,94.7],h)
         z-=1.98*d*(1-h)+.56*sin(5*u+2*v+i)+.55*folds

@@ -1,0 +1,5 @@
+f371c15969d3f3682675a14785a1536a80a890ee
+2026-12-23: Shore road, Chorazin road and Centurion's lane in roads.json replaced with the points on the storyboard's Map tab (Capernaum 8 m inland, witness-terrain aa57c48, D74). roads_first.json is the file as it was.
+Changed here on 2026-12-23: Hippos main street runs straight between its own two ends (it wandered up to 12 m on level ground).
+Changed here on 2026-12-23: the first five points of the Hippos stair leave the East shore road at its own height; before, there was a 2.4 m bank between them that nobody could climb.
+Changed here on 2026-12-23: the end of the Arbel track goes straight up to where the ledge to the caves begins, instead of doubling back at (300, 1382) above a drop.

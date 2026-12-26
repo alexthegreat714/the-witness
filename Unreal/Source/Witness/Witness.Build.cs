@@ -7,6 +7,6 @@ public class Witness : ModuleRules
         PrivateDependencyModuleNames.AddRange(new[] {"ProceduralMeshComponent","ControlRig","Chaos","PoseSearch"});
         PrivateDefinitions.Add("WITNESS_POSE_SEARCH=1");
         PrivateDependencyModuleNames.AddRange(new[] {"RHI","RenderCore"});
-        PublicDependencyModuleNames.AddRange(new[] {"Core","CoreUObject","Engine","InputCore","SlateCore"});
+        PublicDependencyModuleNames.AddRange(new[] {"Core", "AnimationCore","CoreUObject","Engine","InputCore","SlateCore"});
     }
 }

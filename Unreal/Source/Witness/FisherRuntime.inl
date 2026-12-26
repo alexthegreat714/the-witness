@@ -152,7 +152,7 @@ using FNet=Banks::FFisher;
                 if(Part->IsHidden()==Show)Part->SetActorHiddenInGame(!Show);
                 if(!Show)continue;
                 double Z=Part->ActorHasTag(TEXT("NightPatrolFlame"))?110.:Part->ActorHasTag(TEXT("NightLampFlame"))?23.:0.;
-                Part->SetActorLocationAndRotation(Base+FVector(0,0,Z),Q,false,nullptr,ETeleportType::TeleportPhysics);
+                Part->SetActorLocationAndRotation(Base+FVector(0,0,Z),Q,false,nullptr,Leap(Part.Get(),Base+FVector(0,0,Z)));
             }
         };
         const FQuat Flat=FQuat::Identity;

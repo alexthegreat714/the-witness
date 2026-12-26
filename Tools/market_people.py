@@ -129,10 +129,10 @@ def tunic(i,out):
     p[:,1]*=WIDTH[i]
     # Split the original tunic under the sash. Share a ring of geometry
     # behind it so that a bend at the waist cannot show the inside.
-    top=f.max(axis=1)<121*20
-    apron=f.min(axis=1)>=121*20
-    for part,mask in [('Root',top&(f.max(axis=1)<12*121)),
-                      ('Body',apron|(top&(f.min(axis=1)>=10*121)))]:
+    top=f.max(axis=1)<121*v.RINGS
+    apron=f.min(axis=1)>=121*v.RINGS
+    for part,mask in [('Root',top&(f.max(axis=1)<24*121)),
+                      ('Body',apron|(top&(f.min(axis=1)>=20*121)))]:
         indices,faces=np.unique(f[mask],return_inverse=True)
         out[part]['Cloth']=(p[indices].tolist(),uv[indices].tolist(),
                             c[indices].tolist(),faces.reshape(-1,3).tolist())

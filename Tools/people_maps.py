@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, zoom
 from math import tau
+from villagers import RINGS
 tools=Path(__file__).resolve().parent
 dest=tools.parent/'ArtSource/PeopleFinish'
 N=1024
@@ -44,13 +45,13 @@ def render():
 def facing(i,pts,t,rgb,triangles,anim):
     # Retain the original seam and all six motion channels. Turn the edge
     # inward under the neck. Only the shallow, rolled binding is exposed.
-    edge=np.arange(121)+19*121
+    edge=np.arange(121)+(RINGS-1)*121
     center=pts[edge[:-1]].mean(0)
     ring=pts[edge]-center
     center[2]+=0.25
     rim=ring.copy()
     radius=np.linalg.norm(rim[:,:2],axis=1,keepdims=True)
-    rim[:,:2]*=(.25+.75*7.20/radius)
+    rim[:,:2]*=(.55+.45*8.15/radius)
     rim[:,2]*=.68
     pts[edge]=center+rim
     indices=edge
@@ -74,16 +75,16 @@ def tunic(i,parcel=False):
     with (tools/'baked'/('parcel.bin' if parcel else f'resident{i}.bin')).open('rb') as f:
         (p,t,c,triangles),anim=pickle.load(f)['Residents_Cloth']
     pts=np.asarray(p);rgb=np.asarray(c)
-    arm=121*20
-    shape=pts[:arm].reshape(20,121,3)
-    colors=rgb[:arm].reshape(20,121,3)
-    uv=np.asarray(t[:arm]).reshape(20,121,2)
+    arm=121*RINGS
+    shape=pts[:arm].reshape(RINGS,121,3)
+    colors=rgb[:arm].reshape(RINGS,121,3)
+    uv=np.asarray(t[:arm]).reshape(RINGS,121,2)
     assert np.allclose(uv[0,:,0]-4*(i+1),np.arange(121)/60)
     def smooth(data,s):
         arr=gaussian_filter1d(data[:,:120],s,axis=1,mode='wrap')
         return np.concatenate([arr,arr[:,:1]],axis=1)
     u=np.arange(121)[None,:]*tau/120
-    v=np.arange(20)[:,None]/19
+    v=np.arange(RINGS)[:,None]/(RINGS-1)
     baseline=smooth(shape,2.45)
     # The cut now includes pleats, bias folds and knee ease in each pose.
     # Lightly soften the still mesh without painting new waves across them.
@@ -92,7 +93,7 @@ def tunic(i,parcel=False):
     colors[:]=(.80*colors+.20*smooth(colors,1.1))*(.94-.14*under+.035*np.cos(4*u+i+3*v))[...,None]
     colors[:3]*=.68
     # Handwoven double selvedge, faded hems, and a darker neck binding.
-    for k,gain in [(0,1.23),(1,.75),(2,1.2),(4,1.2),(19,.69)]:
+    for k,gain in [(0,1.23),(1,.75),(2,1.2),(4,1.2),(RINGS-1,.69)]:
         colors[k]*=gain
     assert np.max(np.abs(pts-np.asarray(p)))<3.5
     assert np.allclose(shape[:,0],shape[:,-1],atol=.3)
@@ -118,7 +119,7 @@ def verify():
         assert len(q)==len(p)+8*121 and len(f1)==len(f0)+8*240
         assert np.isfinite(np.array(an1)).all() and np.max(np.abs(np.subtract(p,q[:len(p)])))<3.5
         delta=np.asarray(an1).transpose(1,0,2).reshape(len(q),4,3)
-        tri=np.asarray(f1[:4560]+f1[len(f0):])
+        tri=np.asarray(f1[:240*(RINGS-1)]+f1[len(f0):])
         for a in np.arange(0,tau,tau/16):
             d=delta.transpose(0,2,1)@np.array([np.sin(a),np.cos(a),np.sin(2*a),np.cos(2*a)])
             A,B,C=(np.asarray(q)+d)[tri].transpose(1,0,2)

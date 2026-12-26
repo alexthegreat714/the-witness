@@ -318,14 +318,17 @@
             }
             if(Show && (FVector::DistSquared(Loc,Walk.Location)<1600.*1600. || Mate || Supporting()))
                 DriveFace(Villagers[I],I,ResidentRole(I),Sec,Dt,false);
-            if(Show)
+            if(Show && (PierCount+I!=VillagerId || !Villager.Actor.IsValid() || Villager.Actor->IsHidden()))
                 PerformResident(Extras[I],PierCount+I,V.Model,Sec,Dt,FMath::Max(double(StreetStep[I].Pace),LaneWalk[I].Blend),
                     Villagers[I].Attention>.2f,Villagers[I].Accent,V.Duty==3,-1,-1,0.f,
                     Look.Weight,Look.Yaw,Look.Pitch);
+            if(InLane && !Supporting() && StandIn(Extras[I],PierCount+I,FVector(Loc.X,Loc.Y,LaneFloor(Loc.X,Loc.Y)),Facing,Dt,&Villagers[I]))continue;
+            StandDown(PierCount+I,false);
+            const bool Seen=Show && Watched(Extras[I]);
             for(auto& P:Extras[I])if(P.IsValid())
             {
                 if(P->IsHidden()==Show)P->SetActorHiddenInGame(!Show);
-                if(Show)P->SetActorLocationAndRotation(Base,Q,false,nullptr,ETeleportType::TeleportPhysics);
+                if(Show)Settle(P.Get(),Base,Q,Seen);
             }
         }
     }

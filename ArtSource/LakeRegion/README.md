@@ -1,0 +1,88 @@
+# Unreal import files: lake region
+
+Built by `python build_terrain.py --stage 5` (landscape, lake), `--stage 7` (boundary, cliff mask, far terrain) and `--stage 8` (roads). Don't edit these files by hand: re-run the stage.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `heightmap.png` | Landscape heightmap. 16-bit grayscale PNG, 2269 × 3151. Row 0 is the north edge |
+| `heightmap.r16` | The same heights as raw 16-bit little-endian, for importers that want `.r16` |
+| `lake_mask.png` | 8-bit, same size. White (255) = water, black = land. Use as a weight-map or mask for the lake area |
+| `shoreline.geojson` | The lake's shoreline as one closed line, in game metres (×100 for Unreal cm). Use it for the Water Body Lake spline. Water surface at Z = 0 |
+| `locations.json` | Every named place in game metres and Unreal cm (X, Y and ground Z) |
+| `import_settings.json` | The values below, in machine-readable form |
+| `boundary.json` | The playable boundary (four edges) and each edge's message |
+| `cliff_mask_arbel.png` | 8-bit, same size as the heightmap. White = Arbel's cliff face, where rock cliff meshes go |
+| `far_terrain.png` / `.r16` | Low-detail land round the map, for distant scenery only (never walkable) |
+| `far_terrain_import_settings.json` | Import values for the far terrain |
+| `roads.json` | Every road as Landscape Spline points every 10 m: game metres and Unreal cm (X, Y, road surface Z), plus each road's kind and width and the ground height under each point |
+| `roads.geojson` | The same roads as lines in game metres (×100 for Unreal cm), for viewing or other tools |
+
+## Landscape import (New Landscape → Import from File)
+
+| Setting | Value |
+| --- | --- |
+| Heightmap file | `heightmap.png` |
+| Section size | 63 × 63 quads |
+| Sections per component | 2 x 2 |
+| Number of components | 18 × 25 |
+| Overall resolution | 2269 × 3151 |
+| Location (cm) | X 0, Y 0, Z 4517.734375 |
+| Rotation | 0, 0, 0 |
+| Scale | X 100, Y 100, Z 22 |
+
+Use these exact values. The Z location is the only one that isn't round: it puts the lake surface exactly at world Z = 0.
+
+## How heights are stored
+
+- world Z (cm) = Z location + (value − 32768) × 22 ÷ 128, so each step is 0.171875 cm.
+- The lake surface is value 6483, which is world Z = 0. Put the Water Body Lake at Z = 0.
+- The file's heights run from -7.1667 m (deepest lake bed) to 97.5197 m, as values 2313–63222.
+- These settings could hold anything from -11.143 m to 101.496 m, which leaves room to sculpt.
+
+## The boundary
+
+The land at the edges keeps its real shape. The player can walk to the boundary but no further, and a short message says why (built in Unreal). The boundary is a rectangle 20 m inside the heightmap's edge: Unreal X 2000 to 224800 cm, Y 2000 to 313000 cm. `boundary.json` gives its corners and the four edges:
+
+| Edge | Message key | Status | Story text | First-release text |
+| --- | --- | --- | --- | --- |
+| north | `edge_north` | joins_later | Upper Galilee opens in Act 3 | Upper Galilee opens in a future update |
+| east | `edge_east` | permanent | The Golan plateau lies beyond this story | The Golan plateau lies beyond this story |
+| south | `edge_south` | joins_later | The Jordan valley and Samaria open in Act 4 | The Jordan valley and Samaria open in a future update |
+| west | `edge_west` | joins_later | Sepphoris and western Galilee open in Act 3 | Sepphoris and western Galilee open in a future update |
+
+When a later region joins an edge marked `joins_later`, that edge and its message are removed and the land simply continues.
+
+## Arbel's cliff
+
+The heightmap keeps Arbel's face as the real, smooth slope (steepest 64.2°). `cliff_mask_arbel.png` marks the face (4,356 m², game x 87–306, y 1363–1470): place rock cliff meshes there for the sheer rock, the ledges and the caves. It is the same size and orientation as the heightmap, so it can be imported as a landscape layer or read as a placement mask.
+
+## Far terrain (distant scenery)
+
+A second, separate Landscape (or a static mesh made from it), imported with these values:
+
+| Setting | Value |
+| --- | --- |
+| Heightmap file | `far_terrain.png` |
+| Section size | 63 × 63 quads |
+| Sections per component | 1 x 1 |
+| Number of components | 8 × 9 |
+| Overall resolution | 505 × 568 |
+| Location (cm) | X -289800, Y -296100, Z 9828.437500 |
+| Rotation | 0, 0, 0 |
+| Scale | X 1600, Y 1600, Z 56 |
+
+It is 16 m between vertices and reaches about 2898–2961 m beyond each edge of the heightmap. Under the main map it sits below the main ground everywhere (sunk 30 m out of sight away from the edges), so it never shows through. Give it no collision.
+
+## Coordinates
+
+Vertex (col i, row j) is at world X = i * 100 cm, Y = j * 100 cm. +Y is south. Game (0, 0) is the region's NW corner (lat 32.925, lon 35.480). Places in `locations.json` use the same frame, so their `unreal_x_cm`, `unreal_y_cm` and `unreal_z_cm` values can be used as they are once the landscape is at location X 0, Y 0.
+
+## Credit
+
+Copernicus GLO-30 DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.
+
+## Roads (Landscape Splines)
+
+`roads.json` holds one entry per road: `name`, `kind` (main, road or track), `width_m` (6, 4 or 2.5) and `points_unreal_cm`, a list of [X, Y, Z] control points 10 m apart along the road. Z is the road surface: the ground, smoothed along the road and cut or filled to keep within the road's steepest grade (15%, 20% or 35%), never by more than about 1.8 m. Use the points as Landscape Spline control points with the road's width, and let the spline raise and lower the terrain to meet them. `ground_m` gives the untouched ground height at each point, for comparison.

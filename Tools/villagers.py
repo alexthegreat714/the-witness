@@ -141,45 +141,38 @@ def align(source,target):
 
 def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=None,loose=False):
     # Fit loose sleeves over the pivot and blend the hand's direction through the wrist.
-    end=mix(shoulder,elbow,[.89,.81,.96,.72,.91,.79,.72][i])
+    end=mix(shoulder,elbow,[.95,.90,.98,.80,.97,.92,.80][i])
     axis=unit(sub(end,shoulder));left=unit(cross(axis,(0,1,0)));up=cross(axis,left)
     def sleeve(u,v):
         az=u*tau
         k=round(v*38)
         cap=min(1.,k/8.)*pi/2
         s=min(1.,max(0.,(k-8)/28.))
-        # Ease the crown into the shoulder. Bunch the cloth above a raised
-        # forearm and lift the inner edge so it clears the crook of the arm.
         raised=emph or (not work and (sign>0 or i==2))
-        reach=(.69,.65,.64,.72,.70,.66,.72)[i] if raised else 1.
+        reach=(.76,.73,.72,.74,.78,.74,.74)[i] if raised else 1.
         stop=mix(shoulder,elbow,reach) if raised else end
-        lift=(1.84 if raised else .62)*cos(az)+.43*sin(2*az+.72*i)
-        along=-(6.85 if i==2 else 7.35)*cos(cap)-lift*s*s
+        # Cut as a straight tube, sewn on below the shoulder point. The crown
+        # is low and leans into the body so the shoulder line runs on.
+        lift=(1.2 if raised else .5)*cos(az)+.3*sin(2*az+.72*i)
+        along=-(6.3 if i==2 else 6.9)*cos(cap)-lift*s*s
         pos=plus(mix(shoulder,stop,s),scale(axis,along))
-        pos=plus(pos,(0,-sign*2.36*cos(cap)**2,0))
-        # Narrow valleys run down from the seam. Short bias folds gather on
-        # the inside of the arm, leaving the opposite side under tension.
-        b=az+.081*sin(2*az+s*3+i)+.112*sign*s
-        flute=sin(6*b+i)+.36*cos(11*b-1.42*s)+.22*sin(15*b+sign)
-        tuck=sin(14*s+2.4*sin(az+.21*i))+.48*cos(23*s-3.1*cos(az))
-        pinch=(.59+.41*cos(az))*exp(-((s-.63)/.31)**2)
-        # A dropped shoulder seam narrowing below the deltoid, with eased
-        # gathers at the cuff. Slim the outer edge without cutting the elbow.
-        folds=.40*flute*(.46+.54*s)+(.53 if raised else .33)*pinch*tuck
-        volume=(7.14 if i==2 else 7.57)-1.31*s+.34*s**4
-        folds+=.44*sin(24*s+2.3*sin(az+i))*exp(-((s-.78)/.173)**2)
-        rr=.042+sin(cap)*max(5.75,volume+folds)
-        # A narrow woven strip with a turned-under lip gives the opening
-        # thickness even when the camera is looking up the sleeve.
-        if k>=32:
-            rr+=(.09,.18,.12,.17,.14,-.21,-.68)[k-32]
+        pos=plus(pos,(0,-sign*5.9*cos(cap)**1.2,0))
+        # Folds hang from the shoulder and open toward the hem.
+        b=az+.16*sin(2*az+i)+.10*sign*s
+        fall=crease(5*b+i+sign)*(.20+1.05*s)
+        fall+=.42*crease(11*b-1.42*s+i)*(.2+.6*s)
+        # One or two bias creases where the elbow pushes the cloth up.
+        tuck=sin(9.5*s+2.2*sin(az+.21*i)+i)*(.5+.5*cos(az))*exp(-((s-.6)/.3)**2)
+        folds=fall+(.62 if raised else .46)*tuck
+        volume=(6.0 if i==2 else 6.35)+.95*s
+        rr=.042+sin(cap)*max(5.45,volume+folds)
+        if k>=35:rr+=(.10,.02,-.45,-1.1)[k-35]
         if k>36:
-            pos=plus(pos,scale(axis,-.21 if k==37 else -1.14))
+            pos=plus(pos,scale(axis,-.25 if k==37 else -1.3))
         pos=plus(pos,plus(scale(left,rr*cos(az)),scale(up,rr*sin(az))))
         dye=(.312,.122,.058) if i==2 else cloth
-        c=mix(dye,stripe,.75) if k in (32,35,36) else dye
-        if k==34:c=mix(dye,(.54,.382,.22),.40)
-        shade=.84+.147*folds+.032*sin(3*az+i+4*s)
+        c=mix(dye,stripe,.75) if k in (33,36) else dye
+        shade=max(.45,.90+.15*folds)
         if k>36:shade*=.57 if k==37 else .34
         return (*pos,u*1.4,v,tint(c,shade))
     patch(robe,54,38,sleeve)
@@ -255,58 +248,95 @@ def arm(i,sign,shoulder,elbow,wrist,cloth,stripe,skin,work,emph,a,grip_override=
         direction=unit(frame(fingers,True)[0]+.26*frame(fingers,True)[1])
         return tuple(contact),tuple(contact+np.asarray(direction)*2.65)
     return plus(wrist,scale(fingers,10.2))
+def lerp_rows(z,table):
+    """Smooth interpolation through (height, ...) rows."""
+    k=1
+    while k<len(table)-1 and z>table[k][0]:k+=1
+    lo,hi=table[k-1],table[k]
+    t=min(1.,max(0.,(z-lo[0])/(hi[0]-lo[0])));t=t*t*(3.-2.*t)*.5+t*.5
+    return [p+(q-p)*t for p,q in zip(lo[1:],hi[1:])]
+RINGS=44
+BELT=(94.,99.6)
+HEMS=(42,49,12,39,21,32,47)
+# Height, depth in front, depth behind, half width. A loose linen tube held by
+# a sash: narrow at the waist, bloused over it, sloping from neck to shoulder.
+CUT=((88,12.4,12.9,16.9),(94,11.0,11.4,14.9),(99.6,11.1,11.4,14.9),
+     (102.2,13.1,12.7,16.7),(106,13.4,12.8,16.4),(114,12.9,12.6,15.6),(122,12.8,13.0,15.4),
+     (128,12.4,13.7,15.9),(132,11.8,14.4,16.6),(135,11.0,14.7,16.9),(137.5,10.4,14.4,16.0),
+     (140,9.8,14.0,14.6),(142.3,9.0,10.3,11.6),(144.4,8.2,8.5,8.9))
+def crease(x):
+    """Rounded ridges with narrow valleys, the way hanging linen folds."""
+    s=.5+.5*sin(x)
+    return 1.9*s**.62-1.15
 def garments(i,a,spine,cloth,stripe):
-    hem=[42,49,12,39,21,32,47][i]
+    hem=HEMS[i]
+    broad=1+(.024,-.041,-.055,.05,-.02,.027,.01)[i]
+    levels=[hem,hem+.6,hem+1.4,hem+2.4,hem+3.4,hem+4.5]
+    levels+=[hem+4.5+(88-hem-4.5)*k/13 for k in range(1,14)]
+    levels+=[91,94,96.8,99.6,100.8,102.2,104,106.4,109,112,115,118,121,124,127,129.5,132,134,136,138,140,141.6,143,144.4]
+    assert len(levels)==RINGS-1
+    levels.insert(19,89.6)
+    pleats=(9,10,11,9,10,11,9)[i]
     def fabric(u,v):
-        # The retouching pass fits the collar to ring 19 and expects exactly
-        # 120 sectors. Distribute the other rings over each person's height.
-        k=round(19*v)
-        length=87-hem
-        z,depth,width=(
-            (hem,18.6,24.5),(hem+.68,18.78,24.65),(hem+1.5,18.7,24.6),
-            (hem+2.53,18.6,24.5),(hem+3.42,18.58,24.49),(hem+4.43,18.53,24.45),
-            (hem+.29*length,18,23.8),(hem+.56*length,17.2,22.6),
-            (hem+.81*length,15.9,21.2),(87,14.35,19.45),(92,12.9,18.1),
-            (98,12.8,17.9),(103,14.25,18.9),(108,13.6,18.5),
-            (116,13.4,18.6),(126,13.5,19.4),(132,12.,20.9),(136,10.5,20.1),
-            (139,8.7,15.5),(142.8,7,7))[k]
+        # The retouching pass turns the last ring inward and expects 120 sectors.
+        k=round((RINGS-1)*v)
+        z=levels[k]
         az=u*tau
-        free=max(0.,(92-z)/(92-hem))
-        width*=1+(.024,-.041,-.025,.05,-.02,.027,.01)[i]
-        # Long, uneven pleats fan out from the belt. The deep troughs soften
-        # into diagonal pulls towards the shoulder seams above the sash.
-        b=az+.062*sin(3*az+i+.65*free)+.045*cos(5*az-1.36*free)
-        b+=.052*free*sin(2*az+i)+.028*free*sin(a)
-        warp=(10+i%3)*b+1.63*i+.38*sin(2*az+free)
-        pleat=.77*cos(warp)-.27*cos(2*warp)+.36*sin(6*b+2.1*i+free)
-        pleat+=.21*sin(17*b-1.38*free)+.15*sin(21*az+.19*i)
-        pull=sin(.34*z+3.85*cos(2*az+.39*i)+1.08*sin(5*az+i))
-        fold=(.24+1.38*sqrt(free))*tanh(pleat)
-        # A forward knee lifts the cloth through the long skirts as it bends.
+        c,sn=cos(az),sin(az)
+        free=min(1.,max(0.,(94-z)/(94-hem)))
+        if z<88:
+            flare=((88-z)/(88-hem))**.86
+            knee=min(1.,(88-z)/34)
+            front=12.4+(6.3 if i==2 else 5.1)*knee+1.3*flare
+            back,width=12.9+5.1*flare,16.9+(4.6 if i!=2 else 3.9)*flare
+        else:
+            front,back,width=lerp_rows(z,CUT)
+        width*=broad
+        depth=front if c>0 else back
+        # Pleats start at the sash and drift, merge and widen toward the hem.
+        # They wander on the way down instead of falling like fluting.
+        b=az+.085*sin(2*az+i)+.05*sin(3*az+1.7*i+.8*free)+.03*free*sin(a)
+        b+=.036*sin(.125*z+3*az+i)+.040*cos(4*az+.069*z)
+        skirt=crease(pleats*b+1.63*i+.5*sin(2*az+free))
+        skirt=skirt*(.55+.45*sin(3*az+2.1*i))+.42*crease((pleats*2+1)*b-1.2*free+i)*(1.-.45*free)+.30*sin((pleats*3+2)*b+i)
+        fold=(.42+2.25*free**.6)*skirt
         if z<80:
+            # A forward knee lifts the cloth through the long skirts as it bends.
             fold+=1.12*exp(-((z-51)/16)**2)*max(0.,cos(az-.64))**6
-        if z>98:
-            # Bias tension runs from shoulder to the opposite hip. Let the
-            # gathers at the sash spread into broad folds across the ribs.
-            across=sin(.28*z+3.48*sin(az+.61*i)+.77*cos(4*b))
-            fold=(.59*tanh(pleat)+.25*pull+.54*across)*min(1.,(142.8-z)/12.)
-            if i==2:
-                depth-=.97
-                width-=.91
-        drop=free*(1.15*sin(3*az+i)+.92*cos(5*az+.34*i)+.48*sin(2*az+a))
-        if k>=17:drop-=2.36*((k-16)/3)**2*max(0.,cos(az))**5
-        if 16<=k<19:drop-=1.19*sin(az)**4+.53*sin(az+.71*i)
-        p=plus(spine(z),((depth+fold)*cos(az)+.65*sin(2*az+a)*free**3,
-                         (width+fold)*sin(az),drop))
+        if z>=94:
+            rise=z-99.6
+            # Gathers crowd over the sash and die out below the ribs.
+            gather=crease(15*b+.9*i+.7*sin(4*az))*(1.05+.5*sin(5*az+i))*exp(-max(0.,rise)/12.)
+            # Long soft falls from each shoulder, swagged across the chest.
+            hang=crease(7*b+.11*z*(1. if i%2 else -1.)+2.2*i)*1.45*exp(-((z-116)/18)**2)
+            swag=sin(.52*z-3.1*abs(sn)**1.4+i)*max(0.,c)**1.2*.95*exp(-((z-127)/11)**2)
+            span=sin(.45*z+2.4*abs(sn)+i)*max(0.,-c)**1.2*.7*exp(-((z-124)/12)**2)
+            # Broken cross folds where the cloth is slack over the ribs.
+            pinch=.55*sin(.43*z+3*sin(3*az)+i)+.34*cos(.8*z+6*cos(2*az-i))
+            pinch=pinch*exp(-((z-109)/14)**2)+.32*sin(23*b+.84*cos(.2*z))
+            fold=gather+hang+swag+span+pinch
+            if z<BELT[1]:fold*=.35
+            # Keep the seam under each arm flat and the neck edge clean.
+            fold*=1.-.72*abs(sn)**8*min(1.,max(0.,(z-108)/12.))
+            fold*=min(1.,max(0.,(145.5-z)/7.))
+            # The blouse sags unevenly over the sash.
+        sag=1.15*exp(-((z-102.2)/2.4)**2)*(.6+.4*sin(3*az+i))
+        drop=free*(1.05*sin(3*az+i)+.8*cos(5*az+.34*i)+.48*sin(2*az+a))-sag
+        # Shallow front neckline. The back stays high over the nape.
+        scoop=min(1.,max(0.,(z-137.)/7.4))
+        drop-=scoop*scoop*(3.3*max(0.,c)**3)+scoop*.55*sn*sn
+        ex=c*(depth+fold)
+        ey=sn*(width+fold)
+        p=plus(spine(z),(ex+.65*sin(2*az+a)*free**3,ey,drop))
         dye=(.312,.122,.058) if i==2 else cloth
         color=dye
-        if k in (1,4,10,11,19):color=mix(dye,stripe,.76)
+        if k in (1,4,RINGS-1):color=mix(dye,stripe,.76)
         if k==3:color=mix(dye,(.54,.382,.22),.38)
-        if i in (1,3,4,6) and 5<=k<19:
+        if i in (1,3,4,6) and k>=5:
             seam=abs(round(120*u)%60-30)
             if seam in (19,20,21):color=mix(dye,stripe,.72 if seam==20 else .32)
-        return (*p,u*2,z/44,tint(color,.91+.127*fold+.034*sin(4*az+i+2*v)))
-    patch(robe,120,19,fabric)
+        return (*p,u*2,z/44,tint(color,max(.45,.93+.15*fold)))
+    patch(robe,120,RINGS-1,fabric)
     outerwear(i,a,spine)
 
 def bake(cloth_only=False,wardrobe=False,only=None,parcel=False):
@@ -354,3 +384,4 @@ if __name__=='__main__':
     bake('--cloth-only' in sys.argv,'--wardrobe' in sys.argv)
     if '--cloth-only' not in sys.argv:
         bake(wardrobe=True,only=[1],parcel=True)
+

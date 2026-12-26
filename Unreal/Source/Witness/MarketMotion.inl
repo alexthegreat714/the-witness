@@ -134,6 +134,9 @@
     void MerchantPose(int N,bool Show,FVector Feet,double YawDegrees,FVector Viewer,int Gesture,double Sec,float Dt)
     {
 #include "MarketJoints.inl"
+        // Test switch: run every trader through all the gestures, five seconds each.
+        static const bool Rehearse=Test && FParse::Param(FCommandLine::Get(),TEXT("StallGestures"));
+        if(Rehearse)Gesture=int(Sec/5.)%7;
         FMerchant& M=Merchants[N];
         const bool Arrived=!M.Visible || Sec<M.Last;
         const bool Snap=Arrived || Sec-M.Last>.35;
@@ -143,7 +146,7 @@
                 for(const auto& Piece:List)if(Piece.IsValid())Piece->SetActorHiddenInGame(!Show);
             M.Visible=Show;
         }
-        if(!Show){HideMerchantHead(N);return;}
+        if(!Show){HideMerchantHead(N);Traders[N].Show(false);return;}
         static const TCHAR* Roles[]={TEXT("Miriam"),TEXT("Widow"),TEXT("Salter"),TEXT("Cook"),TEXT("Clerk")};
         DriveFace(Portraits[N],N,Roles[N],Sec,Dt,true);
         const auto& Expression=Portraits[N];
@@ -165,12 +168,13 @@
         M.Heading=PivotStep.Yaw;
         const FQuat Base(FVector::UpVector,M.Heading);
         const FVector* J=MarketJoints[N];
+        const bool Seen=Watched(M.Parts[0]);
         auto Apply=[&](int Part,FVector Pivot,const FQuat& Q)
         {
             // The actor origin is always midway between the soles in bind pose.
             const FVector Origin=Pivot-Q.RotateVector(J[Part]);
             for(const auto& Piece:M.Parts[Part])if(Piece.IsValid())
-                Piece->SetActorLocationAndRotation(Origin,Q,false,nullptr,ETeleportType::TeleportPhysics);
+                Settle(Piece.Get(),Origin,Q,Seen);
         };
         // Let the five speakers hold their own rhythms, including when the same
         // question sits onscreen for several minutes. T restarts on a new cue.
@@ -559,6 +563,7 @@
         constexpr double Release[]={0.,1.87,4.13,3.15,1.03,2.29,3.02};
         const double FinishAt=Release[FMath::Clamp(Gesture,0,6)];
         const double ReleaseWeight=Gesture?MarketEase(T,FinishAt,FinishAt+1.1):1.-Task;
+        float Reaching[2]={0.f,0.f};
         for(int Side=0;Side<2;++Side)
         {
             const FVector Shoulder=J[3+Side],Elbow=J[5+Side],Hand=MarketHands[N][Side];
@@ -568,6 +573,7 @@
             Capture.Arm(Side,Shoulder,A,B,LocalBody,MocapHand,UpperArm);
             const bool Supporting=Side?RightOccupied:LeftOccupied;
             const double Influence=Supporting?0.:(1.-ReadingBook)*ReleaseWeight;
+            Reaching[Side]=float((1.-Influence)*(1.-WalkBlend));
             // Preserve each performer's authored resting silhouette. Blend in
             // the full reach for work and the alternating arms for travel.
             const double RestShare=N==0?.46:N==1?.58:N==2?.62:N==3?.74:.51;
@@ -620,6 +626,9 @@
             for(const auto& Piece:M.Parts[5+Side])if(Piece.IsValid())
                 Piece->GetStaticMeshComponent()->SetCustomPrimitiveDataFloatArray(17,MakeArrayView(Grips));
         }
+        const bool Dressed=Embody(N,true,Feet,M.Heading,Chest,Skull,Reaching,FVector2D(Twist.X,Twist.Y)*Radians,Sec,Dt);
+        for(const auto& List:M.Parts)
+            for(const auto& Piece:List)if(Piece.IsValid() && Piece->IsHidden()!=Dressed)Piece->SetActorHiddenInGame(Dressed);
     }
 
     // Older villagers have a single rigid pose. Base the lean, loading of the

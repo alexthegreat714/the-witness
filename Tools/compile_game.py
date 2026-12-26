@@ -3,7 +3,7 @@ from pathlib import Path
 import os,subprocess,sys
 root=Path(__file__).resolve().parents[1]
 engine=Path(os.environ.get('UE_WITNESS','D:/Games/Epic Games/UE_5.9'))/'Engine'
-sdk=Path('D:/Games/OffshoreSim/out/Toolchain')
+sdk=Path(os.environ.get('UE_SDKS_ROOT',root/'Unreal/Intermediate/WitnessSDK'))
 os.environ['PATH']='C:/Windows/System32;C:/Windows;'+os.environ['PATH']
 if (root/'Unreal/Intermediate/WitnessSDK/HostWin64/Win64/VS2022').exists():
     sdk=root/'Unreal/Intermediate/WitnessSDK'

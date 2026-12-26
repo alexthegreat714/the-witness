@@ -1,7 +1,6 @@
 # Capernaum in motion
 
-[Character comparisons](../Captures/Market-Performances.html)
-[Phone controls](SkyPlay.md)
+[Gameplay reel](../Captures/Seven-Passes.mp4) · [Interactive comparisons](../Captures/Seven-Passes.html) · [Portable review with embedded media](../Captures/Seven-Passes-Portable.html) · [Phone controls](SkyPlay.md)
 
 The changes focus on Kinneret, the Capernaum landing, the crossing and the market in *Night Catch* and *The Booth*. Walk from the olive tree out to the boat, then return in the morning and watch the light move across the stalls. At the booth, study the two pages of Hanan’s account.
 

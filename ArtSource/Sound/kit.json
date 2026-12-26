@@ -1,0 +1,221 @@
+{
+"Wind_L": [
+true
+],
+"Gale_L": [
+true
+],
+"Rain_L": [
+true
+],
+"Crickets_L": [
+true
+],
+"Day_L": [
+true
+],
+"Brook_L": [
+true
+],
+"Fire_L": [
+true
+],
+"Market_L": [
+true
+],
+"StepDirt1": [
+false
+],
+"StepDirt2": [
+false
+],
+"StepDirt3": [
+false
+],
+"StepDirt4": [
+false
+],
+"StepDirt5": [
+false
+],
+"StepStone1": [
+false
+],
+"StepStone2": [
+false
+],
+"StepStone3": [
+false
+],
+"StepStone4": [
+false
+],
+"StepStone5": [
+false
+],
+"StepWater1": [
+false
+],
+"StepWater2": [
+false
+],
+"StepWater3": [
+false
+],
+"StepWater4": [
+false
+],
+"Oar1": [
+false
+],
+"Oar2": [
+false
+],
+"Oar3": [
+false
+],
+"Splash": [
+false
+],
+"Net": [
+false
+],
+"Blow1": [
+false
+],
+"Blow2": [
+false
+],
+"Blow3": [
+false
+],
+"Clack1": [
+false
+],
+"Clack2": [
+false
+],
+"Clack3": [
+false
+],
+"Swish1": [
+false
+],
+"Swish2": [
+false
+],
+"Swish3": [
+false
+],
+"Fall": [
+false
+],
+"Door1": [
+false
+],
+"Door2": [
+false
+],
+"Latch": [
+false
+],
+"Coins1": [
+false
+],
+"Coins2": [
+false
+],
+"Take": [
+false
+],
+"Work": [
+false
+],
+"Shatter": [
+false
+],
+"Thunder1": [
+false
+],
+"Thunder2": [
+false
+],
+"Quake": [
+false
+],
+"Whirl": [
+false
+],
+"Goat1": [
+false
+],
+"Goat2": [
+false
+],
+"Goat3": [
+false
+],
+"Sheep1": [
+false
+],
+"Sheep2": [
+false
+],
+"Donkey": [
+false
+],
+"Dog1": [
+false
+],
+"Dog2": [
+false
+],
+"Rooster": [
+false
+],
+"Boar1": [
+false
+],
+"Boar2": [
+false
+],
+"Leopard": [
+false
+],
+"Hoof1": [
+false
+],
+"Hoof2": [
+false
+],
+"Hoof3": [
+false
+],
+"Title_L": [
+true
+],
+"Sneak_L": [
+true
+],
+"Fight_L": [
+true
+],
+"Calm": [
+false
+],
+"Evening": [
+false
+],
+"Sorrow": [
+false
+],
+"Done": [
+false
+],
+"Clue": [
+false
+],
+"Pick": [
+false
+]
+}

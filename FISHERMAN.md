@@ -1,13 +1,19 @@
 # The fisherman's son
 ## Capernaum to Arbel • AD 27
 
-[Watch the market in Unreal](Captures/The-Witness-Market-Performances.mp4)
+[Watch the market close-ups](Captures/Fisher-Voices/The-Witness-Market-Closeups.mp4) · [Listen to all five missions](Captures/Fisher-Voices/Five-missions.mp3)
 
 The English scratch cast speaks during play. Press **V** when Replay appears to hear a market offer, conversation or reply again. Choices advance immediately. Launch with `-NoFisherVoice` to silence the new cast while keeping the subtitles and environmental audio.
 
 The close-ups show the widow, the salters’ agent, the cook and the clerk responding to offers in Unreal. Their mouths, eyebrows and gaze move during play. The film uses the game’s cue times to mix the synthetic performances and ambient sound back into the capture. [How the performances work](Design/Performance.md)
 
-[Open the Unreal project](Unreal/Witness.uproject) · [Western Galilee](WESTERN-GALILEE.md)
+The listening reel starts with Night Catch, then The Booth at 0:14, Hide Him at 0:26, Fish Baskets at 0:39 and Seizure at 0:51. The [earlier voice preview](Captures/Fisher-Voices/Capernaum-to-Arbel-VO.mp4) uses the original cast recordings and predates facial animation.
+
+[Watch the new chapter reel](Captures/Market.html) · [Open the video](Captures/20261213-212528/Capernaum-to-Arbel.mp4)
+
+[Watch the opening in Unreal](Captures/20261213-203838/Night-Catch.mp4) · [Open the Unreal project](Unreal/Witness.uproject) · [Western Galilee](WESTERN-GALILEE.md)
+
+![The boat at dusk](Captures/20261213-203838/view0111.png)
 
 You are seventeen. The boat belongs to your father Hanan. Some days it feels as though it belongs to the man at the customs booth. Tonight your brother Eleazar wants you to make a promise before you know who you are helping.
 
@@ -28,9 +34,11 @@ A returning campaign loads automatically. To switch stories on foot, open **J**,
 | Broken timber | Press E at each prompt. Choose 1 or 2 when your father and brother disagree. |
 | The watch | L puts out the lamp. Wait for the boat to pass, then press B and follow the marker to the shed. |
 
+![The net opening beside the skiff](Captures/20261213-203838/view0222.png)
+
 ## The Booth
 
-![At the fish market](Captures/20261214-134905/view0157.png)
+![Miriam and the widow at the scales](Captures/20261213-212528/view0465.png)
 
 Approach the gold marker and press **E** to begin. Move with **WASD** and look around while bargaining. Walk away or press **Backspace** to leave. Only a completed sale changes your purse.
 
@@ -53,7 +61,7 @@ Use **E** at the marker, a number to answer, and **E** to read on. Walk away or 
 
 ## After the family meal
 
-Press **K** to select a lead. Walk to the marker and press **E**. Visit Natan at the roof, an old friend by the Bethsaida road, Tamar at home, or the clerk at the booth. You can switch leads before the convoy and return to unfinished work. Press **T** to wait until the next watch. Use **M** to travel through western Galilee, then **M** and **8** to return.
+Press **K** to select a lead. Walk to the marker and press **E**. Visit Natan at the roof, an old friend by the Bethsaida road, Tamar at home, or the clerk at the booth. You can switch leads before the convoy and return to unfinished work. Press **T** to find [a bed](Design/Hours.md#a-place-to-sleep). Use **M** to travel through western Galilee, then **M** and **8** to return.
 
 Simon and Andrew need crew. Net work, salting, hauling stone and ferrying cargo also pay. Good work on the roof can lead to another job. The clerk can redeem the boat if you bring enough money. Some problems take several evenings to put right.
 

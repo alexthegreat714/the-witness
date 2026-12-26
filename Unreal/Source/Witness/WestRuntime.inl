@@ -145,7 +145,8 @@ Shore::FStop WestMark{};
             const FQuat Spin(FVector::UpVector,Heading-Body.Heading);
             const FQuat Q=Leaning*Spin;
             const FVector Base=Feet-Q.RotateVector(Body.Feet*(.89+.026*((I*7)%6)));
-            for(auto& Part:TownParts[I])if(Part.IsValid())Part->SetActorLocationAndRotation(Base,Q,false,nullptr,ETeleportType::TeleportPhysics);
+            const bool Seen=Watched(TownParts[I]);
+            for(auto& Part:TownParts[I])if(Part.IsValid())Settle(Part.Get(),Base,Q,Seen);
         }
     }
     int RevisitWest()const

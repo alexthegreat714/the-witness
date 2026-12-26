@@ -35,7 +35,10 @@
         auto& P=Pairs[I];
         if(P.Visible==Show)return;
         for(int Side=0;Side<2;++Side)
+        {
+            StandDown(StreetBase+2*I+Side,Show);
             for(auto& Part:StreetBodies[2*I+Side])if(Part.IsValid())Part->SetActorHiddenInGame(!Show);
+        }
         P.Visible=Show;
     }
     void PauseStreet()
@@ -77,6 +80,8 @@
                 C->SetStaticMesh(Source->GetStaticMesh());
                 for(int Slot=0;Slot<Source->GetNumMaterials();++Slot)C->SetMaterial(Slot,Source->GetMaterial(Slot));
                 C->SetBoundsScale(1.42f);
+                TrimDetail(C);
+                C->SetAffectDistanceFieldLighting(false);
                 Other->SetActorScale3D(FVector(PairScale(I,Side)));
                 Parts.Add(Other);
             }
@@ -174,6 +179,7 @@
         const double GoalYaw=(!Going && Returning && (Gap>1. || PauseAtWork))?V.Heading:
             Aim.IsNearlyZero()?V.Heading:FMath::Atan2(Aim.Y,Aim.X)+TurnOut;
         V.Pivot.Advance(StreetBase+Member,GoalYaw,Dt,Going);
+        const double Turned=FMath::UnwindRadians(V.Pivot.Yaw-V.Heading);
         V.Heading=V.Pivot.Yaw;
         const double Turn=FMath::UnwindRadians(GoalYaw-V.Heading);
         const double Desired=Going?FMath::Min(Pace,FMath::Sqrt(420.*Gap))*FMath::Clamp(1.-FMath::Abs(Turn)*.63,0.,1.):0.;
@@ -182,6 +188,8 @@
         V.Travel+=Stride;
         V.Position+=Stride*Aim;
         V.Blend+=(V.Speed/Pace-V.Blend)*(1.-FMath::Exp(-9.*Dt));
+        V.Size=PairScale(I,Side);
+        V.Gait(Stride*FMath::Cos(Turn),Stride*FMath::Sin(Turn),Turned,Dt);
         if(!P.Visible)return;
         const auto& Source=Shore::Bodies[Model];
         FVector Feet=V.Position;
@@ -217,7 +225,11 @@
             false,Speaks && Distance<1500.?I:-1,Line,Beat.Age);
         const FQuat Q=Leaning*FQuat(FVector::UpVector,Yaw-Source.Heading);
         FVector Base=Feet+PlantOffset(V,Yaw)*PairScale(I,Side)-Q.RotateVector(Source.Feet*PairScale(I,Side));
-        for(auto& Part:Parts)if(Part.IsValid())Part->SetActorLocationAndRotation(Base,Q,false,nullptr,ETeleportType::TeleportPhysics);
+        FVector Ground=V.Position;
+        if(!Banks::StreetSites[I].Region)Ground.Z=Ground.X<1200.?LaneFloor(Ground.X,Ground.Y):StreetHeight(Ground.X,Ground.Y);
+        if(StandIn(Parts,StreetBase+Member,Ground,Yaw,Dt))return;
+        const bool Seen=Watched(Parts);
+        for(auto& Part:Parts)if(Part.IsValid())Settle(Part.Get(),Base,Q,Seen);
     }
     FVector StreetMouth(int I,int Side)const
     {

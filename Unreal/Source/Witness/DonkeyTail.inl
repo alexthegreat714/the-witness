@@ -1,10 +1,12 @@
 // The trunk, neck, upper legs and dock share the barrel's coordinate frame.
 // The carpi and hocks are supplied by the same solver as the lower legs.
 TWeakObjectPtr<UProceduralMeshComponent> DonkeyCoat;
+double DonkeyCoatAt=0.;
 void PoseDonkeyCoat(const FVector* Bends,const FQuat& NeckBend,double Seconds,double Angle,double Lean)
 {
     auto* Skin=DonkeyCoat.Get();
     FWeave Pelt;
+    Pelt.Posed=Skin->GetNumSections()>0;
     const FLinearColor Dun(.205f,.161f,.121f),Bay(.15f,.111f,.082f),Seal(.043f,.03f,.023f);
     constexpr double Tau=FWeave::Tau;
     // Each station spans the complete back-to-breast contour. Its upper

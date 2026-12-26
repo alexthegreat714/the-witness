@@ -31,7 +31,10 @@
 #include "StreetCloth.h"
 #include "ResidentTurn.h"
 #include "StreetBody.h"
+#include "VillagerAnim.h"
+#include "Components/LODSyncComponent.h"
 #if WITH_EDITOR
+#include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "MaterialShared.h"
 #endif
@@ -72,6 +75,12 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+// A teleport clears the motion that the upscaler follows, and the mover smears.
+// Only a real jump should count as one.
+static ETeleportType Leap(const AActor* A,const FVector& To)
+{
+    return FVector::DistSquared(A->GetActorLocation(),To)>FMath::Square(100.)?ETeleportType::TeleportPhysics:ETeleportType::None;
+}
 #include "Lake.inl"
 
 namespace Shore
@@ -138,10 +147,12 @@ class FWitnessModule final : public FDefaultGameModuleImpl
     float StreamProbe=0;
 #include "ResidentMotion.inl"
 #include "PassingLook.inl"
+#include "Villager.inl"
 #include "BanksRuntime.inl"
 #include "Dialogue.inl"
 #include "Performance.inl"
 #include "MerchantHeadRig.inl"
+#include "VillagerActing.inl"
 #include "StreetRuntime.inl"
 #include "TimeRuntime.inl"
 #include "HomeCloth.inl"
@@ -211,7 +222,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
                         Visit(V,301,Dt,Place,Yaw,Dock,-1.2,31.,108.,Hold || Needed);
                     }
                     Footfall(Cast[I],V,I);
-                    Place.Z+=V.Blend*1.9*FMath::Square(FMath::Sin(V.Travel*UE_DOUBLE_PI/52.));
+                    Place.Z+=V.Blend*1.9*FMath::Square(FMath::Sin(V.Cycle()*2.*UE_DOUBLE_PI));
                 }
                 if(I==4 || I==0)
                 {
@@ -267,8 +278,9 @@ class FWitnessModule final : public FDefaultGameModuleImpl
             PerformResident(Cast[I],I,I,Now,Dt,Pier[I].Blend,Conversing,0.f,false,-1,-1,0.f,
                             Blend,FMath::Lerp(Across,Look.Yaw,Share),FMath::Lerp(Down,Look.Pitch,Share));
             const FVector Delta=Place-Rotation.RotateVector(Pose.Feet);
+            const bool Seen=Watched(Cast[I]);
             for(auto& Part:Cast[I])
-                if(Part.IsValid()) Part->SetActorLocationAndRotation(Delta,Rotation,false,nullptr,ETeleportType::TeleportPhysics);
+                if(Part.IsValid()) Settle(Part.Get(),Delta,Rotation,Seen);
         }
     }
     double CounterLook=0.;
@@ -356,6 +368,7 @@ class FWitnessModule final : public FDefaultGameModuleImpl
         if(World!=Active.Get()) Start(World);
         if(DisplayWarmup>0 && --DisplayWarmup==0 && GraphicsTier==2)
             SetQuality(World,GraphicsTier,true);
+        if(GraphicsTier==0 && Indoors!=(Tale.BedSite!=0))BalancedBounce();
         RecordFrameSample();
         if(Streaming)
         {

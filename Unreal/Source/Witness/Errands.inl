@@ -8,6 +8,46 @@
         bool Started=false,Returning=false,Finished=false,Dwelling=false;
         FRandomStream Dice;
         FResidentTurn Pivot;
+        // The sandal bearing weight, and how far ahead of the hips it is, in
+        // bind centimetres. The other one mirrors it. Both rest 7 cm out.
+        bool Right=true;
+        double Reach=7.,From=7.,Air=0.,Size=1.,Aside=0.;
+        double HalfStep()const{return 26.*FMath::Clamp(Blend,.36,1.);}
+        double Carry()const{return FMath::Clamp((From-Reach)/(From+HalfStep()),0.,1.);}
+        double Cycle()const{return (Right?0.:.5)+.5*Carry();}
+        // Move the planted sandal back by exactly the distance walked. Slow
+        // steps are shorter, so nothing slides while setting off or stopping.
+        // Rounding a corner, the inside step shortens, the outside one lengthens
+        // and the hips swing wide of the route until the next few steps.
+        void Gait(double Distance,double Across,double Turned,double Dt)
+        {
+            const double Moving=FMath::Clamp(Blend,0.,1.);
+            Aside-=(Across/Size+Reach*Turned)*Moving;
+            Aside=FMath::Clamp(Aside*(1.-FMath::Min(1.,1.6*Dt)),-14.,14.);
+            Reach+=(Right?12.:-12.)*Turned*Moving;
+            if(Distance>0.)
+            {
+                if(Air<=0.)
+                {
+                    if(Reach<0.){Right=!Right;Reach=-Reach;}
+                    From=Reach;
+                }
+                Reach-=Distance/Size;
+                if(Reach<=-HalfStep()){Right=!Right;Reach=-Reach;From=Reach;}
+            }
+            Air=FMath::Clamp(Air+(Distance>0.?7.:-7.)*Dt,0.,1.);
+        }
+        void Soles(double Bias,double& Swing,double& Left,double& RightLift)const
+        {
+            const double Plant=1.-FMath::Clamp(Blend,0.,1.);
+            const double Rise=FMath::Sin(Carry()*3.141592653589793);
+            const double Lift=7.*Rise*Rise*Air*FMath::Min(1.,.45+Blend);
+            Swing=(Right?Reach:-Reach)-Bias+Pivot.Swing*Plant;
+            Left=(Right?Lift:0.)+Plant*Pivot.Left;
+            RightLift=(Right?0.:Lift)+Plant*Pivot.Right;
+            const double Low=FMath::Min(Left,RightLift);
+            Left-=Low;RightLift-=Low;
+        }
     };
     FVisit Pier[UE_ARRAY_COUNT(Shore::Bodies)],LaneWalk[UE_ARRAY_COUNT(Banks::People)],WestWalk[UE_ARRAY_COUNT(West::Actors)],Shopping[4];
 
@@ -41,40 +81,79 @@
             }
         }
     }
+    // Irises and brows are separate meshes, under a pixel across a street away.
+    static bool TrimDetail(UStaticMeshComponent* C)
+    {
+        const FString Name=C->GetStaticMesh()?C->GetStaticMesh()->GetName():FString();
+        if(!Name.Contains(TEXT("_Iris")) && !Name.Contains(TEXT("_Brow")))return false;
+        C->SetCastShadow(false);
+        C->SetCullDistance(2800.f);
+        return true;
+    }
     static FVector PlantOffset(const FVisit& V,double Yaw)
     {
         const auto& P=V.Pivot;
         const double C=FMath::Cos(Yaw),S=FMath::Sin(Yaw);
-        return FVector(C*P.PlantX-S*P.PlantY,S*P.PlantX+C*P.PlantY,0.)*(1.-FMath::Clamp(V.Blend,0.,1.));
+        return FVector(C*P.PlantX-S*P.PlantY,S*P.PlantX+C*P.PlantY,0.)*(1.-FMath::Clamp(V.Blend,0.,1.))+
+            FVector(-S*V.Aside,C*V.Aside,0.);
+    }
+    // Which pose slots a body section reads. Mesh names never change, so look
+    // each one up once instead of building strings for every part each frame.
+    enum { StepPart=1,GripPart=2,FacePart=4,SkinPart=8 };
+    static int PartKind(const UStaticMesh* Mesh)
+    {
+        static TMap<TObjectKey<UStaticMesh>,int> Known;
+        if(!Mesh)return 0;
+        if(const int* Found=Known.Find(Mesh))return *Found;
+        const FString Name=Mesh->GetName();
+        int Kind=0;
+        if(Name.Contains(TEXT("_Root_")) || Name.Contains(TEXT("_Residents_")) || Name.Contains(TEXT("_Retouched_")))Kind|=StepPart;
+        if(Name.Contains(TEXT("_Hands_")) || Name.EndsWith(TEXT("_Retouched_Cloth")))Kind|=GripPart;
+        if(Name.StartsWith(TEXT("SM_Resident")) || Name.EndsWith(TEXT("_Face_Iris")))Kind|=FacePart;
+        else if(Name.Contains(TEXT("_Residents_Skin")))Kind|=SkinPart;
+        return Known.Add(Mesh,Kind);
+    }
+    // Pose a body that is on screen, or near enough to throw a shadow into view.
+    template<class List>
+    bool Watched(const List& Parts)const
+    {
+        if(!FApp::CanEverRender())return true;
+        for(auto& Piece:Parts)if(Piece.IsValid())
+        {
+            if(Piece->WasRecentlyRendered(.4f))return true;
+            const auto* C=CastChecked<AStaticMeshActor>(Piece.Get())->GetStaticMeshComponent();
+            if(FVector::DistSquared2D(C->Bounds.Origin,Walk.Location)<FMath::Square(900.))return true;
+        }
+        return false;
+    }
+    // Every move is sent to the renderer. Skip those under a fifth of a pixel,
+    // or a few centimetres for a body that nobody can see.
+    void Settle(AActor* Part,const FVector& Place,const FQuat& Turn,bool Seen)const
+    {
+        const auto* Viewer=Active->GetFirstPlayerController();
+        const double Slack=!Seen?5.:Viewer && Viewer->PlayerCameraManager?
+            FVector::Dist(Place,Viewer->PlayerCameraManager->GetCameraLocation())*.00015:0.;
+        if(FVector::Dist(Part->GetActorLocation(),Place)+200.*Turn.AngularDistance(Part->GetActorQuat())<Slack)return;
+        Part->SetActorLocationAndRotation(Place,Turn,false,nullptr,Leap(Part,Place));
     }
     template<class List>
     void Footfall(const List& Parts,const FVisit& V,int Model)
     {
+        if(!Watched(Parts))return;
         const bool Shop=Model<0;
         const auto& Body=Shore::Bodies[Shop?0:Model];
         double Angle=Shop?0.:Body.Heading;
-        // 52 cm stance. Move the planted sandal backwards at ground speed,
-        // then lift and recover on the opposite half of the cycle.
-        double Cycle=FMath::Fmod(V.Travel/104.,1.);
-        double T=Cycle<.5?Cycle*2.:2.-Cycle*2.;
-        double Swing=(26.-52.*T-(Shop?3.:7.))*V.Blend;
-        double Lift=7.*FMath::Square(FMath::Sin(T*UE_DOUBLE_PI))*V.Blend;
-        const double Plant=1.-FMath::Clamp(V.Blend,0.,1.);
-        Swing+=V.Pivot.Swing*Plant;
-        const double AirLeft=(Cycle<.5?Lift:0.)+Plant*V.Pivot.Left;
-        const double AirRight=(Cycle<.5?0.:Lift)+Plant*V.Pivot.Right;
-        const double Low=FMath::Min(AirLeft,AirRight);
+        double Swing,AirLeft,AirRight;
+        V.Soles(Shop?3.:7.,Swing,AirLeft,AirRight);
         float Values[]={Shop?0.f:float(Body.Feet.X),Shop?0.f:float(Body.Feet.Y),
             float(FMath::Cos(Angle)),float(FMath::Sin(Angle)),float(Swing),
-            float(AirLeft-Low),float(AirRight-Low)};
+            float(AirLeft),float(AirRight)};
         for(auto& Piece:Parts)if(Piece.IsValid())
         {
             auto* C=CastChecked<AStaticMeshActor>(Piece.Get())->GetStaticMeshComponent();
             // The expression rig uses slots 10 through 13 on faces. Only
             // hems, sandals and skin sections consume this step cycle.
-            if(!C->GetStaticMesh())continue;
-            const FString Name=C->GetStaticMesh()->GetName();
-            if(Name.Contains(TEXT("_Root_")) || Name.Contains(TEXT("_Residents_")) || Name.Contains(TEXT("_Retouched_")))
+            if(PartKind(C->GetStaticMesh())&StepPart)
                 C->SetCustomPrimitiveDataFloatArray(10,MakeArrayView(Values));
         }
     }
@@ -148,6 +227,8 @@
             }
         }
         const bool Moving=V.Leg>=0 && !V.Finished && !V.Dwelling;
+        double Walked=0.,Sideways=0.;
+        const double Before=V.Heading;
         // The return to home uses a sentinel index so it cannot be mistaken for
         // the dwell at home. A waypoint is consumed only after physical arrival.
         if((Moving || V.Leg==-2) && !Pause)
@@ -179,6 +260,7 @@
             V.Speed+=FMath::Clamp(Pace-V.Speed,-Step*335.,Step*205.);
             const double Stride=FMath::Min(V.Speed*Step,Remaining)*FMath::Clamp((1.33-FMath::Abs(Turn))/.65,0.,1.);
             V.Position+=Aim*Stride;V.Travel+=Stride;
+            Walked=Stride*FMath::Cos(Turn);Sideways=Stride*FMath::Sin(Turn);
             // Don't spend several frames' worth of travel in a single frame
             // when changing direction at a waypoint on a fast display.
             const bool Reached=Remaining<=Stride+.001 && !(Yield && V.Offset!=0.);
@@ -209,7 +291,11 @@
             V.Pivot.Advance(Id,Target,Step,false);
             V.Heading=V.Pivot.Yaw;
         }
-        if(!Pause)V.Blend+=FMath::Clamp(V.Speed/Speed-V.Blend,-Step*5.,Step*5.);
+        if(!Pause)
+        {
+            V.Blend+=FMath::Clamp(V.Speed/Speed-V.Blend,-Step*5.,Step*5.);
+            V.Gait(Walked,Sideways,FMath::UnwindRadians(V.Heading-Before),Step);
+        }
         Feet=V.Position;
         if(!Flat && V.Leg!=-1)
         {
@@ -224,6 +310,7 @@
         // The carriers are background roles. The clerk, driver, named companions,
         // injured man, and every other interactive target stay on their marks.
         auto& V=LaneWalk[I];
+        V.Size=Banks::People[I].Scale;
         if(I==8) // from the cart to the salt tables, sometimes only as far as the scribe
         {
             const FWay Road[]={{-5025,56},{-4350,71},{-3930,74},{-3330,116}};
@@ -248,6 +335,7 @@
     void TownErrand(int I,float Dt,FVector& P,double& Yaw)
     {
         auto& V=WestWalk[I];
+        V.Size=.89+.026*((I*7)%6);
         // Stay on the two broad axes through the town squares.
         const double S=West::South;
         // The Tiberias arrival at index 19 is a story contact. Use the

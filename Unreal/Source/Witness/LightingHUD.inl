@@ -39,7 +39,7 @@
                 GraphicsTier==2 && DisplayWarmup>0?TEXT("Preparing hardware Lumen..."):
                 GraphicsTier==2?TEXT("Software Lumen   /   Hardware RT unavailable"):
                 GraphicsTier==1?TEXT("Software Lumen   /   Dense planting"):
-                TEXT("Software Lumen   /   Lighter shadows"),
+                TEXT("Bounce light indoors only   /   Lighter shadows"),
                 X+23,Y+269,16,GraphicsSaveFailed?Amber:Mist,false,335);
             Stroke(X+23,Y+302,X+358,Y+302,Line,1);
             Text(TEXT("E    Lighting"),X+23,Y+318,17,Amber);

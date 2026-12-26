@@ -118,7 +118,7 @@ void PoseDonkey(bool Show,FVector Feet,double YawDegrees,double Seconds,float Dt
         const FVector P=Feet+Forward.RotateVector(Destination-Rotation.RotateVector(Anchor));
         const FQuat Q=Forward*Rotation;
         for(auto& Part:DonkeyParts[Index])if(Part.IsValid())
-            Part->SetActorLocationAndRotation(P,Q,false,nullptr,ETeleportType::TeleportPhysics);
+            Part->SetActorLocationAndRotation(P,Q,false,nullptr,Leap(Part.Get(),P));
     };
     const double Breath=FMath::Sin(Seconds*2.04+.21*FMath::Sin(.62*Seconds));
     const FVector Center(0,0,90);
@@ -227,5 +227,20 @@ void PoseDonkey(bool Show,FVector Feet,double YawDegrees,double Seconds,float Dt
         Place(8+I*3,Knee,Bend,FQuat::FindBetweenNormals((Ankle-Knee).GetSafeNormal(),(Hoof-Bend).GetSafeNormal()));
         Place(9+I*3,Ankle,Hoof,FRotator(-17.*W*FMath::Sin(Tau*U)*Swing,0.,0.).Quaternion());
     }
-    if(DonkeyCoat.IsValid())PoseDonkeyCoat(Bends,Barrel.Inverse()*Neck,Seconds,Angle,Lean);
+    if(!DonkeyCoat.IsValid())return;
+    // Rebuilding the coat costs milliseconds. Standing at a distance, it only
+    // breathes and flicks its tail, so a few poses a second look the same.
+    double Wait=0.;
+    const auto* Viewer=Active->GetFirstPlayerController();
+    if(DonkeyWeight<.02 && !Riding && Viewer && Viewer->PlayerCameraManager)
+    {
+        const double Range=FVector::Dist(Viewer->PlayerCameraManager->GetCameraLocation(),Feet);
+        Wait=Range>1200.?1./12.:Range>600.?1./24.:0.;
+    }
+    if(Entering || !DonkeyCoat->GetNumSections() ||
+        (DonkeyCoat->WasRecentlyRendered() && FMath::Abs(Seconds-DonkeyCoatAt)>=Wait))
+    {
+        DonkeyCoatAt=Seconds;
+        PoseDonkeyCoat(Bends,Barrel.Inverse()*Neck,Seconds,Angle,Lean);
+    }
 }

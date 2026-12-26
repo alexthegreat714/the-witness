@@ -7,7 +7,7 @@ import pickle
 
 import numpy as np
 
-from villagers import ROSTER, SKINS, handmesh, rot
+from villagers import RINGS, ROSTER, SKINS, handmesh, rot
 
 
 TOOLS = Path(__file__).resolve().parent
@@ -41,7 +41,7 @@ def test_counterarm():
         if side > 0:
             indices += len(handmesh(-1)[0])
         wrist = _sample(hands, indices, phase) @ local
-        rings = (_sample(robe, np.arange(20*121), phase) @ local).reshape(len(arc), 20, 121, 3)
+        rings = (_sample(robe, np.arange(RINGS*121), phase) @ local).reshape(len(arc), RINGS, 121, 3)
         rings = rings[:, :, :-1]  # drop the UV seam
         center = rings.mean(axis=2)
         # Broad-phase only. Above and below the wrist, enclose each nearby
@@ -56,7 +56,7 @@ def test_counterarm():
 
         # Subtract belt motion and mirror the support side so leaning, size
         # and handedness cannot masquerade as a different gesture.
-        path = (wrist.mean(axis=1)-center[:, 9]) * [1., side, 1.]
+        path = (wrist.mean(axis=1)-center[:, 18]) * [1., side, 1.]
         lift = path[offer[-1], 2]-path[settled, 2]
         assert lift > 1.5 and path[settled, 2] < -2., (style, 'weak recovery', lift)
         displacement = path[offer]-path[offer[0]]

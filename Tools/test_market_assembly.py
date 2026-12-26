@@ -76,6 +76,7 @@ class Character:
         self.tags = {'MarketIndex':str(index),'WitnessCast':mh.identity(role,'Groom')[1]}
         self.internal_collection = Obj(default_instance=Instance(role))
         eye = Obj(iris=Obj(primary_color_u=role.iris[0],primary_color_v=role.iris[1]))
+        self.skin_settings = Obj(skin=Obj(show_top_underwear=True))
         self.eyes_settings = Obj(eye_left=eye,eye_right=deepcopy(eye))
         self.has_face_dna_blendshapes = False
         self.has_high_resolution_textures = False
@@ -125,6 +126,12 @@ class Studio:
 
     def load(self,path):
         return deepcopy(self.files.get(path))
+
+    def save_directory(self,path,dirty,recursive):
+        return True
+
+    def list_assets(self,path):
+        return [f'{path}/Part{i}' for i in range(6)]
 
     def does_asset_exist(self,path):
         return path in self.files or path in self.classes
@@ -190,6 +197,10 @@ class Studio:
         assert self.active is asset
         return (asset.has_face_dna_blendshapes and asset.has_high_resolution_textures
                 and self.fail!=('ready',asset.get_name()))
+
+    def commit_skin_settings(self,asset,settings):
+        assert not settings.skin.show_top_underwear
+        asset.skin_settings = settings
 
     def commit_eyes_settings(self,asset,eyes):
         assert asset is self.active

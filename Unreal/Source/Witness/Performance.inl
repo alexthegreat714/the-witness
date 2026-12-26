@@ -140,6 +140,35 @@
         if(Test)UE_LOG(LogTemp,Display,TEXT("FACIAL sections=%d"),Pieces);
         if(Test)UE_LOG(LogTemp,Display,TEXT("FINGER_RIG active=%d/10"),GrippingHands);
         if(Test)UE_LOG(LogTemp,Display,TEXT("MARKET fitted grooms=%d loom=%d"),GroomCount,FabricCount);
+        // Bodies are posed in the shader, which leaves no motion vectors. Tell the
+        // temporal upscaler, or its anti-flicker pass holds old frames on faces and scarves.
+        TSet<UMaterialInterface*> Posed;
+        int32 Trimmed=0;
+        auto Mark=[&Posed,&Trimmed](const auto& Group)
+        {
+            for(const auto& Piece:Group)if(Piece.IsValid())
+            {
+                auto* C=CastChecked<AStaticMeshActor>(Piece.Get())->GetStaticMeshComponent();
+                for(auto* Mat:C->GetMaterials())if(Mat)
+                {
+                    Posed.Add(Mat);
+                    Mat->GetMaterial()->bHasPixelAnimation=true;
+                    if(auto* Child=::Cast<UMaterialInstance>(Mat))Child->bHasPixelAnimation=true;
+                }
+                Trimmed+=TrimDetail(C);
+                // The distance field only knows the bind pose, and moving it refreshes Lumen's field.
+                C->SetAffectDistanceFieldLighting(false);
+                C->MarkRenderStateDirty();
+            }
+        };
+        for(const auto& Actor:Merchants)
+            for(const auto& Group:Actor.Parts)Mark(Group);
+        for(const auto& Group:Cast)Mark(Group);
+        for(const auto& Group:Extras)Mark(Group);
+        for(const auto& Group:TownParts)Mark(Group);
+        int32 Flagged=0;
+        for(auto* Mat:Posed)Flagged+=Mat->HasPixelAnimation();
+        UE_LOG(LogTemp,Display,TEXT("MARKET posed materials %d of %d, trimmed %d"),Flagged,Posed.Num(),Trimmed);
 #if WITH_EDITOR
         // The uncooked game loads the face and costume materials on demand.
         // Complete their first compilation before showing the player the market.

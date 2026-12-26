@@ -183,7 +183,8 @@
             const FVector Centre=Neck+Skull.RotateVector(Eyes);
             const FTransform FaceWorld(Q,Centre-Q.RotateVector(EyeCentre*Scale),FVector(Scale));
             const FTransform Local=Mesh->GetComponentTransform().GetRelativeTransform(A->GetActorTransform());
-            A->SetActorTransform(Local.Inverse()*FaceWorld,false,nullptr,ETeleportType::TeleportPhysics);
+            const FTransform Next=Local.Inverse()*FaceWorld;
+            A->SetActorTransform(Next,false,nullptr,Leap(A,Next.GetLocation()));
             if(FVector::DistSquared(Mesh->GetComponentTransform().TransformPosition(EyeCentre),Centre)>.16)return false;
             Show(true);
             return true;

@@ -94,6 +94,14 @@ def process(role):
                     raise RuntimeError('Preserved unrelated or older blueprint '+dest)
                 u.log('CHECK preserved existing blueprint '+dest)
                 return
+            # Creator paints a modern vest on the chest unless told otherwise.
+            settings = asset.skin_settings
+            skin = settings.skin
+            skin.show_top_underwear = False
+            settings.skin = skin
+            api.commit_skin_settings(asset,settings)
+            if not all(state()):
+                raise RuntimeError('Skin change dropped the rig or textures of '+role.name)
             mh.finish_character(u,api,asset,role)
             params = u.MetaHumanCharacterEditorBuildParameters()
             params.pipeline_type = u.MetaHumanDefaultPipelineType.OPTIMIZED
@@ -101,9 +109,20 @@ def process(role):
             params.absolute_build_path = '/Game/MetaHumans'
             params.common_folder_path = '/Game/MetaHumans/Common'
             params.enable_wardrobe_item_validation = False
-            api.build_meta_human(character=asset, params=params)
+            try:
+                api.build_meta_human(character=asset, params=params)
+            except RuntimeError as e:
+                # The stock control rig logs this while it is copied, after a good build.
+                if 'Face_ControlBoard_CtrlRig : Cannot break link' not in str(e):
+                    raise
+                u.log_warning('Control rig copy: '+str(e))
             if not lib.does_asset_exist(dest) or not lib.load_blueprint_class(dest):
                 raise RuntimeError('No assembled class '+dest)
+            if not lib.save_directory('/Game/MetaHumans',False,True):
+                raise RuntimeError('Could not save the assembled parts for '+role.name)
+            parts = [p for p in lib.list_assets('/Game/MetaHumans/'+role.name) if 'BP_' not in p]
+            if len(parts)<6:
+                raise RuntimeError('Assembly saved only '+str(len(parts))+' parts for '+role.name)
             assembled = u.load_asset(dest)
             lib.set_metadata_tag(assembled,'WitnessCast',digest)
             save(assembled)
@@ -117,5 +136,7 @@ if Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()!
     raise RuntimeError('Expected the current Witness project')
 if [r.name for r in mh.CAST]!=['Miriam','Widow','Salter','Cook','Clerk']:
     raise RuntimeError('Unexpected market cast')
-for member in (mh.CAST if '-witnessallmarketcast' in flags else mh.CAST[:1]):
+chosen = [r for r in mh.CAST if '-witnessrole='+r.name.lower() in flags]
+for member in (mh.CAST if '-witnessallmarketcast' in flags else chosen or mh.CAST[:1]):
     process(member)
+

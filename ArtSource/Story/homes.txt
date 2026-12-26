@@ -1,0 +1,189 @@
+Everyone in the five other towns, by household, from the storyboard. Name:k, where k is m f grown, o w old, b g a son or daughter at home. Then the trade of the first.
+
+[magdala]
+N1|Nethanel:m Theodora:f Ebed:b Elnaam:b|elder
+N2|Mariam:f|rich
+N3|Shealtiel:m Mariamme:f Tabitha:w Hadassah:f Dorcas:f|rich
+N4|Hananel:o Rufina:f|bath
+N5|Hyrcanus:m Berenice:f Matthias:b Antigonus:b|seller
+N6|Elzaphan:m Lois:f Junia:g|scribe
+N7|Ammishaddai:m Esther:f Hophni:b Azaliah:b|seller
+N8|Paltiel:o Milcah:f|elder
+Q1|Shemaryah:m Dvorah:f Elihu:b Jesse:b|boatman
+Q2|Mered:m Mahalath:f|fisher
+Q3|Yaddua:m Habakkuk:m Zilpah:w|fisher
+Q4|Abishai:m Orpah:f Euodia:g Gomer:g|fisher
+Q5|Jarib:o Jokshan:b Peleg:b|maker
+Q6|Zaccur:m Lucia:f|fisher
+Q7|Jahath:m Sapphira:f Reuel:b Mishael:b|fisher
+Q8|Abdi:m Ephrath:f|boatman
+Q9|Ithamar:m Uzzi:b|fisher
+Q10|Imrah:m Valeria:f Hemdan:b Elah:b|fisher
+Q11|Azaliah:m Jemimah:f|boatman
+Q12|Shobai:m|boatman
+M1|Dan:m Timna:f|seller
+M2|Pagiel:m Marina:f|seller
+M3|Achbor:m Maacah:f|maker
+M4|Ennan:m Ahira:b|maker
+M5|Jonadab:m Claudia:f|seller
+M6|Zuar:m Iscah:f Habaiah:b Hakkoz:b|maker
+M7|Ammihud:m|seller
+M8|Zabdiel:m Cypros:f Ephlal:b|seller
+L1|Hanun:m Alexandra:f Sheal:b Bohan:b|laborer
+L2|Jabal:m Jedidah:f Gemalli:b Asenath:g|maker
+L3|Shedeur:m Zeresh:f|maker
+L4|Malkiel:m Bathsheba:f Tahath:b|maker
+L5|Zalmon:m Kerenhappuch:f Jeziel:b Elon:b|mason
+L6|Rehum:m Naomi:f Bavai:m|laborer
+L7|Jeshaiah:m Oholibamah:f Imri:b|maker
+L8|Hashum:m|wine
+L9|Ahimaaz:o Drusilla:f Hotham:b|idle
+S1|Avner:m Nympha:f Apphia:g Matrona:g|salter
+S2|Zabud:m Syntyche:f|salter
+S3|Jether:m Atia:f Ard:b Eliashib:b|salter
+S4|Jashub:m Justa:f Jaaziah:b Jaroah:b|salter
+S5|Theodosia:f Hattush:m|salter
+S6|Shelesh:m Paulina:f|salter
+S7|Shuthelah:m Thecla:f Shamgar:o|maker
+S8|Gazez:m|salter
+S9|Molid:m Tertia:f|laborer
+X1|Hepher:m Hephzibah:f Ishod:b Zichri:b|farmer
+X2|Ezbon:m Secunda:f|herder
+X3|Abdiel:m Yokheved:f|farmer
+X4|Ezbon:m Iddah:f Harim:b|farmer
+X5|Hosea:o Basemath:f|farmer
+X6|Baruch:m Eli:b|herder
+X7|Elkanah:m Huldah:f|farmer
+
+[tiberias]
+P1|Antipas:m|elder
+P2|Chuza:m Joanna:f|rich
+P3|Glaphyros:m|servant
+P4|Kallisto:f Rhodon:m|cook
+P5|Noa:f|idle
+P6|Lykos:m Hermippos:m|rich
+H1|Dositheos:m Sophronia:f Philippos:b Kyra:g|rich
+H2|Asklepiades:m Onesimos:m|healer
+H3|Phineas:m Shelomith:f Zimran:b Mattathias:b|rich
+H4|Theron:m Euphrosyne:w Kallikles:m Tychikos:m|rich
+H5|Eutychos:m Iphis:f|scribe
+H6|Herakleides:m Pantagathe:f Thaleia:g|maker
+H7|Ananias:m Kyrilla:f Ruhamah:w|rich
+H8|Menandros:m Philippa:f|wine
+C1|Heber:m Ammia:f|seller
+C2|Abdon:m Jehosheba:f Ibneiah:b Jaasau:b|maker
+C3|Simonides:m Lydia:f|maker
+C4|Hashabiah:m Marion:f Hagne:g|cook
+C5|Yeshebeab:m|seller
+C6|Nikanor:m|guard
+C7|Pythion:m Tryphaena:f Demas:b|wine
+L1|Meshullam:m Chava:f Yehoshua:b Bunni:b|elder
+L2|Zenon:m Krispos:m|rich
+L3|Elzabad:m Isidora:f|bath
+L4|Sheshan:m Hazelelponi:f Hattil:b|seller
+L5|Hakupha:m Sambathis:f|seller
+L6|Chloe:f Lamech:m Adva:f|laborer
+L7|Amasai:m Elisa:f|seller
+L8|Ptolemaios:m Kleopatra:f Drakon:b|scribe
+D1|Igal:m Sheerah:f Jaala:b|dyer
+D2|Sheva:m Basilla:f|dyer
+D3|Ziza:m Prima:f Severa:g Oholah:g|dyer
+D4|Machir:m Gilead:m|laborer
+D5|Jeiel:m Rebekah:f Jehu:b Baara:g|mason
+D6|Nephthalim:m Meshullemeth:f Dodo:b Elishua:b|mason
+D7|Onias:m|servant
+G1|Sosias:m Kallias:m Straton:m Kastor:m|guard
+G2|Theudas:m Theophila:f|scribe
+G3|Sabbaios:m Neaera:f|wine
+X1|Ahimelech:o Salampsio:w Shuni:b|bath
+X2|Menekrates:m|healer
+X3|Abda:m Susanna:f|bath
+
+[bethsaida]
+T1|Philokrates:m Eunike:f Dion:b|elder
+T2|Akylas:m Prisca:f|rich
+T3|Zebina:o Sabbatis:f Abiela:g Persis:g|elder
+T4|Hilarion:m Agathe:f|mason
+H1|Hanameel:m Rhoda:f Gaddi:m Pinhas:b Mehitabel:g|idle
+H2|Philip:m Sibbecai:o Marcia:w|fisher
+H3|Hupham:m Marcella:f Jakeh:b Zohar:b|fisher
+H4|Mibsam:m Damaris:f Mishma:b|fisher
+H5|Gaham:m Reumah:f Tahash:b Tahan:b|wine
+H6|Ethni:o Kassia:f|idle
+H7|Zabbai:m Bathshua:f Eshek:b Jidlaph:b|maker
+H8|Hasshub:m Eirene:f|maker
+H9|Jamlech:m Lucilla:f|fisher
+H10|Hiddai:m Shemida:m Hammoleketh:w|fisher
+H11|Nikarete:f Sarra:g Elpida:g|seller
+H12|Elpaal:m Hushim:f Onam:b Jaziz:b|mason
+H13|Hasadiah:m|wine
+H14|Bechorath:m Alexa:f|seller
+H15|Hothir:m Rufa:f Ahban:b|maker
+L1|Shimshai:m|seller
+L2|Nahor:m Jehoaddan:f Ulla:b|fisher
+L3|Raamiah:m Phoebe:f|salter
+L4|Arza:m Zosime:f Tilon:b Ben:b|fisher
+L5|Azrikam:o|idle
+X1|Ahiah:m Shimrith:f Uri:b|herder
+X2|Ishpah:m Hedia:f Japhia:b Alvah:b|farmer
+X3|Bimhal:m Sophia:f|farmer
+X4|Philotas:m|guard
+
+[hippos]
+A1|Aristion:m Nikaso:f Kleon:b|rich
+A2|Hegesias:m Myrrhine:f Glaukos:b Polemon:b|seller
+A3|Demetrios:m Thais:f Korinna:g|seller
+A4|Lysimachos:o Melitta:f|elder
+A5|Apollonios:m Hedyle:f|elder
+A6|Sosibios:m Ianthe:f Akakios:b Nysa:g|seller
+A7|Damon:m Phila:f|wine
+A8|Kallimachos:m Daos:m|scribe
+A9|Pamphilos:m Chrysis:f Hermon:b|maker
+E1|Abgar:m Nanaia:f Maanu:b Taimu:b|wine
+E2|Zabdas:m|guard
+E3|Timoleon:m Archippe:f|rich
+E4|Nikandros:m Erato:f Ktesias:b Menippos:b|maker
+E5|Thrasyllos:m Doris:f|maker
+E6|Mnason:m Stratonike:f Elpis:g|maker
+E7|Bacchios:m|wine
+E8|Lampon:m Sostrate:f|laborer
+W1|Philinos:m Phyllis:f|laborer
+W2|Eumelos:o Pythias:f|idle
+W3|Teukros:m Iris:f|maker
+W4|Chares:m Charinos:m|laborer
+W5|Thyonis:f Pyrrhias:b|servant
+J1|Lemuel:m Babatha:f|seller
+J2|Zimri:m Matred:f|seller
+J3|Hezekiel:m Sabbataia:f Asaph:b Heman:b|maker
+J4|Hosah:m|scribe
+H1|Gidon:m Tryphosa:f|boatman
+H2|Pallu:m Tabea:w|boatman
+H3|Diokles:m Krateia:f Kriton:b Leukippos:b|fisher
+H4|Phormion:m|guard
+H5|Herakleon:m Glykera:f|fisher
+
+[chorazin]
+U1|Ishmael:m Jehudijah:f Joiarib:b|rich
+U2|Nadab:m Ephah:f|rich
+U3|Shaphat:o Mira:g|maker
+U4|Elidad:m Eglah:f Arodi:b Areli:b|farmer
+U5|Shobach:m Shimeath:f|farmer
+U6|Abiasaph:o|idle
+M1|Jehiah:o Michaiah:f|elder
+M2|Ithmah:m Salina:f Ezbai:b Jalon:b|farmer
+M3|Jehallel:m Olympias:f Guni:b Jidbash:b|farmer
+M4|Pelet:m Yehoyishma:f|farmer
+M5|Kushaiah:m Hazzelponi:f|maker
+M6|Euphemia:w Jalam:b Korah:b|idle
+L1|Bezalel:m Amram:m|mason
+L2|Uriel:m Theodote:f|mason
+L3|Lysias:m|guard
+L4|Jeriah:m Hagar:f|wine
+L5|Talmon:m Shiza:m|laborer
+L6|Medad:m Malkah:f Michri:b|maker
+L7|Beor:m Galla:f|maker
+X1|Bela'el:m Noadiah:f Mizzah:b Nahath:b|farmer
+X2|Huppah:m Megiste:f|herder
+X3|Ahlab:m Shappira:f|guard
+X4|Zadok:m Peninnah:f Micah:b|farmer
+X5|Shamma:m|farmer

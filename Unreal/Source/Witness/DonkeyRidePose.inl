@@ -86,6 +86,7 @@ void FitDonkeyReins(const FVector& Origin,const FQuat& Forward,const FVector& Bo
     auto* Lines=DonkeyLines.Get();
     if(Lines)Lines->SetVisibility(Riding);
     FWeave Cords;
+    Cords.Posed=Lines && Lines->GetNumSections()>0;
     for(int I=0;I<2;++I)
     {
         const double Side=I?1.:-1.;

@@ -43,7 +43,7 @@ def resident_arm(style, sign, shoulder, a):
     reach=.5+.5*cos(a+.35)
     if active:
         forward=-3.35+reach*(12.0 if speaker else 10.3)+1.55*sin(a-.46)
-        outer=6.65+(4.4 if speaker else 1.85)*reach+1.1*sin(a+.6)
+        outer=3.9+(5.2 if speaker else 2.6)*reach+1.1*sin(a+.6)
         angle=.38+reach*(1.55 if speaker else 1.26)+.083*sin(a)
         inward=(-.11 if speaker else -.04)+reach*(.27 if speaker else .52)
     else:
@@ -57,10 +57,10 @@ def resident_arm(style, sign, shoulder, a):
         }[style]
         bend=.5+.5*cos(a+.35-delay)
         forward=trail+3.6*bend+1.55*sin(a+.05)
-        outer=6.1+flare+.9*sin(a-.28)+2.8*bend
+        outer=4.3+flare+.9*sin(a-.28)+2.8*bend
         angle=base+fold*bend+.055*sin(a+.3)
         inward=-.19+(.65 if style==2 else .43)*bend
-    outer+=3.2 if style==2 else 1.7
+    outer+=2.1 if style==2 else .6
     elbow=plus(shoulder,(forward,sign*outer,-sqrt(29.4**2-forward**2-outer**2)))
     wrist=plus(elbow,scale((sin(angle)*cos(inward),-sign*sin(angle)*sin(inward),-cos(angle)),25.25))
     return elbow,wrist
@@ -106,7 +106,7 @@ def pose(kind,style,t,phase,detail=None):
     if detail:detail.garments(style,a,spine,cloth,stripe)
     else:patch(robe,64,14,fabric)
     for dz in [93,95,97]:
-        cord(body,[plus(spine(dz),(13.4*cos(j*pi/21),19.5*sin(j*pi/21),1.3*sin(j*pi/21))) for j in range(43)],1.1,(.138,.073,.029))
+        cord(body,[plus(spine(dz),((11.7 if detail else 13.4)*cos(j*pi/21),(15.6 if detail else 19.5)*sin(j*pi/21),1.3*sin(j*pi/21))) for j in range(43)],1.1,(.138,.073,.029))
     # Elbows solve a fixed length triangle between the shoulder and moving wrist.
     tips=[]
     for sign in [-1,1]:

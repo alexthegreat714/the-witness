@@ -64,6 +64,12 @@ From the standalone map press **9**, then **E** to confirm. The journey takes th
 
 You can finish more than one new lesson in a day. Only one can raise Intelligence in 24 hours. At the west gate press **E** to leave. Sleep at home or do other work before returning for practice. Check **J**, then **5**, for the time remaining. Scripted travel and story cuts do not refresh training.
 
+### Pacing
+
+[GTA Base](https://www.gtabase.com/gta-6/articles/how-to-work-out-in-gta-6) reports a day between workouts. [Tech4Gamers](https://gta.tech4gamers.com/gta-6/guides/fitness-decay/) describes physical gains fading over several missed days and Focus holding steady. These are player observations. The Witness uses its own values for food, recovery, training and study.
+
+Starting at 55, a trait needs three successful training days to reach 70 and nine to reach 100. A full day takes 72 minutes of ordinary play. Sleep also counts. Missing one day costs no capacity. A late meal can restore the points you need to work even when the next training gain is hours away.
+
 ## A place to sleep
 
 Press **T** outdoors to mark your local lodging. Follow the gold arrow and the distance to its entrance. A second **T** clears the route. Time passes as you travel. Enter the marked door on foot with **E**.
@@ -129,3 +135,19 @@ Free travel returns at the Pentecost page. Reloading a save and returning from a
 - Sunset and the Sabbath · Lev 23:32, Neh 13:19
 
 The fixed hours, pace of play and villagers' schedules are design choices. [Kalam Regular](https://github.com/google/fonts/tree/main/ofl/kalam) is bundled under the [SIL Open Font License](../Unreal/Content/Lettering/Kalam-OFL.txt).
+
+## Checks
+
+Run `python Tools/verify_sun.py --editor-null --lighting` to switch lighting outdoors and in a lodging, reload the saved preference and check that the camera and time do not drift in Settings. Run `python Tools/verify_sun.py --lighting` through the desktop gateway for the staged Windows game. The rendered comparison uses `python Tools/house_lighting.py --play --fixtures` through the same gateway, then `python Tools/house_lighting.py --check Captures/<take>/session.log --fixtures`. The stills use the older house tour’s 76° lens. Add `--player-lens` for regular first person.
+
+Run `python Tools/verify_sun.py --editor-null --ride` for a fixed-step ride home, including the mounted and across-room restrictions. It opens the journal and map at the mattress to check that neither can commit a wake time. Use `python Tools/verify_sun.py --ride` through the approved desktop gateway for the staged Windows player. The separate recording route is `python Tools/ride_home.py --film --play` through the same gateway.
+
+Run `python Tools/verify_sun.py --editor-null` for the three camera views, blocked sunlight, journal pause and two sunset transitions. Use `python Tools/test_roads_game.py --night --full --pentecost` for the entire fisherman route and `python Tools/test_roads_game.py --feast` for the Cana detour. The rendered route is `Tools/sun_reel.py --play` through the approved desktop gateway.
+
+Run `python Tools/test_life_revisit.py` to continue the first visit through the free meal at home, two sleeps, the fourth case and a second trip home in an isolated Unreal session. Run `python Tools/test_life_roads.py` as the student and add `--recruit` for the auxiliary. Both leave a case unfinished at the Jordan, work in Magdala and return to the correct desk.
+
+Run `python Tools/test_banks.py --traits` for meals, growth, decay, recovery, study and save compatibility. Run `python Tools/test_life_game.py` for an isolated bakery delivery, travel, nine study decisions, reload and return. Run `python Tools/test_banks.py --atlas` for the saved survey and marker data. Run `python Tools/test_atlas_game.py` after compiling the Unreal module to check interactions, fog, filtering, guidance and reloading in an isolated campaign.
+
+Run `python Tools/test_banks.py --time` and `python Tools/test_banks.py --sleep` for calendar boundaries, appointments, sleep and saves. After rebuilding the Unreal module, run `python Tools/test_hours_game.py` to walk home, use the room, sleep and return to market in an isolated session. The render route is `--market --hours` in `Tools/capture_witness.py`. Add `--check-door` for the second trip.
+
+Run `python Tools/test_lodging_game.py` for the Jordan and western road. Add `--story` for both ends of the Arbel climb and the Tiberias mission. Use `--market --hours --home-film` for the shorter 24 fps home tour.

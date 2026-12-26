@@ -200,7 +200,7 @@
         // The bakery parcel uses an independent hand-bound carrying arc.
         if(InMotion>0. && Parcel)
         {
-            const double Gait=LaneWalk[Local].Travel*(2.*UE_DOUBLE_PI/104.);
+            const double Gait=LaneWalk[Local].Cycle()*2.*UE_DOUBLE_PI;
             const double LowArc=UE_DOUBLE_PI-.35-Model*1.71+.89*FMath::Sin(Gait-.21);
             S=FMath::Lerp(S,.94*FMath::Sin(LowArc),InMotion);
             C=FMath::Lerp(C,.94*FMath::Cos(LowArc),InMotion);
@@ -347,25 +347,21 @@
             Values[9]-=float(PivotStep.Drop*.42*Lead);
             Look[5]=float(FMath::Clamp(double(Look[5])+PivotStep.Eye,-.15,.15));
         }
-        for(const auto& P:Parts)if(P.IsValid())
+        if(Fresh || Watched(Parts))for(const auto& P:Parts)if(P.IsValid())
         {
             auto* Comp=CastChecked<AStaticMeshActor>(P.Get())->GetStaticMeshComponent();
-            if(BodyRig && Comp->GetStaticMesh())
+            const int Kind=PartKind(Comp->GetStaticMesh());
+            if(BodyRig && Kind&GripPart)
             {
-                const FString Piece=Comp->GetStaticMesh()->GetName();
-                if(Piece.Contains(TEXT("_Hands_")) || Piece.EndsWith(TEXT("_Retouched_Cloth")))
-                {
-                    Comp->SetCustomPrimitiveDataFloatArray(0,MakeArrayView(BodyRig->Pose));
-                    if(Fresh)Comp->SetBoundsScale(2.45f);
-                    ++BodyRig->Pieces;
-                }
+                Comp->SetCustomPrimitiveDataFloatArray(0,MakeArrayView(BodyRig->Pose));
+                if(Fresh)Comp->SetBoundsScale(2.45f);
+                ++BodyRig->Pieces;
             }
-            if(Ambient && Campaign && Comp->GetStaticMesh())
+            if(Ambient && Campaign)
             {
-                const FString Name=Comp->GetStaticMesh()->GetName();
-                if(Name.StartsWith(TEXT("SM_Resident")) || Name.EndsWith(TEXT("_Face_Iris")))
+                if(Kind&FacePart)
                     Comp->SetCustomPrimitiveDataFloatArray(0,MakeArrayView(Look));
-                else if(Name.Contains(TEXT("_Residents_Skin")))
+                else if(Kind&SkinPart)
                     Comp->SetCustomPrimitiveDataFloatArray(0,MakeArrayView(Look,3));
             }
             Comp->SetCustomPrimitiveDataFloatArray(17,MakeArrayView(Values));

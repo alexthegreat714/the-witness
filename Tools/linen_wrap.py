@@ -10,13 +10,12 @@ from galilee_model import patch, tint
 from harbor_people import robe
 
 
-# Flax dye, woven selvedge, handedness, half-angle of the nape panel,
-# height of the folded band and length of the free end, in centimetres.
+# Flax dye and woven selvedge.
 WRAPS = {
-    0: ((.326,.224,.139), (.181,.101,.063),  1, 1.00, 5.35, 13.9),
-    2: ((.382,.321,.227), (.105,.150,.139), -1, 1.98, 5.12, 22.4),
-    4: ((.427,.351,.253), (.216,.144,.092), -1, 1.27, 6.02, 18.0),
-    6: ((.231,.163,.099), (.130,.092,.071),  1,  .86, 3.94, 12.2),
+    0: ((.326,.224,.139), (.181,.101,.063)),
+    2: ((.382,.321,.227), (.105,.150,.139)),
+    4: ((.427,.351,.253), (.216,.144,.092)),
+    6: ((.231,.163,.099), (.130,.092,.071)),
 }
 
 
@@ -24,48 +23,85 @@ def _crease(x):
     return exp(-x*x)
 
 
-def _headcloth(head, a, flax, edge):
-    """A single folded rectangle over the crown, breaking beside the cheeks.
+def _rows(x, table):
+    for (x0,y0),(x1,y1) in zip(table,table[1:]):
+        if x<=x1:
+            t=max(0.,(x-x0)/(x1-x0))
+            return y0+(y1-y0)*t*t*(3-2*t)
+    return table[-1][1]
 
-    Each course runs from one free edge around the back to the opposite edge.
-    The two ends meet above the forehead and the bottom falls into the scarf.
+
+# Fall below the ears in centimetres, half angle of the opening by height,
+# spread at the shoulders, and the height of a twisted band (None without one).
+DRAPES = {
+    0: (30., ((-14.,1.75),(2.,1.62),(11.,1.52),(16.,1.40),(19.4,1.16),(21.3,.80),(22.3,.02),(29.,0.)), .75, 20.9),
+    2: (38., ((-2.,.68),(4.,.88),(10.,1.10),(16.,1.24),(20.5,1.10),(23.6,.74),(25.4,.02),(29.,0.)), 1., None),
+    4: (36., ((-20.,1.45),(0.,1.50),(11.,1.46),(16.,1.38),(19.2,1.14),(21.,.78),(22.,.02),(29.,0.)), 1., 20.6),
+    6: (11.5, ((-2.,2.4),(9.,2.1),(14.,1.72),(17.,1.42),(19.,1.14),(20.7,.76),(21.7,.02),(29.,0.)), -1.1, None),
+}
+
+
+def _headcloth(i, head, a, flax, edge):
+    """A long linen veil laid over the hair. It rests on the crown, falls close
+    past the temples and breaks into folds over the shoulders and nape.
+
+    Each course runs from one free edge around the back to the other edge.
     """
     n,rows=112,54
+    length,opening,spread,band=DRAPES[i]
     def surface(u,v):
         s=2*u-1
-        # Parameterize the top as an ellipse, continuing vertically at the ear.
-        angle=max(0.,(v-.57)/.43)*(pi*.5-.026)
+        angle=max(0.,(v-.50)/.50)*(pi*.5-.026)
         r=cos(angle)
-        z=18.3+10.55*sin(angle)-max(0.,.57-v)*34.
-        # The opening is rounded across the brow, tapering at the temple.
-        mouth=min(1.,max(0.,(22.14-z)/6.52))
-        jaw=min(1.,max(0.,(14.-z)/14.))
-        cut=1.29*sqrt(mouth*(2.-mouth))-.24*jaw
+        z=17.4+11.5*sin(angle)-max(0.,.50-v)*2.*length*.5
+        z0=z
+        # Half angle of the opening: set back on the hair, close at the cheek,
+        # drawn together again below the chin.
+        cut=_rows(z,opening)
         theta=pi+(pi-cut)*s
-        lift=sin(theta*1.5+.83*v)*sin(theta*.5)**2
-        roll=min(1.,max(0.,(v-.59)*3.3))
-        free=1.-roll*roll*(3.-2.*roll)
-        fold=theta+.084*sin(3*theta+v*2.8)+.23*v
-        pinch=sin(10*fold)+.63*sin(16*fold+.82)+.35*sin(23*fold-2*v)
+        c,q=cos(theta),sin(theta)
+        front,back=max(0.,c),max(0.,-c)
+        low=min(1.,max(0.,(17.4-z)/19.))
         hem=1-abs(s)
-        binding=.32*_crease((hem-.027)/.027)-.18*_crease((hem-.068)/.023)
-        relief=free*(.57*pinch+.37*lift)+binding*min(1.,cut*4.)
-        fall=jaw*jaw*(3.-2.*jaw)
-        # Give the back of the linen weight, with one corner over the collar.
-        x=1.41+r*(11.57+relief+fall*2.41)*cos(theta)
-        y=r*(9.62+.72*relief+fall*2.74)*sin(theta)
-        y+=r*(.53*roll+.81*fall+.21*fall*sin(a))
-        x+=fall*(1.33*s+.34*sin(4*theta+a))
-        z+=r*(.73*sin(theta+.41)+.49*relief+.88*sin(2*theta+v)*roll)
-        z-=fall*(4.18+1.58*s+2.47*max(0.,cos(theta)))
-        # Two narrow colored warp strands and a shadowed return on both hems.
-        yarn=edge if round(hem*n/2) in (1,3) and cut>0 else flax
-        tone=.91+.19*relief-.15*_crease((hem-.064)/.027)*free-.18*fall
-        return (*head((x,y,z)),u*2.25,.51+v*1.18,tint(yarn,tone))
+        # Smooth over the crown. Folds begin where the cloth leaves the head.
+        loose=min(1.,max(0.,(22.5-z)/15.))**1.25
+        w=theta+.16*sin(2*theta+.7)+.05*sin(5*theta)+.10*low*sin(a+theta)
+        ridge=.5+.5*sin(7*w+.07*z+i)
+        fold=1.9*ridge**.62-1.15+.38*sin(15*w+1.1)
+        relief=loose*(1.15*fold)*(.35+.65*min(1.,hem*7.))
+        # Slack between the crown and the nape, pulled up at the temples.
+        relief+=.30*sin(.62*z+2.6*abs(q)+.8)*(1.-loose)*min(1.,max(0.,(26.5-z)/6.))
+        # Follow the narrow jaw at the opening and spread over the shoulders.
+        side=8.75-1.35*front*min(1.,max(0.,(18.-z)/8.))*(1.-low)+3.3*spread*low**1.4
+        depth=11.25+.45*back+1.9*spread*low**1.5*back
+        if band:
+            # The band gathers the crown into short tucks above it.
+            relief+=.42*(.5+.5*sin(19*theta+2.*sin(3*theta)))**.7*_crease((z-band-2.4)/2.2)
+        relief+=.5*sin(1.6*c*3+2.2*q+i)*sin(angle*2.)**2
+        x=1.41+r*(depth+relief)*c
+        y=r*(side+.85*relief+.25*sin(a)*low)*q
+        z+=r*(.35*sin(2*theta+.4)+.25*relief)-1.6*low*back-.8*low*s
+        # Room for the hair above the ears.
+        full=.85*_crease((z-17.5)/4.2)*min(1.,2.2-abs(c)*1.2)
+        x+=full*c
+        y+=full*q
+        # A soft turned edge, not a brim.
+        roll=_crease((hem-.02)/.02)*min(1.,cut*3.)
+        x+=.18*roll*c
+        y+=.18*roll*q
+        k=round(hem*n/2)
+        # The ears push nothing out. The cloth hangs over them.
+        if z>19.3:x,y,z=over(i,x,y,z,.75*min(1.,(z-19.3)/1.2))
+        yarn=edge if k in (2,3,5) and cut>.03 else flax
+        # The dye stays put while the folds move.
+        still=theta+.16*sin(2*theta+.7)+.05*sin(5*theta)
+        worn=loose*(1.9*(.5+.5*sin(7*still+.07*z0+i))**.62-1.15)*(.35+.65*min(1.,hem*7.))
+        tone=.95+.17*worn-.10*_crease((hem-.05)/.02)
+        return (*head((x,y,z)),u*2.25,.51+v*1.18,tint(yarn,max(.5,tone)))
     patch(robe,n,rows,surface)
     verts,uv,col,faces=model.groups[robe]
     pole=len(verts)
-    verts.append(head((1.41,0.,28.85)))
+    verts.append(head((1.41,0.,28.9)))
     uv.append((1.125,1.72))
     col.append(tint(flax,.91))
     for j in range(pole-n-1,pole-1):
@@ -80,116 +116,36 @@ def _headcloth(head, a, flax, edge):
         patch(robe,35,2,underside,reverse=side==0)
 
 
+def over(i,x,y,z,gap):
+    from resident_groom import clear
+    return clear(i,x,y,z,gap)
+
+
+def _band(i, head, flax, edge):
+    """Two twisted strands of cloth hold the veil above the ears."""
+    height=DRAPES[i][3]
+    rz=sqrt(max(.05,1.-((height-17.4)/11.5)**2))
+    def ring(u,v):
+        t,w=u*tau,v*tau
+        twist=.92+.17*abs(sin(w+7*t))
+        z=height+1.25*cos(t)+.35*sin(2*t+i)
+        r=sqrt(max(.05,1.-(max(0.,z-17.4)/11.5)**2))/rz
+        depth,side=(11.25*rz)*r+.42,(8.75*rz)*r+.46
+        x=1.41+(depth+.72*twist*cos(w))*cos(t)
+        y=(side+.72*twist*cos(w))*sin(t)
+        return (*head((x,y,z+1.02*twist*sin(w))),u*2.4,.5+.2*v,
+                tint(edge,1.25*(.62+.5*abs(sin(w+7*t)))))
+    patch(robe,120,14,ring,reverse=True)
+
+
 def headgear(i, head, a):
     """Append the wrap to Residents_Cloth in the same order for all pose samples."""
     if i not in WRAPS:
         return
-    flax, edge, hand, spread, height, length = WRAPS[i]
-    if i == 2:
-        return _headcloth(head,a,flax,edge)
-    rx = 11.92
-    ry = 9.42 if i == 0 else 9.04
-    rz = 11.20 + (.34 if i == 4 else 0.)
-    center = 1.44
-    phase = .91*i
-
-    def hem(t):
-        # An exposed forehead and a low edge which turns down behind the ear.
-        return (17.2 + 3.78*max(0.,cos(t))**1.6 + .52*hand*sin(t)
-                + .33*cos(2*t+phase) + .16*sin(5*t-.81))
-
-    def gather(t):
-        # Narrow tucks between broader gathered folds, strongest at the back.
-        curve = 7*t + .83*sin(3*t+phase) + phase
-        return (.36*sin(curve) + .18*cos(13*t+phase) - .24*_crease(cos(curve*.5)/.28)
-                + .075*sin(21*t-1.67))
-
-    def crown(u,v):
-        t = (u-.5)*tau
-        bottom = hem(t) + .42
-        # Leave a small final ring for the closing fan. No degenerate pole.
-        phi = v*(pi*.5-.019)
-        c, s = cos(phi), sin(phi)
-        crease = gather(t + hand*.64*s)
-        f = (.74-.24*cos(t))*crease
-        z = 18.2 + rz*s + (bottom-18.2)*c*c + f*s*c
-        r = c*sqrt(1.-((bottom-18.2)/rz)**2)
-        tuck_front = .39*max(0.,cos(t))**3
-        x = center + (rx+f-tuck_front)*cos(t)*r - (.52+.29*cos(phase))*s*s
-        # The net mender's low band exposes the root of his left temple curl.
-        tuck = .76*_crease((z-20.96)/1.4)*_crease((t+1.33)/.56) if i==6 else 0.
-        y = (ry+f+tuck)*sin(t)*r + hand*.53*s*s
-        return (*head((x,y,z)),u*2.,.62+.65*v,tint(flax,.90+.32*f+.07*s))
-
-    n,rows = 80,18
-    patch(robe,n,rows,crown)
-    verts,uv,col,faces = model.groups[robe]
-    pole = len(verts)
-    verts.append(head((center-.52-.29*cos(phase),hand*.53,18.2+rz)))
-    uv.append((1.,1.28))
-    col.append(tint(flax,.97))
-    for j in range(pole-1-n,pole-1):
-        faces.append((j,pole,j+1))
-
-    def binding(u,v):
-        t = (u-.5)*tau
-        side = hand*sin(t)
-        z = hem(t) + (height-.48*cos(t)+.39*cos(3*t+phase))*v
-        # A crossing fold with its own ridge and shaded underturn. Keep it
-        # continuous around the temple, winding up from one side to the other.
-        line = .38 + .22*side + .061*sin(3*t+phase)
-        other = .76 - .095*side + .046*cos(4*t+phase)
-        relief = .43*_crease((v-line-.097)/.108) - .20*_crease((v-line)/.054)
-        valley = _crease((v-line)/.065)
-        if i in (0,4):
-            relief += .31*_crease((v-other-.089)/.12) - .13*_crease((v-other)/.064)
-            valley += .86*_crease((v-other)/.069)
-        relief += .37*_crease((v-.095)/.085) + .26*gather(t+.28*v)
-        turn = _crease(v/.042)+_crease((v-1.)/.068)
-        r = sqrt(1.-(max(0.,z-18.2)/rz)**2)
-        lift = .65 + relief - .91*turn-.41*max(0.,cos(t))**3
-        # The temple curls are wider than the underlying cranium.
-        extra = .40*_crease((z-19.)/3.)
-        x = center + (rx*r+lift)*cos(t)
-        y = (ry*r+lift+extra)*sin(t)
-        dye = edge if round(v*24)==3 else flax
-        shade = .96 + .20*relief - .30*valley - .25*turn
-        return (*head((x,y,z)),u*2.,.55+.18*v,tint(dye,shade))
-
-    patch(robe,96,24,binding)
-
-    # The back panel starts inside the binding. Unpin it gradually below
-    # the band, gather it at the nape and tuck it into the collar.
-    cols,rows = 48,22
-    def veil(u,v):
-        d = 2*u-1
-        bias = .43*hand
-        t = pi + spread*d*(1.-.19*v+.057*sin(5.*v+phase)) + bias*v
-        theta = 31*u + .93*sin(8*u+2.3*v) + .71*sin(6*v+phase)
-        fold = .74*sin(theta) + .30*sin(1.93*theta-.5*v) + .29*cos(12*u-3*v)
-        swell = min(1.,v*5.)
-        tuck = v**4
-        offset = swell*(.76 + .78*fold + .24*sin(6.*u+4.*v)) - .55*(1.-swell)
-        x = center + (rx+offset-3.4*tuck)*cos(t) - .53*v
-        y = (ry+offset+.49-.94*tuck)*sin(t) + .36*v*v*sin(a+phase)
-        z = 20.96 - length*v + .46*sin(3.*t+phase) + .54*v*fold
-        z += 1.49*v*d*hand + .87*v*d*d
-        rim = round(cols*min(u,1.-u))
-        shade = .97+.19*fold-.18*_crease((rim-2)/1.05)-.25*tuck
-        color = edge if rim in (1,4) else flax
-        return (*head((x,y,z)),1.32*u,.6+v*.74,tint(color,shade))
-
-    patch(robe,cols,rows,veil,reverse=True)
-    for side in (0,1):
-        def foldback(u,v):
-            x,y,z,s,t,c = veil(side,u)
-            # Return the narrow front edge toward the hair. Work in the same
-            # head transform so the fold turns together with the rest of the veil.
-            origin = head((0.,0.,0.))
-            inner = head((-.48*v,(2*side-1)*.42*v,-.1*v))
-            return (x+inner[0]-origin[0],y+inner[1]-origin[1],z+inner[2]-origin[2],
-                    s+.032*v,t,tint(c,.74))
-        patch(robe,rows,2,foldback,reverse=side==0)
+    flax, edge = WRAPS[i]
+    _headcloth(i,head,a,flax,edge)
+    if DRAPES[i][3]:
+        _band(i,head,flax,edge)
 
 
 def _verify():
@@ -200,7 +156,7 @@ def _verify():
     import villagers as cast
 
     rig = SimpleNamespace(SKIN=cast.SKIN,HAIR=cast.HAIR,
-                          arm=lambda *args,**kwargs: args[4], garments=lambda *args: None,
+                          arm=lambda *args,**kwargs: (args[4],args[4]), garments=lambda *args: None,
                           portrait=lambda i,head,a,*args: headgear(i,head,a))
     def harmonics(t):
         return np.column_stack([np.ones_like(t),np.sin(t),np.cos(t),np.sin(t*2),np.cos(t*2)])

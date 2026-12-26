@@ -8,6 +8,10 @@ if script.name=='market_assembly.py':
     private.mkdir(exist_ok=True,parents=True)
     log=private/'market_assembly.log'
 args=['D:/Games/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe',str(root/'Unreal/Witness.uproject'),'-run=pythonscript','-script='+str(script),'-EnablePlugins=GeometryScripting','-nullrhi','-nosound','-unattended','-nop4','-stdout','-NoSplash','-NoShaderCompile','-NoTrace','-abslog='+str(log),'-forcelogflush']
+if script.name.startswith('villager_'):
+    args.extend('-WitnessRole='+a[7:] for a in sys.argv if a.startswith('--role='))
+    args.extend('-VillagerPart='+a[7:] for a in sys.argv if a.startswith('--part='))
+    args[4]='-EnablePlugins=GeometryScripting,MetaHumanCharacter,PythonScriptPlugin'
 if script.name in ('market_metahumans.py','market_assembly.py','market_studio.py'):
     args[4]='-EnablePlugins=GeometryScripting,MetaHumanCharacter,PythonScriptPlugin'
     if script.name=='market_metahumans.py':
@@ -17,6 +21,7 @@ if script.name in ('market_metahumans.py','market_assembly.py','market_studio.py
         if '--stage' in sys.argv and script.name=='market_assembly.py':args.append('-WitnessStageMarketCast')
         if '--epic' in sys.argv and script.name=='market_assembly.py':args.append('-WitnessEpicMarketRig')
         if '--all' in sys.argv:args.append('-WitnessAllMarketCast')
+        args.extend('-WitnessRole='+a[7:] for a in sys.argv if a.startswith('--role='))
         if '--build' in sys.argv or script.name=='market_studio.py':
             import os
             sys.path.insert(0,str(root.parents[1]))
@@ -29,7 +34,8 @@ if script.name in ('market_metahumans.py','market_assembly.py','market_studio.py
             args.remove('-NoShaderCompile')
             args.extend(['-WitnessBuildMarketCast','-RenderOffscreen','-AllowCommandletRendering','-corelimit=6','-NoLoadingScreen'])
             args[2:2]=['/Engine/Maps/Entry']
-            if script.name=='market_studio.py':
+            # Creator bakes its textures only in a full editor, never in a commandlet.
+            if script.name=='market_studio.py' or '--build' in sys.argv:
                 studio=root/'Unreal/Saved/MarketGaze/StudioUser'
                 studio.mkdir(parents=True,exist_ok=True)
                 args[3:5]=['-ExecutePythonScript='+str(script),'-UserDir='+studio.as_posix(),

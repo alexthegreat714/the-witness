@@ -96,7 +96,7 @@
             for(auto& Part:Extras[J])if(Part.IsValid())
             {
                 Part->SetActorHiddenInGame(!Tale.Daylight());
-                Part->SetActorLocationAndRotation(Place,Rot,false,nullptr,ETeleportType::TeleportPhysics);
+                Part->SetActorLocationAndRotation(Place,Rot,false,nullptr,Leap(Part.Get(),Place));
             }
         }
     }

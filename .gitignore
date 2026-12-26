@@ -43,3 +43,15 @@ Captures/*/*
 /Tools/verify_package.py
 /Tools/check_public_launcher.py
 /Tools/sky_package.py
+
+/Unreal/Saved/
+/Unreal/Intermediate/
+/Unreal/Binaries/
+/Unreal/DerivedDataCache/
+/Unreal/Content/MetaHumans/
+/Unreal/Content/LakeRegion/People/
+/ArtSource/Villager/
+/Tools/ways/logs/
+/Tools/progress_page.py
+/Tools/progress_page.html
+/Unreal/Plugins/Inkpot/ThirdParty/InkCommandLine/windows/

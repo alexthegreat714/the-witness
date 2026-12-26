@@ -1,6 +1,6 @@
 # The fisherman’s son • Dialogue performance
 
-[Watch the market in Unreal](../Captures/The-Witness-Market-Performances.mp4)
+[Market close-ups](../Captures/Fisher-Voices/The-Witness-Market-Closeups.mp4) · [Five missions](../Captures/Fisher-Voices/Five-missions.mp3)
 
 The cast uses temporary English Kokoro voices. The game loads cooked sound waves, so it needs no speech service. Use V to replay a marked line. Taking an action can interrupt a line. Offscreen lines still play and some encounters still use text.
 
@@ -42,6 +42,8 @@ python -B Tools/test_street_game.py
 python -B Tools/test_street_game.py --join
 ```
 
+For a visual review, use the approved capture runner with `Tools/tailor_reel.py --play --film --hd`. Export with `python -B Tools/tailor_movie.py Captures/<take> <destination>`. The six camera takes use fixed steps at 24 fps and an offline ambience mix. They show the game models in motion and do not measure frame rate on a player's PC.
+
 ## Local rebuild
 
 Run from the game folder with the existing VoiceEnv, local Kokoro files and MPFB sources. The speech pipeline checks the script against ArtSource/FisherVoice/cast.json before promoting audio. Review script changes separately when adding or removing lines.
@@ -60,7 +62,7 @@ Skip both face asset steps for audio-only changes. The face installer updates ma
 
 ## Market hands and expression pass
 
-The five market actors use the original forearm topology. Each side has three additional poses baked from MPFB finger bones. The native solver mixes these poses for invitations, offers, counting, pointing and refusals. Facial parameters occupy primitive data slots 0–9, footfalls use 10–16 and hand poses use 17–19. The merchant iris meshes move with fast gaze changes before the head catches up. Blink and gaze timing use independent seeded clocks. The other residents retain their original iris setup.
+The five market actors use the original forearm topology. Each side has three additional poses baked from MPFB finger bones. The native solver mixes these poses for invitations, offers, counting, pointing and refusals. On the residents, mesh sections have different parameter layouts. Their shared pose occupies primitive data slots 17–35, with forward lean, lateral shift, rib turn and roll in 32–35. Merchant hands have their own controls in 17–19. Blink and gaze timing use independent seeded clocks.
 
 Run `python Tools/cast_life.py` after baking the market. Then run `python Tools/cast_life_test.py` to check wrist seams, pose blending, triangle areas and custom shader syntax with the Windows SDK. The seven-pass Unreal installer calls `cast_life.install()` after the original performance bank has been installed. This refreshes cast materials and adds ten new meshes. Recompile the native module for the new hand controls. A preview should log `FINGER_RIG active=10/10`. Look for the clerk bending three fingers when he counts and Miriam indicating the counter with an extended index finger.
 

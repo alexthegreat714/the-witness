@@ -1,5 +1,5 @@
     // Preferences are separate from save games and from the exposure / light switch.
-    bool HardwareLumen=false,GraphicsSaveFailed=false,SampleFrames=false;
+    bool HardwareLumen=false,GraphicsSaveFailed=false,SampleFrames=false,Indoors=false;
     int32 DisplayWarmup=0;
     int32 SampleIndex=0;
     double LastFrameSeconds=0.;
@@ -72,9 +72,18 @@
         Apply(TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectionalMoving"),LeanMode?.35f:UltraMode?-1.f:-.5f);
         Apply(TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"),LeanMode?4:8);
         Apply(TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"),LeanMode?2:UltraMode?6:4);
+        // Long rays step over thin leaves, and tree shade on people turns to speckle.
+        Apply(TEXT("r.Shadow.Virtual.SMRT.RayLengthScaleDirectional"),.35f);
         Apply(TEXT("r.Shadow.Virtual.SMRT.RayCountLocal"),LeanMode?2:4);
+        // Balanced has no bounce light outdoors. Darker shade, about 10 FPS more.
+        // In a house it is all that lights the side facing away from the lamp.
+        Indoors=Tale.BedSite!=0;
+        Apply(TEXT("r.DynamicGlobalIlluminationMethod"),LeanMode && !Indoors?0:1);
+        Apply(TEXT("r.ReflectionMethod"),LeanMode && !Indoors?2:1);
         Apply(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"),LeanMode?32:16);
         Apply(TEXT("r.Lumen.Reflections.DownsampleFactor"),LeanMode?2:1);
+        // Bounce light inside haze and water. No visible difference by day; about half a millisecond of GPU.
+        Apply(TEXT("r.Lumen.TranslucencyVolume.Enable"),UltraMode?1:0);
         // The first frames populate mesh cards and the ray tracing scene. Start a
         // saved Ultra session with software lighting until these have settled.
         const bool Trace=UltraMode && Supported && DisplayWarmup<=0;
@@ -86,7 +95,8 @@
             UE_LOG(LogTemp,Display,TEXT("WITNESS light ready tier=%d hwrt=%d"),GraphicsTier,int(HardwareLumen));
             return;
         }
-        Apply(TEXT("r.SSS.Scale"),LeanMode?0.f:1.f);
+        // The skin profile spreads red light centimetres past a shadow edge at full scale.
+        Apply(TEXT("r.SSS.Scale"),LeanMode?0.f:.2f);
         Apply(TEXT("r.SSS.SampleSet"),GraphicsTier);
         Apply(TEXT("r.SSS.HalfRes"),UltraMode?0:1);
         Apply(TEXT("r.MaxAnisotropy"),LeanMode?4:UltraMode?16:8);
@@ -95,6 +105,20 @@
         MarketFlora::Apply(World,GraphicsTier);
         UE_LOG(LogTemp,Display,TEXT("WITNESS quality=%d hwrt=%d capable=%d streaming=%d saved=%d"),
             GraphicsTier,int(HardwareLumen),int(Supported),int(Streaming),ReadQuality());
+    }
+    // Only these two at a doorway. Setting the hardware Lumen control again rebuilds
+    // the scene, and a room that was just built vanishes while it does.
+    void BalancedBounce()
+    {
+        Indoors=Tale.BedSite!=0;
+        auto Put=[](const TCHAR* Name,int32 Number)
+        {
+            if(auto* Var=IConsoleManager::Get().FindConsoleVariable(Name))
+                Var->Set(Number,ECVF_SetByGameOverride,FName(TEXT("WitnessQuality")));
+        };
+        Put(TEXT("r.DynamicGlobalIlluminationMethod"),Indoors?1:0);
+        Put(TEXT("r.ReflectionMethod"),Indoors?1:2);
+        UE_LOG(LogTemp,Display,TEXT("WITNESS bounce=%d"),int(Indoors));
     }
     void BeginDisplay(UWorld* World)
     {

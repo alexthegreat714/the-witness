@@ -8,6 +8,23 @@ struct FStreetBody
     float Pose[10]={};
     double Reach=0., Hold=0., Rest=0., Age=0., Turn=0.;
     int Pieces=0, Activity=0;
+    // What each hand does while its owner has nothing to do. The two hands
+    // ease separately so nobody snaps into a shape.
+    enum class EHabit : uint8 { Loose, Sash, Folded, Mantle };
+    EHabit Habit=EHabit::Loose;
+    double NextHabit=-1., Settled[2]={};
+    int Turnover=0;
+    FVector Rested[2]={FVector::ZeroVector,FVector::ZeroVector};
+    static EHabit Choose(int Id,int N)
+    {
+        static constexpr EHabit Cycle[][4]={
+            {EHabit::Mantle,EHabit::Loose,EHabit::Sash,EHabit::Loose},
+            {EHabit::Loose,EHabit::Sash,EHabit::Loose,EHabit::Folded},
+            {EHabit::Folded,EHabit::Loose,EHabit::Mantle,EHabit::Loose},
+            {EHabit::Sash,EHabit::Loose,EHabit::Folded,EHabit::Mantle},
+            {EHabit::Loose,EHabit::Folded,EHabit::Loose,EHabit::Mantle}};
+        return Cycle[Id%5][(N+Id/5)%4];
+    }
     bool Report=false;
     void Sample(int Id,int Model,double Step,double Pace,bool Speaking,bool Quiet,double Inspect,float* SpineOut,int32 ClothTier,double TurnRate)
     {
@@ -33,6 +50,16 @@ struct FStreetBody
         const auto Take=Motion.Tick(Step,Kind,float(Pace*125.),float(TurnRate),Clip);
         Report=Old!=Motion.ClipIndex || int(Age*0.5)!=int((Age+Step)*0.5);
         Age+=Step;
+        if(Age>=NextHabit)
+        {
+            if(NextHabit>=0.)++Turnover;
+            Habit=Choose(Id,Turnover);
+            NextHabit=Age+9.+FMath::Fmod(3.71*Id+5.3*Turnover,13.);
+        }
+        // One hand can stay on the cloth while its owner walks, not both.
+        const bool Walking=Kind==MC::Walk;
+        const bool Resting=!Quiet && !Stall && (Kind==MC::Idle || Kind==MC::Turn || (Walking && Id%3!=1 && Habit!=EHabit::Folded));
+        const int Near=Model==0 || Model==4?0:Model==5?1:Id&1;
         const auto Point=[&](MC::EJoint I)
         {
             const auto& P=Take.J[I];
@@ -65,7 +92,7 @@ struct FStreetBody
             // Preserve clearance around the spun wool on either hip. Only
             // allow a reach across the centreline well in front of the apron.
             const double Clear=FMath::SmoothStep(18.,32.,Target.X);
-            const double Outer=Model==2?11.8:9.4;
+            const double Outer=Model==2?5.6:4.6;
             Target.Y=Sign*FMath::Clamp(Sign*Target.Y,FMath::Lerp(Outer,-15.,Clear),27.);
             Target.X=FMath::Max(-14.,Target.X);
             Target.Z=FMath::Clamp(Target.Z,-51.5,-7.);
@@ -75,17 +102,32 @@ struct FStreetBody
                 const double Touch=FMath::SmoothStep(23.,38.,Target.X);
                 Target.Z=FMath::Lerp(Target.Z,-39.+FMath::Clamp((Target.Z+30.)*.31,-3.,5.),.88*Touch);
             }
-            Target=Target.GetClampedToSize(18.,54.);
+            const bool Used=Resting && (Habit==EHabit::Folded || (Habit!=EHabit::Loose && Hand==Near));
+            Settled[Hand]+=((Used?1.:0.)-Settled[Hand])*(1.-FMath::Exp(-Step*(Hand==Near?2.6:2.1)));
+            const double W=FMath::SmoothStep(0.,1.,Settled[Hand]);
             FVector Pole=Humerus*29.4;
+            if(W>0.)
+            {
+                // Wrist and elbow from the shoulder. The recording still moves
+                // them a little, and the hand goes round the hip on its way.
+                const FVector Drift=(Target-FVector(4.,Sign*6.,-49.))*.07;
+                const FVector Wrist=Habit==EHabit::Mantle?FVector(14.,-9.*Sign,-11.):
+                    Hand==Near?FVector(17.5,-13.*Sign,-30.):FVector(16.5,-11.*Sign,-34.);
+                Rested[Hand]+=(Wrist-Rested[Hand])*(Settled[Hand]<.02?1.:1.-FMath::Exp(-Step*3.));
+                Target=FMath::Lerp(Target,Rested[Hand]+Drift,W);
+                Target.X+=22.*W*(1.-W);
+                Pole=FMath::Lerp(Pole,FVector(7.,Sign*6.5,-28.),W);
+            }
+            Target=Target.GetClampedToSize(18.,54.);
             Pole.Y=Sign*FMath::Max(Outer,Sign*Pole.Y);
-            Pole.X-=2.4;
+            Pole.X-=2.4*(1.-W);
             Pole.Z=FMath::Min(-17.,Pole.Z);
             FTransform A=FTransform::Identity,B(Pole),Effector(Target);
             FControlRigMathLibrary::SolveBasicTwoBoneIK(A,B,Effector,Pole,FVector::ForwardVector,
                 FVector::UpVector,0.f,29.4f,25.25f,false,1.f,1.f);
             // Encode two unit vectors without a yaw seam at the hanging arm.
             FVector Upper=B.GetTranslation().GetSafeNormal();
-            Upper.Y=Sign*FMath::Max(Sign*Upper.Y,Model==2?.316:.255);
+            Upper.Y=Sign*FMath::Max(Sign*Upper.Y,Model==2?.135:.105);
             Upper.Z=FMath::Min(Upper.Z,-.47);
             Upper.Normalize();
             const FVector Lower=(Target-Upper*29.4).GetSafeNormal();

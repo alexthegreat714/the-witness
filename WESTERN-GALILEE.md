@@ -1,6 +1,12 @@
 # Western Galilee
 
+[Browse the recorded route](Captures/Western-Galilee.html) · [Play the 88-second Unreal capture](Captures/20261213-195628/Western-Galilee.mp4)
+
+![The approach to the salting vats in Magdala](Captures/20261213-195628/view0088.png)
+
 ## A day on the road
+
+Use **J**, then **4** for the [field atlas](Design/Hours.md#field-atlas). Press **M** outside the journal and **R** to see the roads when travel is available. Unvisited destinations keep their numbers until you learn their names. You can walk the roads to discover them too.
 
 Open [Witness.uproject](Unreal/Witness.uproject) in Unreal Engine 5.9, press Play and give the game window keyboard focus. In [Night Catch](FISHERMAN.md), travel opens after the fifth mission. The student and recruit can open the map during their journal scenes. Press **M**, then **1** to visit Magdala. Look for the cloth above Miriam's stall. She has a weight in her hand and a line of customers waiting. If you want to see how cargo changes hands on the lake, finish Dan's order before you leave the port.
 
@@ -17,7 +23,7 @@ Open [Witness.uproject](Unreal/Witness.uproject) in Unreal Engine 5.9, press Pla
 
 **Walk the circuit** along the shore from Magdala to the cart and on to Tiberias. Take the inland road past the ridge shelter, follow the bend through the orchards into Cana, and go downhill past the spring to return to Magdala. This covers the four main roads, about 770 meters on a compressed map. Walk with **WASD** and turn with the mouse. **M** shows your position and progress. Press **M** again to put away the map. You can use any of the first seven numbers to travel directly from the map. Each trip costs half an hour on the game clock.
 
-**Talk and work.** Approach the person at the gold marker and press **E**. Answer with **1–3**, then **E** to return to the street. **Backspace** steps away before you decide. Each decision takes 15 game minutes. The towns keep market hours and observe the Sabbath. **T** waits for another watch. The four road encounters stay available. Press **Q** near someone you've helped to recall your answer. Each stop pays out once per playthrough.
+**Talk and work.** Approach the person at the gold marker and press **E**. Answer with **1–3**, then **E** to return to the street. **Backspace** steps away before you decide. Each decision takes 15 game minutes. The towns keep market hours and observe the Sabbath. **T** guides you to local [lodging](Design/Hours.md#a-place-to-sleep). The four road encounters stay available. Press **Q** near someone you've helped to recall your answer. Each stop pays out once per playthrough.
 
 **Follow the cargo.** Dan's seal can earn you another copper at the scaffold or the press. Splitting the load leaves a trace at the spring. Your choices carry back to the main game through your purse, bread, honor and faction relationships. Visit Cana before giving your account at the Jordan and the household is still preparing for the feast. Visit the court for the first time after giving that account and the servants have a different story. Returning to the same speaker lets you recall the version you witnessed.
 

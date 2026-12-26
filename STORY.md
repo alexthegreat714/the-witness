@@ -19,7 +19,7 @@ The English scenes, decisions and callbacks live in [Design](Design/). The later
 
 ### Rules for the story
 
-1. Begin as a teenage boy whose family needs his labor. Choose Simon, Eleazar, Yohanan, Matthias, Judah or Yosef and a byname drawn from a father, hometown or trade. Family use the given name. A clerk asks for the entire name. By the final feast several years have passed. Age his voice and hands as well as the people he left behind.
+1. Play as a teenage boy whose family needs his labor. Choose Simon, Eleazar, Yohanan, Matthias, Judah or Yosef and a byname drawn from a father, hometown or trade. Family use the given name. A clerk asks for the entire name. Keep the boy and the people around him at the same age throughout the game. Their faces, bodies and voices stay the same age as the calendar advances. Show the passing years through changing relationships, familiar places and the consequences of earlier choices.
 2. Let people interrupt one another, lose sight of a speaker, hear something wrong and change their minds. Mark an observation, a report and an interpretation separately in writing. Never award points for belief. At Pentecost all three answers are available.
 3. Through Act III, people who have heard about him use “the Nazarene” or “the Baptist's cousin.” Keep him out of private dialogue with the player throughout. A public event can unfold in full view. Avoid inventing a sermon to explain it.
 4. The Gospel events hold. The boy can save a porter, lose an older brother's company, ruin a witness's good name or bring a household to the same table. All of those outcomes must survive a chapter change.

@@ -7,6 +7,9 @@
         TArray<FLinearColor> Dye;
         TArray<int32> Tris;
         TArray<FProcMeshTangent> Tangents;
+        // The first build stores colors, UVs and triangles in the section.
+        // Later poses of the same sheet only move its vertices.
+        bool Posed=false;
         static constexpr double Tau=UE_DOUBLE_PI*2.;
         // Differentiate the finished pattern, including the folds. No normal
         // seam along the back of a closed sleeve or around the neck.
@@ -17,6 +20,7 @@
             {
                 const double U=double(I)/Columns,V=double(J)/Rows;
                 P.Add(Point(U,V));
+                if(Posed)continue;
                 UV.Add({Width*U,.32+V*Drop});Dye.Add(Tint(U,V));
                 if(J<Rows && I<Columns)
                 {

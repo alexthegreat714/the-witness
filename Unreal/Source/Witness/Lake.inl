@@ -125,7 +125,7 @@ struct FLake
     }
     static void Place(TWeakObjectPtr<AActor>& Part,const FVector& Location,const FQuat& Q)
     {
-        if(Part.IsValid())Part->SetActorLocationAndRotation(Location,Q,false,nullptr,ETeleportType::TeleportPhysics);
+        if(Part.IsValid())Part->SetActorLocationAndRotation(Location,Q,false,nullptr,Leap(Part.Get(),Location));
     }
     void Row(int I,const FQuat& Body)
     {

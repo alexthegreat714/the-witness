@@ -144,7 +144,7 @@
         auto OnChest=[&](FVector V){return Waist+Chest.RotateVector(V-J[1]);};
         Hero.Yaw=RideYaw;
         Hero.Stride=Hero.Speed=Hero.SideStep=Hero.Turn=0.;
-        Hero.Body->SetActorLocationAndRotation(Seat,Face,false,nullptr,ETeleportType::TeleportPhysics);
+        Hero.Body->SetActorLocationAndRotation(Seat,Face,false,nullptr,Leap(Hero.Body.Get(),Seat));
         Hero.Torso->SetRelativeLocationAndRotation(OnChest(FVector::ZeroVector),Chest);
         Hero.CoatPanel->SetVisibility(Coat);
         Hero.Pack->SetRelativeLocationAndRotation(Waist+FVector(-11.6,20.5,2.1+.61*Rise),
@@ -237,7 +237,7 @@
         Hero.Yaw=FMath::UnwindDegrees(Hero.Yaw+YawStep);
         Hero.Turn=EaseView(Hero.Turn,YawStep/(Dt*600.),6.,Step);
         const FQuat Face=FRotator(0,Hero.Yaw,0).Quaternion();
-        Body->SetActorLocationAndRotation(Base,Face,false,nullptr,ETeleportType::TeleportPhysics);
+        Body->SetActorLocationAndRotation(Base,Face,false,nullptr,Leap(Body,Base));
         const FVector Along=Face.UnrotateVector(Velocity);
         if(Motion>.05)Hero.SideStep=EaseView(Hero.SideStep,Along.Y,16.,Step);
         const double Span=FMath::Lerp(FMath::Lerp(126.,218.,Fast),86.,Lower)*(1.-.18*Wall);

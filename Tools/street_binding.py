@@ -98,3 +98,4 @@ def connect(code):
     # through the ribs when the resident looks over a shoulder.
     return code.replace('float3 baseOffset=lerp(P,skull,follow);','float3 baseOffset=lerp(P,skull,follow*(1.-limb));').replace(
         'sincos(RibRoll,sp,cp);','stance=lerp(stance,.97,limb); ribs=lerp(ribs,1.,limb); sincos(RibRoll,sp,cp);')
+

@@ -142,3 +142,4 @@ def tick(_dt):
 
 callback=u.register_slate_post_tick_callback(tick)
 u.EditorPythonScripting.set_keep_python_script_alive(True)
+

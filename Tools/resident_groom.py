@@ -3,7 +3,7 @@ Run python Tools/resident_groom.py to refresh only Residents_Skin in the
 existing bake, or use villagers.py to regenerate every section together.
 """
 from functools import lru_cache
-from math import cos, sin, pi, tau
+from math import asin, atan2, cos, sin, pi, sqrt, tau
 from random import Random
 import numpy as np
 
@@ -11,6 +11,35 @@ import numpy as np
 DYE=((.060,.034,.021),(.063,.031,.016),(.054,.025,.014),
      (.033,.020,.014),(.145,.112,.089),(.081,.047,.026),(.069,.038,.020))
 BARE=(1,3,5)
+
+SKULL=np.array((1.35,0.,17.55))
+@lru_cache(None)
+def skull(i):
+    """Farthest scalp point in each direction, on a 6 degree grid."""
+    import villagers as v
+    from scipy.ndimage import maximum_filter
+    d=v.identity(i)[0][v.HEAD[0]]-SKULL
+    r=np.linalg.norm(d,axis=1)
+    use=d[:,2]>-6
+    a=np.round((np.arctan2(d[:,1],d[:,0])+pi)*30/pi).astype(int)%60
+    h=np.clip(np.round(np.arcsin(d[:,2]/r)*30/pi),-15,15).astype(int)+15
+    grid=np.zeros((31,60))
+    np.maximum.at(grid,(h[use],a[use]),r[use])
+    # Close the gaps between vertices, and across the top.
+    return maximum_filter(grid,size=(3,5),mode=('nearest','wrap'))
+def clear(i,x,y,z,gap):
+    """Move a hair point out until it lies over the scalp."""
+    dx,dy,dz=x-SKULL[0],y,z-SKULL[2]
+    r=sqrt(dx*dx+dy*dy+dz*dz)
+    h=asin(max(-1.,min(1.,dz/r)))*30/pi+15
+    a=(atan2(dy,dx)+pi)*30/pi
+    grid=skull(i)
+    j,k=int(h),int(a)
+    f,g=h-j,a-k
+    j1=min(30,j+1)
+    need=(grid[j,k%60]*(1-g)+grid[j,(k+1)%60]*g)*(1-f)+(grid[j1,k%60]*(1-g)+grid[j1,(k+1)%60]*g)*f+gap
+    s=max(1.,need/r)
+    return SKULL[0]+dx*s,dy*s,SKULL[2]+dz*s
 
 @lru_cache(None)
 def guides(i):
@@ -66,8 +95,10 @@ def guides(i):
             # Tilt the hairline toward the forehead, following the brow.
             volume=rad*(1.-.0038*max(0.,dz)**2*rad**2)
             depth=11.82+.29*back
-            return (cx+(depth*volume+extra)*cos(a),(breadth*volume+extra)*sin(a),
+            x,y,z=(cx+(depth*volume+extra)*cos(a),(breadth*volume+extra)*sin(a),
                     height+.64*extra*sin(lift))
+            # The tilted hairline sinks the back of the crown into the skull.
+            return clear(i,x,y,z,.34+max(0.,extra)*.8) if lift>.12 else (x,y,z)
         def base(u,t):
             a=tau*u
             lift=1.569*(1-t)
