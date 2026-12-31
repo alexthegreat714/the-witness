@@ -40,7 +40,7 @@ void AWorthItsSalt::BeginPlay()
     MakeNight();
     USceneComponent* R=NewObject<USceneComponent>(this);R->SetMobility(EComponentMobility::Movable);R->SetupAttachment(RootComponent);R->RegisterComponent();Donkey.Root=R;
     const auto Limb=[this](const TCHAR* Name,USceneComponent* To,const FVector& At){return Piece(Name,To,FTransform(At*Small));};
-    Limb(TEXT("DonkeyBody"),R,FVector::ZeroVector);Donkey.Neck=Limb(TEXT("DonkeyNeck"),R,{52,0,118});Donkey.Tail=Limb(TEXT("DonkeyTail"),R,{-86,0,112});
+    Limb(TEXT("DonkeyBody"),R,FVector::ZeroVector);Donkey.Neck=Limb(TEXT("DonkeyNeck"),R,{52,0,118});Donkey.Tail=Limb(TEXT("DonkeyTail"),R,{-79,0,112});
     for(int32 I=0;I<4;++I)
     {
         const bool bFront=I<2;const float S=I%2?1:-1;

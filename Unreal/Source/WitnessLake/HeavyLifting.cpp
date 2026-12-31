@@ -1,6 +1,14 @@
 #include "HeavyLifting.h"
+#include "LakeTerrain.h"
+#include "EngineUtils.h"
 #include "LakeRegion.h"
 #include "LakeStory.h"
+#include "LakeContact.h"
+#include "LakeStoryMotion.inl"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Townsfolk.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DynamicMeshComponent.h"
@@ -33,8 +41,49 @@ void AHeavyLifting::Arrange()
         {
             Light=Forenoon;Away.Add(TEXT("S1 Miriam"));Crowd(true,9.7f);
             Set(TEXT("Hoist"),HoistAt,HoistAt-FVector2D(5,0),0,true);Block->SetVisibility(true);Rope->SetVisibility(true);High=108;Knot=Spot(Under);
-            const FVector2D Lies[]={Pile,Pile+FVector2D(.1,.85),Pile+FVector2D(-.75,.35),Heap,Heap+FVector2D(-.7,.25)};
-            for(int32 I=0;I<5;++I){UStaticMeshComponent* C=Set(TEXT("CarryStone"),Lies[I],Lies[I]+FVector2D(1,I*.7-1),15.5f);if(I==0||I==3)C->ComponentTags.Add(I?TEXT("Second"):TEXT("First"));}
+            // A low course under each working block gives the two carriers
+            // room to approach the long axis from opposite ends. Align the
+            // original prop as well as its movable twin, before interaction.
+            // Bed the outside pile in the sloping dirt. The second load
+            // is inside on the raised synagogue floor. Use the actual
+            // floor, not the underlying landscape, for both its stones.
+            auto Bed=[this](FVector2D At,FVector2D Face)
+            {
+                const FVector On=Spot(At);
+                if(At.X<8.)return On;
+                const FVector X=FRotator(0,YawTo(At,Face),0).Vector();
+                const FVector Y=FVector::CrossProduct(FVector::UpVector,X);
+                for(TActorIterator<ALandscapeProxy> It(GetWorld());It;++It)
+                {
+                    if(!IsLakePlaySurface(**It))continue;
+                    const auto Height=It->GetHeightAtLocation(On);
+                    if(!Height.IsSet())continue;
+                    double Z=*Height;
+                    for(int A:{-1,1})for(int B:{-1,1})
+                        if(const auto Corner=It->GetHeightAtLocation(On+X*(24.*A)+Y*(13.*B)))
+                            Z=FMath::Min(Z,double(*Corner));
+                    // Keep both courses level and bed their edges in the dirt.
+                    const double Foot=FMath::Clamp(Z-1.5,On.Z-8.,On.Z);
+                    if(Flag(TEXT("LakeContactAudit")))UE_LOG(LogTemp,Display,TEXT("LAKE stone seat %.1f,%.1f trace=%.2f surface=%.2f foot=%.2f"),At.X,At.Y,On.Z,double(*Height),Foot);
+                    return FVector(On.X,On.Y,Foot);
+                }
+                return On;
+            };
+            for(int I=0;I<2;++I)
+            {
+                const FVector2D At=I?Heap:Pile;
+                const FVector2D End=At-(I?FVector2D(.6,1.3):FVector2D(1.7,1.5));
+                const FVector Foot=Bed(At,End);
+                Set(TEXT("CarryStone"),At,End)->SetWorldLocation(Foot+FVector(0,0,15.5));
+                auto* Upper=Set(TEXT("CarryStone"),At,End);
+                Upper->SetWorldLocation(Foot+FVector(0,0,46.5));
+                Upper->ComponentTags.Add(I?TEXT("Second"):TEXT("First"));
+                // The approach to the first block is also the carriers'
+                // path out. Keep spare stone on the far side of the pile.
+                const FVector2D Spare=At+FVector2D(-1.32,1.20);
+                const FVector2D Across=Spare+FVector2D(.63,-.28);
+                Set(TEXT("CarryStone"),Spare,Across)->SetWorldLocation(Bed(Spare,Across)+FVector(0,0,15.5));
+            }
             FLakePerson& H=Bring(TEXT("hanan"),TEXT("Salter"),nullptr,Pile+FVector2D(-.95,-.5),Pile+FVector2D(1.8,1),{TEXT("Carry"),TEXT("Hold"),TEXT("Fall"),TEXT("Sit")});H.bLaden=false;
             Bring(TEXT("asher"),TEXT("Cook"),TEXT("Gidon"),Foreman,Under);Bring(TEXT("obed"),TEXT("Salter"),TEXT("Villager"),Rigger,Under,{TEXT("Fall"),TEXT("Carry"),TEXT("Hold")});
             if(ALakeThrong* T=Throng()){T->Keep(Spot({-2.55,40.55}),YawTo({-2.55,40.55},HoistAt),0,31);T->Keep(Spot({-2.45,38.0}),YawTo({-2.45,38.0},HoistAt),0,38);T->Keep(Spot({1.9,43.4}),YawTo({1.9,43.4},{0,45}),0,52);T->Keep(Spot({5.4,41.2}),YawTo({5.4,41.2},{4,38}),0,57);}
@@ -70,32 +119,174 @@ void AHeavyLifting::Arrange()
         break;
     }
 }
+// The prop is 62 x 37 x 31 cm. Both actors solve against the same
+// transform. The rear carrier must never push the leader around by looking.
+void AHeavyLifting::ShareLoad(FLakePerson& Dad,const FTransform& Slab,float Effort,float Bend,float Dt)
+{
+    Me->BearLoad(Bear,Bend);
+    auto Pad=[&](int Sign,int Side)
+    {
+        return Slab.TransformPosition(FVector(25*Sign,18.6*Side,-6));
+    };
+    Me->GuideHands(Pad(-1,-1),Pad(-1,1),Effort);
+    auto* Mesh=Dad.Body.Get();
+    if(!Mesh||!FApp::CanEverRender()||!Dad.Moves.Contains(TEXT("Idle")))return;
+    const bool Change=!Cast<ULakeContact>(Mesh->GetAnimInstance());
+    if(Change)Mesh->SetAnimInstanceClass(ULakeContact::StaticClass());
+    auto* Instance=Cast<ULakeContact>(Mesh->GetAnimInstance());
+    if(!Instance)return;
+    Dad.Doing=TEXT("TeamLift");
+    Instance->Clip=Dad.Moves.FindChecked(TEXT("Idle")).Get();
+    if(auto* Walk=Dad.Moves.Find(TEXT("Walk")))Instance->Walking=Walk->Get();
+    auto& T=Instance->Target;
+    T=FLakeContact();T.bRest=true;T.bGuided=true;T.Grip=Effort;
+    static const bool Probe=Flag(TEXT("LakeContactAudit"));
+    T.bAudit=Probe;
+    T.Stride.Grounded=true;T.Stride.Low=Bend;
+    // He backs up, keeping his toes and chest toward the other carrier.
+    Moving=FMath::FInterpTo(Moving,FMath::Clamp(Speed/100.f,0.f,1.f),Dt,10.f);
+    WalkCycle=FMath::Fmod(WalkCycle+Dt*Speed/148.f,4.f);
+    T.Stride.Move=Moving;T.Stride.Cycle=3.999f-WalkCycle;
+    for(int Side=0;Side<2;++Side)
+    {
+        const double Sign=Side?-1.:1.;
+        T.Palm[Side]=Mesh->GetComponentTransform().InverseTransformPosition(Pad(1,Side?-1:1));
+        T.PadNormal[Side]=FVector(-Sign,0,.30).GetSafeNormal();
+        T.FingerWay[Side]=FVector(-Sign*.14,1,-.18-1.65*Bend).GetSafeNormal();
+        T.HandWeight[Side]=Effort;
+    }
+    if(Change){Mesh->TickAnimation(0.f,false);Mesh->RefreshBoneTransforms();}
+}
+
 void AHeavyLifting::Bears(const FHands& H,float Dt)
 {
-    // The stone between them: his father backs away ahead of him, and it goes where he turns.
-    FLakePerson& A=*Who(TEXT("hanan"));const FVector2D From=Loads?Heap:Pile;const FVector Lies=Spot(From);
+    FLakePerson& A=*Who(TEXT("hanan"));
+    const FVector2D From=Loads?Heap:Pile;
+    const FVector Lies=Spot(From);
     if(!bBears)
     {
-        const bool bAsks=Loads==0?Story->Holding(TEXT("A year of this")):Story->Holding(TEXT("Up! Up!"));
-        const FVector2D By0=From+(Loads?FVector2D(-.95,-.45):FVector2D(-.95,-.5));A.bLaden=false;if(!Walks(A,By0,165,Dt))return;
-        A.Face(bAsks?Lies:Here,Dt);if(!bAsks)return;
+        const bool Ask=Story->Holding(Loads?TEXT("Up! Up!"):TEXT("A year of this"));
+        const FVector2D By0=From+(Loads?FVector2D(-.95,-.45):FVector2D(-.95,-.5));
+        A.bLaden=false;if(!Walks(A,By0,165,Dt))return;
+        A.Face(Ask?Lies:Here,Dt);if(!Ask)return;
         Prompt=TEXT("E   Take the other end");
-        if(H.bUse&&FVector::Dist2D(Lies,Here)<260)
+        if(!H.bUse||FVector::Dist2D(Lies,Here)>=260)return;
+        for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(Loads?TEXT("Second"):TEXT("First")))
         {
-            bBears=true;Dark=FMath::Max(Dark,.6f);Stone->SetVisibility(true);for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(Loads?TEXT("Second"):TEXT("First")))C->SetVisibility(false);
-            Bear=Me->GetControlRotation().Yaw;A.bLaden=true;A.Doing=NAME_None;A.Act(TEXT("Idle"));Me->Burden=.40f;Goal=TEXT("Carry it to the west wall, by the hoist");Speed=0;
+            ExchangeStart=C->GetComponentTransform();
+            Stone->SetWorldTransform(ExchangeStart);C->SetVisibility(false);Stone->SetVisibility(true);
+            break;
         }
+        Bear=ExchangeStart.Rotator().Yaw;
+        if(((Lies-Here)|ExchangeStart.GetUnitAxis(EAxis::X))<0)
+        {
+            // Keep Hanan on the end he is already beside.
+            Hint=TEXT("Take the end opposite your father");HintLeft=2.f;
+            Stone->SetVisibility(false);
+            for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(Loads?TEXT("Second"):TEXT("First")))C->SetVisibility(true);
+            return;
+        }
+        LiftPhase=ELoad::Approach;bBears=true;TransferTime=Speed=Moving=WalkCycle=0;
+        Goal=TEXT("Take the weight together");
+    }
+    TransferTime+=Dt;
+    const FVector F=FRotator(0,Bear,0).Vector();
+    if(LiftPhase==ELoad::Approach)
+    {
+        Me->BearLoad(Bear,0);
+        const FVector To=Lies-F*62.;
+        if(FVector::Dist2D(Here,To)>5&&TransferTime<2.35f)
+        {
+            Me->ConsumeMovementInputVector();
+            Me->AddMovementInput((To-Here).GetSafeNormal2D(),FMath::Clamp(float(FVector::Dist2D(Here,To))*.009f,.11f,.4f));
+            A.Face(Lies,Dt);return;
+        }
+        if(FVector::Dist2D(Here,To)>15)
+        {
+            // A blocked approach must not lift the stone through an obstacle.
+            LiftPhase=ELoad::Free;bBears=false;Stone->SetVisibility(false);
+            for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(Loads?TEXT("Second"):TEXT("First")))C->SetVisibility(true);
+            Hint=TEXT("Step closer to the stone");HintLeft=2;return;
+        }
+        LiftPhase=ELoad::Lift;TransferTime=0;OtherStart=A.Feet();OtherYaw=A.Yaw();
+        A.bLaden=true;Me->Burden=.4f;
+    }
+    const bool Up=LiftPhase==ELoad::Lift,Down0=LiftPhase==ELoad::Lower;
+    if(Up||Down0)
+    {
+        Me->ConsumeMovementInputVector();
+        Me->GetCharacterMovement()->StopMovementImmediately();
+    }
+    else if(Me->GetVelocity().Size2D()>10)Bear=FMath::FixedTurn(Bear,float(Me->GetVelocity().Rotation().Yaw),Dt*110.f);
+    const FVector Way=FRotator(0,Bear,0).Vector();
+    // The collision capsule has already stepped up before a ray under
+    // its centre sees a tread. The near grip follows the carrier's feet.
+    const FVector Grounded=Me->GetActorLocation()-FVector(0,0,Me->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    constexpr double Span=126.;
+    const FVector Man=Ground(FVector2D(Grounded+Way*Span));
+    Speed=FMath::FInterpTo(Speed,Me->GetVelocity().Size2D(),Dt,8);
+    // Rise with the treads immediately and ease down when backing off.
+    const double StepHeight=FMath::Clamp(Man.Z,Grounded.Z-55.,Grounded.Z+55.);
+    FVector Leading(Man.X,Man.Y,FMath::Max(StepHeight,FMath::Lerp(A.Feet().Z-1.3,StepHeight,FMath::Min(1.f,Dt*15))));
+    if(Up)
+    {
+        const double Acquire=FMath::SmoothStep(0.,.50,double(TransferTime));
+        const FVector Start=Ground(FVector2D(Lies+Way*62.));
+        Leading=FMath::Lerp(OtherStart-FVector(0,0,1.3),FMath::Lerp(Start,Leading,
+            FMath::SmoothStep(.66,1.58,double(TransferTime))),Acquire);
+    }
+    A.Stand(Leading,Up?FMath::FixedTurn(OtherYaw,Bear+180,TransferTime*195):Bear+180);
+    const double Grade=Leading.Z-Grounded.Z;
+    const double Height=103.+.33*FMath::Abs(Grade)+1.1*FMath::Sin(Clock*7)*FMath::Min(1.f,Speed/120);
+    const FTransform Carry(FRotator(FMath::RadiansToDegrees(FMath::Atan2(Grade,Span)),Bear,0),
+        (Grounded+Leading)*.5+FVector(0,0,Height));
+    FTransform Pose=Carry;
+    float Effort=1,Bend=0;
+    if(Up)
+    {
+        const float A0=FMath::SmoothStep(.04f,.55f,TransferTime);
+        const float Rise=FMath::SmoothStep(.66f,1.58f,TransferTime);
+        Bend=.82f*A0*(1-Rise);Effort=FMath::SmoothStep(.11f,.56f,TransferTime);
+        Pose.Blend(ExchangeStart,Carry,Rise);
+        if(TransferTime>=1.58f){LiftPhase=ELoad::Walk;Goal=TEXT("Carry it to the west wall, by the hoist");}
+    }
+    if(Down0)
+    {
+        const float Drop=FMath::SmoothStep(.08f,.88f,TransferTime);
+        Bend=Drop*(1-FMath::SmoothStep(.91f,1.4f,TransferTime));Effort=1-FMath::SmoothStep(.91f,1.32f,TransferTime);
+        Pose.Blend(ExchangeStart,Destination,Drop);
+    }
+    Stone->SetWorldTransform(Pose);
+    ShareLoad(A,Pose,Effort,Bend,Dt);
+    if(Down0)
+    {
+        if(TransferTime<1.4f)return;
+        bBears=false;LiftPhase=ELoad::Free;A.bLaden=false;A.Doing=NAME_None;A.Act(TEXT("Idle"));Me->Burden=1;
+        auto* SetDown=Set(TEXT("CarryStone"),Stack,Stack+FVector2D(1,0));
+        SetDown->SetWorldTransform(Destination);SetDown->ComponentTags.Add(TEXT("Stacked"));
+        Stone->SetVisibility(false);++Loads;
+        UE_LOG(LogTemp,Display,TEXT("NIGHT stone %d is at the wall after %.0f s"),Loads,In);
+        if(Loads==1){Story->Go();Goal=TEXT("Rest a moment with your father");}
         return;
     }
-    Bear=FMath::FixedTurn(Bear,Me->GetControlRotation().Yaw,95*Dt);const FVector F=FRotator(0,Bear,0).Vector();const FVector At=Here-FVector(0,0,88);
-    const FVector Man=Ground(FVector2D(At+F*136));Speed=FMath::FInterpTo(Speed,Me->GetVelocity().Size2D(),Dt,8);A.Act(Speed>18?TEXT("Walk"):TEXT("Idle"));if(A.Body.IsValid())A.Body->SetPlayRate(Speed>18?-FMath::Clamp(Speed/140,.4f,1.6f):1);
-    A.Stand(FVector(Man.X,Man.Y,FMath::Lerp(A.Feet().Z,FMath::Clamp(Man.Z,At.Z-40,At.Z+40),FMath::Min(1.f,Dt*8))),Bear+180);
-    Stone->SetWorldLocationAndRotation(At+F*66+FVector(0,0,98+1.2f*FMath::Sin(Clock*7)*FMath::Min(1.f,Speed/120)+(A.Feet().Z-At.Z)*.5f),FRotator(0,Bear,2));
-    const float Far=FVector2D::Distance(Metres(At+F*66),Stack);if(Far>1.7f)return;
+    if(Up||FVector2D::Distance(Metres(Pose.GetLocation()),Stack)>1.7f)return;
     Prompt=TEXT("E   Set it down");if(!H.bUse)return;
-    bBears=false;A.bLaden=false;A.Doing=NAME_None;A.Act(TEXT("Idle"));Dark=FMath::Max(Dark,.5f);Stone->SetVisibility(false);Me->Burden=1;
-    Set(TEXT("CarryStone"),Stack+FVector2D(.1,Loads*.42),Stack+FVector2D(3,.3+Loads*.42),15.5f);++Loads;UE_LOG(LogTemp,Display,TEXT("NIGHT stone %d is at the wall after %.0f s"),Loads,In);
-    if(Loads==1){Story->Go();Goal=TEXT("Rest a moment with your father");}
+    // Set down between their feet, never slide to a distant stack marker.
+    // Supplied stone is a symmetrical block, 62 by 37 by 31 cm.
+    FVector Base=Ground(FVector2D(Pose.GetLocation()));
+    for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(TEXT("Stacked"))&&
+        FVector::Dist2D(Base,C->GetComponentLocation())<68.)
+    {
+        const FVector Prior=C->GetComponentLocation();
+        if(FVector::Dist2D(Base,Prior)>14.)
+        {
+            Hint=TEXT("A little farther from the first stone");HintLeft=1.f;return;
+        }
+        Base.X=Prior.X;Base.Y=Prior.Y;
+        Base.Z=Prior.Z+15.5;
+    }
+    Destination=FTransform(FRotator(0,Bear,0),Base+FVector(0,0,15.5));
+    ExchangeStart=Pose;LiftPhase=ELoad::Lower;TransferTime=0;
 }
 void AHeavyLifting::Hoist(float Dt)
 {
@@ -214,7 +405,8 @@ void AHeavyLifting::Plays(FHands& H,float Dt)
     switch(Stage)
     {
     case Site:
-        if(bBears){Drive(Stack+FVector2D(1.2,.9));if(FVector2D::Distance(Stands(),Stack)<2.6f)Look(Spot(Stack)+FVector(0,0,60));H.bUse=Beats();break;}
+        if(bBears&&LiftPhase!=ELoad::Walk){Gaze=Stone->GetComponentLocation()+FVector(0,0,34);break;}
+        if(bBears){Drive(Stack+FVector2D(.75,Loads?-.89:.89));if(FVector2D::Distance(Stands(),Stack)<2.6f)Look(Spot(Stack)+FVector(0,0,60));H.bUse=Beats()&&(!Loads||Gap(Stack+FVector2D(.75,-.89))<.6f);break;}
         if(Loads==1&&Story->Holding(TEXT("Up! Up!"))){const FVector2D To=Heap+FVector2D(.6,1.3);if(Gap(To)>.6f)Drive(To);else{Gaze=Spot(Heap)+FVector(0,0,30);H.bUse=Beats();}break;}
         Eyes(TEXT("hanan"));H.bUse=Beats()&&Story->Holding(TEXT("A year of this"));break;
     case RopeGoes:

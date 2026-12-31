@@ -70,7 +70,7 @@ void ItsAllGreek(ALakeErrand& E)
 void LaborOfLove(ALakeErrand& E)
 {
     ALakeErrand* Q=&E;E.InHand(L"Lamp",FTransform(FRotator(0,20,0),FVector(48,22,-26)));
-    const V Edge(-104,62),Door(-9.6,40.6),DoorBy(-11.8,39.6),East=M(292,677.5),West=M(266,674),Bed=M(211.8,603.6),BedBy=M(210.4,603.1),Yard=M(212.6,598.6),Rock=M(217.4,611.8);
+    const V Edge(-96.6,52.6),Door(-9.6,40.6),DoorBy(-11.8,39.6),East=M(292,677.5),West=M(266,674),Bed=M(211.8,603.6),BedBy=M(210.4,603.1),Yard=M(212.6,598.6),Rock=M(217.4,611.8);
     const auto Farm=[=](FLakePart& P)->FLakePart&{return P.In({195,580},{235,625});};
     const auto Birth=[=](FLakePart& P)->FLakePart&{return Farm(P).Storm().Cast({{L"huldah",L"Miriam",L"Neighbor",Bed,Bed+V(-1,-.2),L"Lie"},{L"yohana",L"Widow",L"Elder",Bed+V(.6,.9),Bed,L"Kneel"},{L"elkanah",L"Salter",L"Villager",Yard+V(-1.4,.4),Bed}}).Has({{L"MatBlue",Bed},{L"Lamp",Bed+V(-.4,1.4),Bed,30}}).Fire(Bed+V(-.4,1.4),52,7,9);};
 
@@ -101,7 +101,7 @@ void SetInStone(ALakeErrand& E)
         .Hide(Stone+V(1.2,.7),{L"other",L"bandit"},L"Amram sleeps by the stones. Get to him",9).Hold(Stone,L"Hold E   Wake him, with a hand on his mouth",1.6f,L"Quietly").Do([Q]{Q->Follow(L"amram");}).Hide(M(935,75),{L"other",L"bandit"},L"Down to the track, the two of you",9);
     Up(E.Part(L"down",15,L"The track down",M(934,74),Track)).Cast({{L"amram",L"Salter",L"Villager",M(936,75.4),Track,L"",1.12f}}).Set([Q]{Q->Wears(L"amram",L"Club",L"hand_r",{0,8,-6});}).Beside(L"amram",Track,L"Walk him home",140,L"ss_escape");
     E.Part(L"home",17,L"The stonecutter's yard",By+V(-3,1.4),Yard).In({985,180},{1020,210}).Cast({{L"bezalel",L"Salter",L"Elder",Yard,By},{L"amram",L"Salter",L"Villager",By+V(-1.4,-.6),Yard,L"",1.12f}}).Send(L"amram",Yard+V(-1.1,-.5)).Send(L"bezalel",Yard+V(-.3,-.1)).Say(L"ss_home",L"").Do([Q]{Q->GoodName(1);}).Wait(1.2f);
-    E.Part(L"joins",9,L"Capernaum, some days later",Home+V(0,-1.4),Home+V(2,-3)).Cast({{L"amram",L"Salter",L"Villager",Home+V(2,-3.2),Home,L"",1.12f}}).Say(L"ss_joins",L"amram").End(9.6f,L"Amram goes where you go");
+    E.Part(L"joins",9,L"Capernaum, some days later",Home+V(0,-1.4),Home+V(.8,1.4)).Cast({{L"amram",L"Salter",L"Villager",Home+V(.8,1.4),Home+V(0,-1.4),L"",1.12f}}).Say(L"ss_joins",L"amram").End(9.6f,L"Amram goes where you go");
     E.Part(L"later",9.4f,L"",By+V(-4,1),Yard).In({985,180},{1020,210}).Do([Q]{Q->Refuses(L"He doesn't look up from his hands");});
 }
 
@@ -139,7 +139,7 @@ void APinchOfSalt(ALakeErrand& E)
 void NeckAndNeck(ALakeErrand& E)
 {
     ALakeErrand* Q=&E;E.Marks={TEXT("ns_threw_race?"),TEXT("ns_shared_springs?")};
-    const V Beach(-34,-6.4),By(-32,-3.6),Start(1064,640),Springs(842,768),Nets(-52,2.4),NetsBy(-50,4),Hull(-24,-5.4),HullBy(-25.6,-2.6),Elders(-46,34),Shore2(-8,-6.2);
+    const V Beach(8,-17),By(6.4,-14.2),Start(1064,640),Springs(842,768),Nets(-14,-6.4),NetsBy(-19,-9),Hull(-3,-17),HullBy(-4.6,-14.2),Elders(-46,34),Shore2(-13,-11);
     const auto Sand=[=](FLakePart& P)->FLakePart&{return P.Cast({{L"gaddi",L"Salter",L"Gidon",Beach,By},{L"natan",L"Salter",L"Villager",By+V(-2,.4),Beach},{L"rower",L"Clerk",L"Pallu",Beach+V(1.7,-.5),By},{L"rower2",L"Cook",L"Villager",Beach+V(-1.6,-.7),By}}).Has({{L"BoatMoored",Beach+V(2,-6),Beach+V(2,0),4}});};
     const auto Two=[=](FLakePart& P)->FLakePart&{return P.Alone().Cast({{L"natan",L"Salter",L"Villager",Beach,By},{L"gaddi",L"Salter",L"Gidon",Beach,By,L"Theirs"},{L"rower",L"Clerk",L"Pallu",Beach,By,L"Theirs"},{L"rower2",L"Cook",L"Villager",Beach,By,L"Theirs"}});};
 

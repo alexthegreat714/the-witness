@@ -1,16 +1,21 @@
 #include "LakeMission.h"
+#include "Townsfolk.h"
 #include "LakeFacial.h"
+#include "LakeStep.h"
 #include "LandscapeHeightfieldCollisionComponent.h"
 #include "LakeSound.h"
 #include "LakeRegion.h"
+#include "LakeTitle.h"
 #include "LakeStory.h"
 #include "Algo/Count.h"
 #include "Algo/Reverse.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/MorphTarget.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
-#include "Components/DynamicMeshComponent.h"
+#include "LakeFabricSurface.h"
 #include "Components/LODSyncComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -28,7 +33,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
-#include "LandscapeProxy.h"
+#include "LakeTerrain.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -69,14 +74,14 @@ void FLakePaths::Build(UWorld* World,const ALakeMission& Of,FVector2D From,FVect
     const double Began=FPlatformTime::Seconds();
     Low=From;Wide=FMath::CeilToInt((To.X-From.X)/Side);Deep=FMath::CeilToInt((To.Y-From.Y)/Side);
     High.Init(-1e6,Wide*Deep);Free.Init(0,Wide*Deep);Tight.Init(0,Wide*Deep);
-    ALandscapeProxy* Land[4]={};int32 Lands=0;
-    for(TActorIterator<ALandscapeProxy> It(World);It&&Lands<4;++It)Land[Lands++]=*It;
+    TArray<ALandscapeProxy*,TInlineAllocator<4>> Lands;
+    for(TActorIterator<ALandscapeProxy> It(World);It;++It)if(IsLakePlaySurface(**It))Lands.Add(*It);
     FCollisionQueryParams Skip;if(const APlayerController* PC=World->GetFirstPlayerController())Skip.AddIgnoredActor(PC->GetPawn());
     for(int32 Y=0;Y<Deep;++Y)for(int32 X=0;X<Wide;++X)
     {
         const FVector2D At=Of.Town(FVector2D(Low.X+(X+.5f)*Side,Low.Y+(Y+.5f)*Side));
         float Earth=-1e6;
-        for(int32 I=0;I<Lands;++I)if(const TOptional<float> Z=Land[I]->GetHeightAtLocation(FVector(At,0)))Earth=FMath::Max(Earth,*Z);
+        for(const ALandscapeProxy* Land:Lands)if(const TOptional<float> Z=Land->GetHeightAtLocation(FVector(At,0))){Earth=*Z;break;}
         if(Earth<-60)continue;
         Earth=FMath::Max(Earth,Of.Perch);
         // From under a door's lintel, so that doorways are open and walls are not.
@@ -191,10 +196,150 @@ TArray<FVector2D> FLakePaths::Find(FVector2D From,FVector2D To) const
     return Way;
 }
 
+#include "LakeCraft.inl"
+#include "LakeFabric.inl"
+#if !UE_BUILD_SHIPPING
+#include "LakeBasketQA.inl"
+#include "LakeLinenQA.inl"
+#endif
+
+// Keep baked stride and sleeve shapes as the distant or missing-pattern
+// fallback. The live mesh takes over after the leader finalizes its pose.
+namespace
+{
+    struct FLakeSleeveSample
+    {
+        FName Name;
+        FVector2D Aim;
+        float Weight=0;
+    };
+    struct FLakeDrape
+    {
+        TUniquePtr<LakeFabric::Garment> Fabric;
+        TWeakObjectPtr<USkeletalMeshComponent> Leader,Shirt;
+        TArray<FLakeSleeveSample> Samples[2];
+        FName StepName[12];
+        float Stride=0,Phase=0,Last=-1,ReportAt=1;
+        int32 Reports=0;
+        bool bProbe=false,bFirstStep=false,bFirstReach=false;
+
+        void Update()
+        {
+            USkeletalMeshComponent* B=Leader.Get();
+            USkeletalMeshComponent* T=Shirt.Get();
+            if(!B||!T||!T->IsRegistered()||!B->GetWorld()||!B->GetOwner()||B->GetOwner()->IsHidden())return;
+            const float Now=B->GetWorld()->GetTimeSeconds();
+            const float Dt=Last<0?.033f:FMath::Clamp(Now-Last,0.f,.15f);
+            if(Dt<=0)
+            {
+                // The animation instance can be replaced after the normal
+                // skeletal tick. Rebind the shirt to the final pose in that
+                // same frame without integrating another tick of physics.
+                if(Fabric&&B->GetOwner()->ActorHasTag(TEXT("LakePlayer")))
+                    Fabric->Retarget(B,bProbe);
+                return;
+            }
+            Last=Now;
+            if(Fabric&&Fabric->Update(B,T,Now,Dt,bProbe))return;
+            float Motion=0;
+            if(const ULakeIdle* Idle=Cast<ULakeIdle>(B->GetAnimInstance()))
+            {
+                Motion=FMath::Clamp(Idle->ClothStride,0.f,1.f);
+                if(Motion>0)Phase=FMath::Frac(FMath::Max(Idle->ClothPhase,0.f));
+            }
+            else if(UAnimSingleNodeInstance* Single=B->GetSingleNodeInstance())
+            {
+                if(const UAnimationAsset* Anim=Single->GetCurrentAsset())
+                {
+                    const FString Clip=Anim->GetName();
+                    // Four one-second strides per walk clip. Run was recorded
+                    // independently, so use its own cycle with a softer hem.
+                    if(Clip.EndsWith(TEXT("_Walk"))||Clip.EndsWith(TEXT("_Carry")))
+                    {
+                        Phase=FMath::Frac(Single->GetCurrentTime());
+                        Motion=Clip.EndsWith(TEXT("_Carry"))?.73f:1.f;
+                    }
+                    else if(Clip.EndsWith(TEXT("_Run")))
+                    {
+                        // Eight footfalls (four full strides) in the 2.5 s run.
+                        Phase=FMath::Frac(4.f*Single->GetCurrentTime()/FMath::Max(.01f,Anim->GetPlayLength()));
+                        Motion=.52f;
+                    }
+                }
+            }
+            Stride+=(Motion-Stride)*(1.f-FMath::Exp(-Dt*(Motion>Stride?19.f:11.f)));
+            const float Frame=12.f*Phase;
+            const int32 K=FMath::Min(11,int32(Frame));
+            const float Part=Frame-K;
+            for(int32 I=0;I<12;++I)
+                T->SetMorphTarget(StepName[I],Stride*(I==K?1.f-Part:I==(K+1)%12?Part:0.f));
+
+            // Work in leader component space. The hanging sleeve participates
+            // in normalization but has no delta. Fade out the reach samples as
+            // the stride takes over, as it already includes the swinging arms.
+            static const FName ArmBones[2][2]={{TEXT("upperarm_l"),TEXT("lowerarm_l")},{TEXT("upperarm_r"),TEXT("lowerarm_r")}};
+            float MaxSleeve=0;
+            for(int32 S=0;S<2;++S)
+            {
+                const FVector D=(B->GetBoneLocation(ArmBones[S][1],EBoneSpaces::ComponentSpace)-
+                    B->GetBoneLocation(ArmBones[S][0],EBoneSpaces::ComponentSpace)).GetSafeNormal();
+                const FVector2D Aim(FMath::Atan2(D.Y,-D.Z),D.X*(S?-1.:1.));
+                const auto Near=[Aim](FVector2D P){return 1./FMath::Square(((P-Aim)*FVector2D(1.,1.2)).SizeSquared()+.004);};
+                double Sum=Near(FVector2D(0.,.12));
+                for(const auto& Sample:Samples[S])Sum+=Near(Sample.Aim);
+                for(auto& Sample:Samples[S])
+                {
+                    const float Goal=float(Near(Sample.Aim)/Sum);
+                    Sample.Weight+=(Goal-Sample.Weight)*(1.f-FMath::Exp(-Dt*21.f));
+                    const float W=Sample.Weight*(1.f-Stride);
+                    T->SetMorphTarget(Sample.Name,W>.001f?W:0.f);
+                    MaxSleeve=FMath::Max(MaxSleeve,W);
+                }
+            }
+            if(bProbe&&Reports<6&&(Now>=ReportAt||(!bFirstStep&&Stride>.75f)||(!bFirstReach&&MaxSleeve>.44f)))
+            {
+                ++Reports;ReportAt=Now+4.8f;
+                bFirstStep|=Stride>.75f;bFirstReach|=MaxSleeve>.44f;
+                float Rendered=0;
+                for(float W:T->MorphTargetWeights)Rendered=FMath::Max(W,Rendered);
+                UE_LOG(LogTemp,Display,TEXT("LAKE cloth actor=%s leader=%s player=%d tunic=%s sleeves=%d/%d stride=%.3f step=%d weight=%.3f reach=%.3f followerPeak=%.3f"),
+                    *B->GetOwner()->GetName(),*GetNameSafe(B->GetSkeletalMeshAsset()),int32(B->GetOwner()->ActorHasTag(TEXT("LakePlayer"))),
+                    *GetNameSafe(T->GetSkeletalMeshAsset()),Samples[0].Num(),Samples[1].Num(),Stride,K,T->GetMorphTarget(StepName[K]),MaxSleeve,Rendered);
+            }
+        }
+    };
+}
+
+void LakeDress(USkeletalMeshComponent* Body,USkeletalMeshComponent* Tunic)
+{
+    if(!Body||!Tunic||!FApp::CanEverRender())return;
+    const USkeletalMesh* Mesh=Tunic->GetSkeletalMeshAsset();
+    if(!Mesh)return;
+    auto Drape=MakeShared<FLakeDrape>();
+    Drape->Leader=Body;Drape->Shirt=Tunic;
+    Drape->Fabric=MakeUnique<LakeFabric::Garment>();
+    if(!Drape->Fabric->Init(Body,Mesh))Drape->Fabric.Reset();
+    Drape->bProbe=FParse::Param(FCommandLine::Get(),TEXT("LakeMotionTest"));
+    for(int32 I=0;I<12;++I)Drape->StepName[I]=FName(*FString::Printf(TEXT("Step%02d"),I));
+    for(const auto& M:Mesh->GetMorphTargets())
+    {
+        TArray<FString> P;
+        if(M&&M->GetName().StartsWith(TEXT("Reach"))&&M->GetName().ParseIntoArray(P,TEXT("_"))==3)
+            Drape->Samples[P[0].EndsWith(TEXT("R"))?1:0].Add({M->GetFName(),FVector2D(FCString::Atod(*P[1]),FCString::Atod(*P[2]))/100.});
+    }
+    if(Mesh->GetMorphTargets().Num()<12)
+    {
+        if(Drape->bProbe)UE_LOG(LogTemp,Warning,TEXT("LAKE cloth missing stride targets on %s"),*Mesh->GetName());
+        return;
+    }
+    Body->RegisterOnBoneTransformsFinalizedDelegate(FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateLambda([Drape]{Drape->Update();}));
+}
+
 // ---- people ----
 bool FLakePerson::Make(UWorld* World,const FString& Who,const TCHAR* Dress,bool bSoldier,TArray<const TCHAR*> More)
 {
     this->Kind=Who;
+    bFreeHands=!bSoldier;
     const FString Path0=FString::Printf(TEXT("/Game/MetaHumans/%s/BP_%s"),*Who,*Who);
     if(!FPackageName::DoesPackageExist(Path0)){UE_LOG(LogTemp,Error,TEXT("NIGHT %s is not in this build"),*Who);return false;}
     UClass* Class=LoadClass<AActor>(nullptr,*(Path0+TEXT(".BP_")+Who+TEXT("_C")));
@@ -233,6 +378,7 @@ bool FLakePerson::Make(UWorld* World,const FString& Who,const TCHAR* Dress,bool 
         C->SetupAttachment(Body.Get());C->RegisterComponent();C->SetLeaderPoseComponent(Body.Get(),true);
         if(Dress&&!FCString::Strcmp(Part,TEXT("Tunic")))
             if(UMaterialInterface* Cloth=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/FirstCatch/Villagers/M_%sLinen.M_%sLinen"),Dress,Dress)))C->SetMaterial(0,Cloth);
+        if(!FCString::Strcmp(Part,TEXT("Tunic")))LakeDress(Body.Get(),C);
     }
     if(Face)
     {
@@ -245,7 +391,19 @@ bool FLakePerson::Make(UWorld* World,const FString& Who,const TCHAR* Dress,bool 
                 UMaterialInterface* Base=Face->GetMaterial(I);
                 if(Base&&Base->GetName().Contains(TEXT("Face_Skin_Baked")))
                     if(auto* Skin=Face->CreateDynamicMaterialInstance(I,Base))
+                    {
                         Skin->SetScalarParameterValue(TEXT("Roughness Global Offset Post-Bake"),.026f+.021f*FResidentTurn::Vary(PersonId,3));
+                        if(bPlayer)
+                        {
+                            Skin->SetVectorParameterValue(TEXT("Basecolor Global Multiply Post-Bake"),FLinearColor(.955f,.925f,.895f));
+                            Skin->SetScalarParameterValue(TEXT("Roughness Global Offset Post-Bake"),.032f);
+                            Skin->SetScalarParameterValue(TEXT("Specular Global Multiply Post-Bake"),.90f);
+                            Skin->SetScalarParameterValue(TEXT("Scatter Distance Global Multiply Post-Bake"),.88f);
+                            Skin->SetScalarParameterValue(TEXT("Normal Global Strength Post-Bake"),1.32f);
+                            Skin->SetScalarParameterValue(TEXT("Micro Skin Normal Strength"),1.28f);
+                            Skin->SetScalarParameterValue(TEXT("Micro Skin Cavity Specular Multiply"),.38f);
+                        }
+                    }
             }
             Face->SetLeaderPoseComponent(nullptr,true);
             Face->SetAnimInstanceClass(ULakeFacial::StaticClass());
@@ -281,6 +439,11 @@ UStaticMeshComponent* FLakePerson::Wear(const TCHAR* Piece,const TCHAR* Bone,con
 {
     // Set square to the man as he stands idle, however the joint itself is turned.
     if(!Body.IsValid()||!Actor.IsValid())return nullptr;
+    if(!FCString::Strnicmp(Bone,TEXT("hand_"),5))
+    {
+        bFreeHands=false;
+        if(auto* Idle=Cast<ULakeIdle>(Body->GetAnimInstance()))Idle->bFree=false;
+    }
     Body->TickAnimation(0,false);Body->RefreshBoneTransforms();
     const FTransform Joint=Body->GetSocketTransform(Bone,RTS_Component);
     UStaticMeshComponent* C=NewObject<UStaticMeshComponent>(Actor.Get());
@@ -300,7 +463,28 @@ void FLakePerson::Act(FName Move,bool bLoop)
     if(Doing==Move||!Body.IsValid())return;
     const TStrongObjectPtr<UAnimSequence>* Clip=Moves.Find(Move);if(!Clip)return;
     if(!bLoop){if(Move==TEXT("Punch"))LakeHear(Body.Get(),TEXT("Swish"),Feet()+FVector(0,0,120),.7f);else if(Move==TEXT("Hit"))LakeHear(Body.Get(),TEXT("Blow"),Feet()+FVector(0,0,120));else if(Move==TEXT("Fall"))LakeHear(Body.Get(),TEXT("Fall"),Feet());}
-    Doing=Move;Body->SetPlayRate(1);Body->PlayAnimation(Clip->Get(),bLoop);
+    Doing=Move;
+    if(!bPlayer)
+    {
+        // Seated residents and story actors share the same lap constraint.
+        // Re-evaluate it when the actor rises or is reused in another scene.
+        static const FName Bench(TEXT("LakeStoryBench"));
+        if(Move==TEXT("Sit"))Body->ComponentTags.AddUnique(Bench);
+        else Body->ComponentTags.Remove(Bench);
+    }
+    if(bLoop&&Move==TEXT("Idle")&&!bPlayer&&Expression.IsValid()&&!Actor->ActorHasTag(TEXT("LakePlayer")))
+    {
+        Body->SetAnimInstanceClass(ULakeIdle::StaticClass());
+        if(auto* Idle=Cast<ULakeIdle>(Body->GetAnimInstance()))
+        {
+            Idle->Clip=Clip->Get();Idle->Face=Expression;Idle->Person=PersonId;
+            Idle->Time=Clip->Get()->GetPlayLength()*FResidentTurn::Vary(PersonId,++Starts);
+            Idle->bFree=bFreeHands;
+            return;
+        }
+    }
+    Body->PlayAnimation(Clip->Get(),bLoop);
+    Body->SetPlayRate(1);
     if(bLoop&&(Move==TEXT("Idle")||Move==TEXT("Hold")||Move==TEXT("Sit")))
     {
         Body->SetPosition(Clip->Get()->GetPlayLength()*float(FResidentTurn::Vary(PersonId,++Starts)),false);
@@ -316,7 +500,20 @@ float FLakePerson::TurnTo(float Heading,float Dt,bool bMoving)
     if(Expression.IsValid())
     {
         Expression->LastLook=Actor->GetWorld()->GetTimeSeconds();
-        Expression->Look=float(FMath::Clamp(Pivot.Head*.38+Pivot.Eye,-.26,.26));
+        auto* Idle=Body.IsValid()?Cast<ULakeIdle>(Body->GetAnimInstance()):nullptr;
+        Expression->Look=float(FMath::Clamp(Pivot.Head*(Idle?.15:.38)+Pivot.Eye,-.26,.26));
+        if(Idle)
+        {
+            Idle->Mark=Expression->LastLook;
+            Idle->Ribs=float(Pivot.Ribs);Idle->Head=float(Pivot.Head);
+            Idle->Support=float(Pivot.Shift);Idle->Drop=float(Pivot.Drop);
+            Idle->Load[0]=float(Pivot.Left);Idle->Load[1]=float(Pivot.Right);
+            for(int I=0;I<2;++I)
+            {
+                const double S=I?1.:-1.;
+                Idle->Plant[I]=FVector(-Pivot.PlantY,Pivot.PlantX+S*Pivot.Swing,0.);
+            }
+        }
     }
     return float(FMath::RadiansToDegrees(Pivot.Yaw));
 }
@@ -344,7 +541,12 @@ void FLakePerson::Stand(const FVector& Feet,float Yaw,const FQuat& Lean)
 void FLakePerson::Lie(const FVector& Middle,const FVector& HeadWay,const FVector& Up)
 {
     if(!Actor.IsValid())return;
-    if(Body.IsValid())Body->SetPlayRate(0);
+    if(Body.IsValid())
+    {
+        if(Cast<ULakeIdle>(Body->GetAnimInstance())&&Moves.Contains(TEXT("Idle")))
+            Body->PlayAnimation(Moves.FindChecked(TEXT("Idle")).Get(),true);
+        Body->SetPlayRate(0);
+    }
     Actor->SetActorLocationAndRotation(Middle-HeadWay.GetSafeNormal()*92,FRotationMatrix::MakeFromYZ(Up,HeadWay).ToQuat());
 }
 bool FLakePerson::Go(const FVector& To,float Pace,float Dt,float Reach,bool bRun)
@@ -352,19 +554,22 @@ bool FLakePerson::Go(const FVector& To,float Pace,float Dt,float Reach,bool bRun
     AActor* A=Actor.Get();if(!A)return true;
     FVector At=A->GetActorLocation();const FVector2D Gap(To.X-At.X,To.Y-At.Y);
     const bool bThere=Gap.Size()<Reach;
-    if(!bThere||Reach>=10)Act(bThere||Pace<=0?TEXT("Idle"):bRun&&Moves.Contains(TEXT("Run"))?TEXT("Run"):TEXT("Walk"));
-    if(bThere)return true;
+    if(bThere){if(Reach>=10)Act(TEXT("Idle"));return true;}
+    const float Heading=FMath::RadiansToDegrees(FMath::Atan2(Gap.Y,Gap.X));
+    const float Facing=TurnTo(Heading,Dt,true);
+    Pace*=float(LakeStepScale(FMath::DegreesToRadians(double(Heading-Facing))));
+    Act(Pace<4?TEXT("Idle"):bRun&&Moves.Contains(TEXT("Run"))?TEXT("Run"):TEXT("Walk"));
+    if(Pace<4){A->SetActorRotation(FRotator(0,Facing-90,0));return false;}
     const FVector2D Move=Gap.GetSafeNormal()*FMath::Min(Pace*Dt,float(Gap.Size()));At.X+=Move.X;At.Y+=Move.Y;
     FHitResult Hit;FCollisionQueryParams Skip;Skip.AddIgnoredActor(A);
     if(const APlayerController* PC=A->GetWorld()->GetFirstPlayerController())Skip.AddIgnoredActor(PC->GetPawn());
     if(A->GetWorld()->LineTraceSingleByChannel(Hit,At+FVector(0,0,70),At-FVector(0,0,300),ECC_Pawn,Skip)&&!Hit.bStartPenetrating)At.Z=FMath::FInterpTo(At.Z,Hit.ImpactPoint.Z,Dt,12);
     const float Size=FMath::Max(.4f,float(A->GetActorScale3D().Z));
     const bool Sprint=Doing==TEXT("Run");
-    if(Body.IsValid()&&Pace>0)Body->SetPlayRate(FMath::Clamp(Pace/((Sprint?370.f:140.f)*Size),.42f,1.95f));
+    if(Body.IsValid()&&Pace>0)Body->SetPlayRate(FMath::Clamp(Pace/((Sprint?370.f:140.f)*Size),.03f,1.95f));
     const float StepCm=(Sprint?128.f:74.f)*Size;
     if((Trod+=float(Move.Size()))>StepCm){Trod=FMath::Fmod(Trod,StepCm);if(Shown())LakeHear(A,Cast<ULandscapeHeightfieldCollisionComponent>(Hit.GetComponent())?TEXT("StepDirt"):TEXT("StepStone"),At,Sprint?.8f:.5f);}
-    const float Heading=FMath::RadiansToDegrees(FMath::Atan2(Gap.Y,Gap.X));
-    A->SetActorLocationAndRotation(At,FRotator(0,TurnTo(Heading,Dt,true)-90,0));
+    A->SetActorLocationAndRotation(At,FRotator(0,Facing-90,0));
     return false;
 }
 
@@ -395,6 +600,7 @@ UDynamicMeshComponent* ALakeMission::Sheet(const FLakeSheet& From,const TCHAR* M
     FMeshNormals::InitializeOverlayToPerVertexNormals(Mesh.Attributes()->PrimaryNormals(),false);
     UDynamicMeshComponent* C=NewObject<UDynamicMeshComponent>(this);
     C->SetMobility(EComponentMobility::Movable);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->SetCastShadow(false);C->bAffectDistanceFieldLighting=false;
+    C->SetMeshDrawPath(EDynamicMeshDrawPath::StaticDraw);
     C->SetupAttachment(On);C->SetMesh(MoveTemp(Mesh));C->RegisterComponent();
     UMaterialInterface* Look=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Story/%s.%s"),Material,Material));
     if(!Look){UE_LOG(LogTemp,Error,TEXT("NIGHT no material called %s"),Material);return C;}
@@ -419,7 +625,8 @@ FVector2D ALakeMission::Metres(const FVector& At)
 FVector ALakeMission::Ground(FVector2D At) const
 {
     float Earth=0;
-    for(TActorIterator<ALandscapeProxy> It(GetWorld());It;++It)if(const TOptional<float> Z=It->GetHeightAtLocation(FVector(At,0))){Earth=*Z;break;}
+    for(TActorIterator<ALandscapeProxy> It(GetWorld());It;++It)
+        if(IsLakePlaySurface(**It))if(const TOptional<float> Z=It->GetHeightAtLocation(FVector(At,0))){Earth=*Z;break;}
     Earth=FMath::Max(Earth,Perch);
     FHitResult Hit;FCollisionQueryParams Skip;if(Me)Skip.AddIgnoredActor(Me);
     // From just above head height, so a roof is never taken for the floor.
@@ -433,6 +640,10 @@ bool ALakeMission::SetUp()
     Me=Cast<ALakeWalker>(GetWorld()->GetFirstPlayerController()?GetWorld()->GetFirstPlayerController()->GetPawn():nullptr);
     if(!Story)Story=NewObject<ULakeStory>(GetWorld());
     if(!Me){UE_LOG(LogTemp,Error,TEXT("NIGHT no player"));return false;}
+#if !UE_BUILD_SHIPPING
+    if(!FirstBasketQA::Route().IsEmpty() && FParse::Param(FCommandLine::Get(),TEXT("LakeLinenTest")))
+        LakeFabric::CheckLinen(GetWorld());
+#endif
     for(TActorIterator<ADirectionalLight> It(GetWorld());It;++It)Sun=Cast<UDirectionalLightComponent>(It->GetLightComponent());
     for(TActorIterator<ASkyLight> It(GetWorld());It;++It)Sky=It->GetLightComponent();
     for(TActorIterator<APostProcessVolume> It(GetWorld());It;++It)Eye=*It;
@@ -441,17 +652,42 @@ bool ALakeMission::SetUp()
 void ALakeMission::Shine(float Dt)
 {
     Now=Now.Toward(Want,1-FMath::Exp(-Ease*Dt));
-    if(Sun){Sun->SetWorldRotation(FRotator(Now.SunPitch,Now.SunYaw,0));Sun->SetIntensity(Now.Sun);Sun->SetCastShadows(Now.SunPitch<3);Sun->SetVisibility(Now.SunPitch<16);}
-    if(Sun)
+    if(Sun){const FRotator WantRot(Now.SunPitch,Now.SunYaw,0);if(!Sun->GetComponentRotation().Equals(WantRot,.002f))Sun->SetWorldRotation(WantRot);const bool bWantShadow=Now.SunPitch<3;if(Sun->CastShadows!=bWantShadow)Sun->SetCastShadows(bWantShadow);const bool bWantVis=Now.SunPitch<16;if(Sun->IsVisible()!=bWantVis)Sun->SetVisibility(bWantVis);}
+    // Apply just one profile. Switching specular scale twice rebuilt the sun proxy every frame.
+    if(!LakeCraft::Light(Me,Sun,Sky,Eye,Now))
     {
-        // Broaden the reflection lobes at grazing angles on the single-layer lake.
-        const float Grazing=1.f-FMath::SmoothStep(4.f,38.f,-Now.SunPitch);
-        const float Broad=Me&&Me->bNatural?1.f:0.f;
-        Sun->SetLightSourceAngle(.535f+Broad*(.22f+.37f*Grazing));
-        Sun->SetSpecularScale(1.f-Broad*(.14f+.29f*Grazing));
+        if(Sun)
+        {
+            if(FMath::Abs(Sun->Intensity-Now.Sun)>.005f*FMath::Max(1.f,Sun->Intensity))Sun->SetIntensity(Now.Sun);
+            // Broaden the reflection lobes at grazing angles on the single-layer lake.
+            const float Grazing=1.f-FMath::SmoothStep(4.f,38.f,-Now.SunPitch);
+            const float Broad=Me&&Me->bNatural?1.f:0.f;
+            const float WantAngle=.535f+Broad*(.22f+.37f*Grazing);
+            const float WantSpec=1.f-Broad*(.14f+.29f*Grazing);
+            if(FMath::Abs(Sun->LightSourceAngle-WantAngle)>.002f)Sun->SetLightSourceAngle(WantAngle);
+            if(FMath::Abs(Sun->SpecularScale-WantSpec)>.002f)Sun->SetSpecularScale(WantSpec);
+        }
+        if(Sky){const float WantSky=Now.Sky*(Me&&Me->bNatural?1.1f:1.f);if(FMath::Abs(Sky->Intensity-WantSky)>.005f*FMath::Max(1.f,Sky->Intensity))Sky->SetIntensity(WantSky);}
+        if(Eye)Eye->Settings.AutoExposureBias=Now.Bias-(Me&&Me->bNatural&&Now.SunPitch<0?.15f:0.f);
     }
-    if(Sky)Sky->SetIntensity(Now.Sky*(Me&&Me->bNatural?1.1f:1.f));
-    if(Eye)Eye->Settings.AutoExposureBias=Now.Bias-(Me&&Me->bNatural&&Now.SunPitch<0?.15f:0.f);
+    // Town play uses the same four wave trains as the mission boats. The
+    // zero-size anchor places the mesh without punching a boat into the water.
+    if(FApp::CanEverRender()&&LakeCraft::Quality()&&Me&&IsA<ATownDay>())
+    {
+        const FVector2D Quay=Town(-83,12);
+        const bool Near=FVector2D::DistSquared(Quay,FVector2D(Me->GetActorLocation()))<FMath::Square(13800.);
+        if(Near&&!Swell)
+        {
+            MakeWater();
+            UE_LOG(LogTemp,Display,TEXT("LAKE craft harbour swell surfaces=%d"),Sea.Num());
+        }
+        if(Swell)
+        {
+            FLakeHull Anchor;Anchor.Pos=FVector(Quay,0);Anchor.Size=0;
+            Now.Swell=Want.Swell+.093f*LakeCraft::Rain(GetWorld());
+            Water({&Anchor},Near);
+        }
+    }
     if(FApp::CanEverRender()&&GFrameCounter%6==0)
     {
         for(TActorIterator<AVolumetricCloud> It(GetWorld());It;++It)
@@ -459,15 +695,16 @@ void ALakeMission::Shine(float Dt)
         if(auto* Bank=Cast<UMaterialInstanceDynamic>(SkyBank->GetMaterial()))
         {
             Bank->SetScalarParameterValue(TEXT("WindOffsetKm"),GetWorld()->GetTimeSeconds()*.0028f);
-            Bank->SetScalarParameterValue(TEXT("RainFront"),Now.Rain);
-            Bank->SetScalarParameterValue(TEXT("OpticalDensity"),.034f+.028f*Now.Rain);
-            Bank->SetScalarParameterValue(TEXT("EdgeTurbulence"),1.13f+.68f*Now.Rain);
+            const float Front=FMath::Max(Now.Rain,LakeCraft::Rain(GetWorld()));
+            Bank->SetScalarParameterValue(TEXT("RainFront"),Front);
+            Bank->SetScalarParameterValue(TEXT("OpticalDensity"),.034f+.028f*Front);
+            Bank->SetScalarParameterValue(TEXT("EdgeTurbulence"),1.13f+.68f*Front);
         }
     }
     if(!StarDome)return;
     const FVector From=Me->GetEye()->GetComponentLocation();
-    Moon->SetIntensity(Now.Moon);Moon->SetVisibility(Now.Moon>.01f);
-    StarDome->SetVisibility(Now.Stars>.01f);StarDome->SetWorldLocation(FVector(From.X,From.Y,-20000));if(UMaterialInstanceDynamic* M=Cast<UMaterialInstanceDynamic>(StarDome->GetMaterial(0)))M->SetScalarParameterValue(TEXT("Amount"),Now.Stars);
+    if(FMath::Abs(Moon->Intensity-Now.Moon)>.002f)Moon->SetIntensity(Now.Moon);const bool bMoonVis=Now.Moon>.01f;if(Moon->IsVisible()!=bMoonVis)Moon->SetVisibility(bMoonVis);
+    const bool bStarVis=Now.Stars>.01f;if(StarDome->IsVisible()!=bStarVis)StarDome->SetVisibility(bStarVis);StarDome->SetWorldLocation(FVector(From.X,From.Y,-20000));if(UMaterialInstanceDynamic* M=Cast<UMaterialInstanceDynamic>(StarDome->GetMaterial(0)))M->SetScalarParameterValue(TEXT("Amount"),Now.Stars);
 }
 void ALakeMission::MakeNight()
 {
@@ -536,6 +773,14 @@ ALakeMission::FHands ALakeMission::Read(float Dt)
     H.bBack=Hit(EKeys::S);H.bStrike=Hit(EKeys::LeftMouseButton);H.bGuard=Down(EKeys::RightMouseButton);
     const FKey Numbers[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six};
     for(int32 I=0;I<6;++I)if(Hit(Numbers[I]))H.Pick=I;
+    // Leave the physical interact button alone when a conversation has no options.
+    // No auto-selection on timeout. Long lists keep explicit numerical shortcuts.
+    if(!bAuto&&Story&&!Story->Choices.IsEmpty()&&!IsA<ALakeTitle>())
+    {
+        const FKey Keys[]={EKeys::E,EKeys::Q,EKeys::F,EKeys::C,EKeys::G,EKeys::X};
+        for(int32 I=0;I<FMath::Min(6,Story->Choices.Num());++I)if(Hit(Keys[I]))H.Pick=I;
+        H.bUse=false;H.bHold=false;
+    }
     return H;
 }
 bool ALakeMission::Asks(const FHands& H,const TCHAR* Say,float Seconds,float Dt)

@@ -4,6 +4,8 @@
 #include "Townsfolk.h"
 #include "LakeRegion.h"
 #include "LakeStory.h"
+#include "LakeBasketQA.inl"
+#include "LakeStoryMotion.inl"
 #include "Animation/AnimSequenceTransformProviderData.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DynamicMeshComponent.h"
@@ -31,6 +33,7 @@ namespace
 int32 LakeAct(const ULakeStory& Story){return Story.Past.Contains(TEXT("Halfway There"))?2:1;}
 void LakeSteed(FLakeHorse& H,AActor* Of,bool bDonkey)
 {
+    H.Rhythm=float(Of->GetComponents().Num()%37)*2.399963f;
     USceneComponent* R=NewObject<USceneComponent>(Of);R->SetMobility(EComponentMobility::Movable);R->SetupAttachment(Of->GetRootComponent());R->RegisterComponent();H.Root=R;
     const auto Limb=[&](const TCHAR* Part,USceneComponent* To,const FVector& At)
     {
@@ -38,7 +41,7 @@ void LakeSteed(FLakeHorse& H,AActor* Of,bool bDonkey)
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->bAffectDistanceFieldLighting=false;C->SetupAttachment(To);C->SetRelativeLocation(At);C->RegisterComponent();return C;
     };
     // A donkey's parts are cut to its own size already, and its joints are nearer together.
-    const float K=bDonkey?Ass:1;Limb(TEXT("Body"),R,FVector::ZeroVector);H.Neck=Limb(TEXT("Neck"),R,FVector(52,0,118)*K);H.Tail=Limb(TEXT("Tail"),R,FVector(-86,0,112)*K);
+    const float K=bDonkey?Ass:1;Limb(TEXT("Body"),R,FVector::ZeroVector);H.Neck=Limb(TEXT("Neck"),R,FVector(52,0,118)*K);H.Tail=Limb(TEXT("Tail"),R,FVector(bDonkey?-79:-86,0,112)*K);
     for(int32 I=0;I<4;++I)
     {
         const bool bFront=I<2;const float S=I%2?1:-1;
@@ -137,7 +140,20 @@ void ALakeThrong::Tick(float Dt)
         if(P.bStaff){const float A=P.Doing==1?9*FMath::Sin(P.S*4.4f+P.Track):0;Canes.Add(FTransform(FRotator(0,0,A),FVector(-33,20-1.2f*A,0))*P.Now);}
         if(P.bPack)Loads.Add(FTransform(FRotator(0,0,-8),FVector(0,-21,130))*P.Now);
     }
-    const auto Lay=[](UInstancedStaticMeshComponent* C,const TArray<FTransform>& At){if(!C)return;if(C->GetInstanceCount()!=At.Num()){C->ClearInstances();if(At.Num())C->AddInstances(At,false,true);}else if(At.Num())C->BatchUpdateInstancesTransforms(0,At,true,true,true);};
+    const auto Lay=[](UInstancedStaticMeshComponent* C,const TArray<FTransform>& At)
+    {
+        if(!C)return;
+        if(C->GetInstanceCount()!=At.Num())
+        {
+            C->ClearInstances();
+            if(At.Num())C->AddInstances(At,false,true);
+        }
+        else if(At.Num()&&C->BatchUpdateInstancesTransforms(0,At,true,false,true))
+        {
+            // A moving staff or pack needs only its instance buffer updated.
+            C->MarkRenderInstancesDirty();
+        }
+    };
     Lay(Staffs,Canes);Lay(Packs,Loads);
 }
 
@@ -154,7 +170,8 @@ void ALakeScene::BeginPlay()
 void ALakeScene::Enter(int32 To)
 {
     if(Stage>=0)Report(Names()[Stage]);
-    bSet=false;Stage=To;In=After=0;Phase=0;Bar=-1;Meter=Gauge=0;ShotAt=3;Goal.Reset();UE_LOG(LogTemp,Display,TEXT("NIGHT enters %s"),Names()[To]);
+    Prompt.Reset();HintLeft=0;
+    Card.Reset();CardLeft=0;bSet=false;Stage=To;In=After=0;Phase=0;Bar=-1;Meter=Gauge=0;ShotAt=3;Goal.Reset();UE_LOG(LogTemp,Display,TEXT("NIGHT enters %s"),Names()[To]);
 }
 void ALakeScene::Goes(int32 To)
 {
@@ -166,15 +183,24 @@ bool ALakeScene::Tells(const TCHAR* Knot,float At,TArray<FString> Waits)
     return Phase>=1&&Rested(1.4f);
 }
 bool ALakeScene::Rested(float Seconds){if(!bQuiet)After=0;else After+=Tock;return bQuiet&&After>Seconds;}
-void ALakeScene::Ends(float Hour,const TCHAR* Last,const TCHAR* Then){if(bEnds)return;Report(Names()[Stage]);bEnds=true;Opens=Hour;Last0=Last?Last:Title();Then0=Then?Then:TEXT("");In=0;Phase=0;Goal.Reset();ShotAt=-1;}
+void ALakeScene::Ends(float Hour,const TCHAR* Last,const TCHAR* Then){if(bEnds)return;Report(Names()[Stage]);Card.Reset();CardLeft=0;bEnds=true;Opens=Hour;Last0=Last?Last:Title();Then0=Then?Then:TEXT("");In=0;Phase=0;Goal.Reset();ShotAt=-1;}
 void ALakeScene::Tick(float Dt)
 {
     Super::Tick(Dt);
     if(!Me||Stage<0)return;
     Dt=FMath::Min(Dt,.1f);Tock=Dt;Clock+=Dt;In+=Dt;CardLeft-=Dt;HintLeft-=Dt;Timing();Fade=0;Here=Me->GetActorLocation();
-    const FHands H=Read(Dt);
-    if(H.Pick>=0&&bSet)Story->Pick(H.Pick);
-    if(bSet&&Dark<.6f)Story->Tick(Dt,H.bNext);
+    // A key which closed the previous exchange cannot pick up an object
+    // or advance the next line while the destination is still obscured.
+    const bool bInteractive=bSet&&!bEnds&&Dark<.6f;
+    FHands H=bInteractive?Read(Dt):FHands{};
+#if !UE_BUILD_SHIPPING
+    if(bInteractive&&IsA<ADayJob>()&&FirstBasketQA::Route()==TEXT("earn"))H=Auto(Dt);
+#endif
+    if(bInteractive)
+    {
+        if(H.Pick>=0)Story->Pick(H.Pick);
+        Story->Tick(Dt,H.bNext);
+    }
     bPicked=Story->Picked!=Was;Was=Story->Picked;bQuiet=Story->bOver&&!Story->Choices.Num();Prompt.Reset();Bar=-1;
     if(bEnds)
     {
@@ -190,10 +216,13 @@ void ALakeScene::Tick(float Dt)
                 Story->LastWork=Story->Number(TEXT("day"));
                 Story->Strength=FMath::Clamp(Story->Strength+1,15,100);
             }
-            Phase=1;In=0;Clears();Card=Last0;CardLeft=5;
+            Phase=1;In=0;Clears();Card=Last0;CardLeft=Last0==Title()?0.f:FMath::Clamp(1.25f+.034f*Last0.Len(),1.75f,5.f);
+            // Deliver the mission name over the returning street rather than
+            // holding on black after ordinary jobs. Keep explicit story cards.
+            if(CardLeft<=0&&Then0.IsEmpty()&&!bRefused)Then0=Last0;
             UE_LOG(LogTemp,Display,TEXT("NIGHT finished: %s, lines %d, clues %d"),*Outcome(),Story->Lines,Story->Journal.Num());
         }
-        if(Phase==1&&In>5)
+        if(Phase==1&&CardLeft<=0)
         {
             for(auto& P:People)if(P.Value.Actor.IsValid())P.Value.Actor->Destroy();
             for(auto& C:Held)if(C.Value)C.Value->DestroyComponent();if(Paddle)Paddle->DestroyComponent();if(Folk)Folk->Destroy();if(Host)Host->Destroy();
@@ -205,7 +234,11 @@ void ALakeScene::Tick(float Dt)
     }
     else if(!bSet)
     {
-        Fade=1;if(Dark>.999f){bSet=true;In=0;Fade=0;Clears();const bool bWas=Folk!=nullptr;bFolk=false;Arrange();if(bWas&&!bFolk)Crowd(false);Now=Want=Light;}
+        Fade=1;if(Dark>.999f){bSet=true;In=0;Fade=0;Clears();const bool bWas=Folk!=nullptr;bFolk=false;Arrange();if(bWas&&!bFolk)Crowd(false);Now=Want=Light;
+            // Settle the lens at seated or reclining eye level while the
+            // cut is still covered. Do not fall from standing eye height.
+            Low0=Down;Me->SettleSceneHeading();
+        }
     }
     else
     {
@@ -216,17 +249,26 @@ void ALakeScene::Tick(float Dt)
         if(bSet&&!bEnds)Want=Light;else Fade=1;
     }
     if(!IsValid(this)||IsActorBeingDestroyed())return;
+    if(!MovingProp.IsEmpty())FollowHands(Dt);
     if(Fleet.Num())Sails(Dt);
     if(Folk)Folk->Hour=FMath::Fmod(Folk->Hour+Dt*ATownsfolk::Pace,24.f);
     Low0=FMath::FInterpTo(Low0,Down,Dt,3);Me->GetEye()->SetRelativeLocation(FVector(0,0,72-Low0+Lift));
     Lights();Shine(Dt);
-    if(HintLeft>0&&Story->Choices.Num()==0)Prompt=Prompt.IsEmpty()?Hint:Hint+TEXT("          ")+Prompt;
+    if(!bSet||bEnds||Dark>=.6f)
+    {
+        Prompt.Reset();Bar=-1;
+        if(Dark>=.6f&&Me->GetCharacterMovement()->IsMovingOnGround())
+        {
+            Me->ConsumeMovementInputVector();Me->GetCharacterMovement()->StopMovementImmediately();
+        }
+    }
+    else if(HintLeft>0&&Story->Choices.Num()==0)Prompt=Prompt.IsEmpty()?Hint:Hint+TEXT("          ")+Prompt;
     Dark=FMath::FInterpConstantTo(Dark,Fade,Dt,.9f);
     if(ShotAt>0&&In>ShotAt&&bSet&&!bEnds){ShotAt=-1;Shot(Names()[Stage]);}
 }
 ALakeScene::FHands ALakeScene::Auto(float Dt)
 {
-    FHands H;AController* C=Me->GetController();if(!C||!bSet||bEnds)return H;
+    FHands H;AController* C=Me->GetController();if(!C||!bSet||bEnds||Dark>=.6f)return H;
     bBeat=int32(In*5)!=int32((In-Dt)*5);
     static const bool bBrief=Flag(TEXT("LakeBrief"));static const int32 Which=FCString::Atoi(*Plan(TEXT("LakePick="),TEXT("0")));
     static const TArray<FString> Say=[]{TArray<FString> A;Word(TEXT("LakeSay=")).ParseIntoArray(A,TEXT("|"));return A;}();
@@ -250,6 +292,7 @@ void ALakeScene::Eyes(const TCHAR* Name,float Up)
 FVector2D ALakeScene::Stands() const {return Metres(Me->GetActorLocation());}
 void ALakeScene::Clears()
 {
+    MovingProp.Reset();PropMatch.Reset();bLoweringProp=false;
     for(UStaticMeshComponent* C:Props)if(C)C->DestroyComponent();
     for(UPointLightComponent* L:Lamps)if(L)L->DestroyComponent();
     for(UDynamicMeshComponent* F:Flames)if(F){Cards.Remove(F);F->DestroyComponent();}
@@ -309,9 +352,8 @@ void ALakeScene::Sits(FLakePerson& P,FVector2D At,FVector2D Faces,float Up)
 }
 bool ALakeScene::Walks(FLakePerson& P,FVector2D To,float Speed,float Dt,bool bRun)
 {
-    const bool bThere=P.Travel(*this,Paths,To,Speed,Dt,bRun);
-    if(P.Body.IsValid()&&P.Actor.IsValid()&&(P.Doing==TEXT("Walk")||P.Doing==TEXT("Carry")))P.Body->SetPlayRate(FMath::Clamp(Speed/(Natural*float(P.Actor->GetActorScale3D().Z)),.5f,1.9f));
-    return bThere;
+    // Go already matched the clip rate to the traveled distance on this turn.
+    return P.Travel(*this,Paths,To,Speed,Dt,bRun);
 }
 void ALakeScene::Crowd(bool bOn,float Hour)
 {
@@ -341,7 +383,63 @@ void ALakeScene::Holds(const TCHAR* Name,const FTransform& At)
 }
 void ALakeScene::Shows(const TCHAR* Name,bool bOn,float Slow)
 {
+    if(!bOn&&MovingProp==Name)
+    {
+        const FTransform Body=LakeStoryMotion::Frame(*Me);
+        FTransform Stow=Held.FindChecked(Name)->GetComponentTransform();
+        Stow.SetLocation(Body.TransformPosition({25,12,-20}));
+        LowerTo(Name,Stow);return;
+    }
     if(const TObjectPtr<UStaticMeshComponent>* C=Held.Find(Name)){if((*C)->IsVisible()!=bOn)LakeHear(this,TEXT("Take"),FVector::ZeroVector,.7f);(*C)->SetVisibility(bOn,true);Me->Burden=bOn?Slow:1;}
+}
+// Only props with an authored grip call LiftFrom. Weapons, tools and
+// first-person inserts keep their own transforms. Has() switches immediately
+// on release even as the last half-second of set-down is still visible.
+void ALakeScene::LiftFrom(const TCHAR* Name,const FTransform& Start,float Slow)
+{
+    auto* Slot=Held.Find(Name);if(!Slot||!Slot->Get())return;
+    if(!MovingProp.IsEmpty())
+    {
+        if(auto* Previous=Held.Find(MovingProp))(*Previous)->SetVisibility(false,true);
+        if(PropMatch.IsValid())PropMatch->SetVisibility(true);
+    }
+    MovingProp=Name;PropStart=Start;PropAge=0;bLoweringProp=false;PropMatch.Reset();
+    (*Slot)->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+    (*Slot)->SetWorldTransform(Start);Shows(Name,true,Slow);
+}
+void ALakeScene::LowerTo(const TCHAR* Name,const FTransform& End,UStaticMeshComponent* Match)
+{
+    if(MovingProp!=Name){Shows(Name,false);return;}
+    PropStart=Held.FindChecked(Name)->GetComponentTransform();
+    PropEnd=End;PropMatch=Match;if(Match)Match->SetVisibility(false);
+    PropAge=0;bLoweringProp=true;Me->Burden=1;
+}
+void ALakeScene::FollowHands(float Dt)
+{
+    UStaticMeshComponent* Item=Held.FindChecked(MovingProp);
+    PropAge+=Dt;
+    const bool Jar=MovingProp==TEXT("Jar"),Chest=MovingProp==TEXT("RecordChest");
+    const bool Bundle=MovingProp==TEXT("Blades"),Paper=MovingProp==TEXT("RecordRolled");
+    const FTransform Body=LakeStoryMotion::Frame(*Me);
+    // The handles sit to either side of the jar's belly. The blade
+    // bundle runs along mesh X, the archive chest along mesh Y.
+    const float Span=Jar?12.f:Chest?24.f:Bundle?22.f:Paper?10.f:9.f;
+    const float Scale=Jar?.62f:Chest?.8f:MovingProp==TEXT("Purse")?1.9f:1.f;
+    const float Height=Jar?-11.f:Chest?-7.f:Paper?23.f:7.f;
+    const FTransform Carry=FTransform(FRotator(0,Bundle||Paper?90:0,0),
+        FVector(Chest||Bundle?46:40,0,Height),FVector(Scale))*Body;
+    const float T=FMath::Clamp(PropAge/(bLoweringProp?.54f:.66f),0.f,1.f);
+    const FTransform Destination=bLoweringProp?(PropMatch.IsValid()?PropMatch->GetComponentTransform():PropEnd):Carry;
+    const FTransform Pose=LakeStoryMotion::Transfer(PropStart,Destination,T,bLoweringProp?8.f:11.f);
+    Item->SetWorldTransform(Pose);
+    const float Weight=bLoweringProp?1.f-FMath::SmoothStep(.45f,1.f,T):FMath::SmoothStep(0.f,.74f,T);
+    LakeStoryMotion::Support(*Me,Pose.GetLocation()+FVector(0,0,Jar?19:Chest?4:0),Span,Weight);
+    if(bLoweringProp&&T>=1.f)
+    {
+        Item->SetVisibility(false,true);if(PropMatch.IsValid())PropMatch->SetVisibility(true);
+        LakeHear(this,TEXT("Take"),Pose.GetLocation(),.55f);
+        MovingProp.Reset();PropMatch.Reset();bLoweringProp=false;
+    }
 }
 void ALakeScene::Burning(TArray<FVector>& Out) const {for(const auto& F:Flames)if(F&&F->IsVisible())Out.Add(F->GetComponentLocation());}
 void ALakeScene::Glow(const FVector& At,float Candelas,float Size,bool bShadow)

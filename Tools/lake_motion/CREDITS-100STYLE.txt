@@ -1,0 +1,21 @@
+THE WITNESS / LAKE CAMPAIGN
+Market and story characters, standing motion
+
+Motion capture from the 100STYLE database by Ian Mason, Sebastian Starke and
+Taku Komura. Retargeting by Daniel Holden (theorangeduck).
+https://www.ianxmason.com/100style/
+https://github.com/orangeduck/100style-retarget
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptation for The Witness. Six standing excerpts (ArmsBehindBack, ArmsBySide,
+CrowdAvoidance, Neutral, Proud and StartStop) were trimmed, transformed into
+actor-local additive weight, spine and head channels, filtered, quantized,
+blended across performances and combined with the game's own character rigs.
+The Geno model is not included. No endorsement is implied.
+
+Mason, I., Starke, S., Komura, T. (2022). Real-Time Style Modelling of
+Human Locomotion via Feature-Wise Transformations and Local Motion Phases.
+Proceedings of the ACM on Computer Graphics and Interactive Techniques 5(1).
+https://doi.org/10.1145/3522618

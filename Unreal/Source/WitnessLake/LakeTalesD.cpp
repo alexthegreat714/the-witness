@@ -55,7 +55,7 @@ void TomorrowsBread(ALakeErrand& E)
 void ABitterPill(ALakeErrand& E)
 {
     ALakeErrand* Q=&E;E.Marks={TEXT("bp_choice")};E.InHand(L"MoneyBox",FTransform(FRotator(0,90,0),FVector(50,4,-30),FVector(1.1f)));
-    const V Bed(-27.45,16.04),Head=Bed+V(-.05,-1),Yoh(-26.5,15.6),By(-26.2,13.9),Table0(-25.9,14.9),HanSits(-24.5,14.9),Mouth=M(220.6,1397),Fire0=M(222.3,1398),Foot=M(434,1352),Boat0=M(482,1351),Hall=M(747,1867),HallBy=M(745,1863.4),Quay(-55,-2),Door0(-20.6,19);
+    const V Bed(-27.45,16.04),Head=Bed+V(-.05,-1),Yoh(-26.5,15.6),By(-26.2,13.9),Table0(-25.9,14.9),HanSits(-24.5,14.9),Mouth=M(220.6,1397),Fire0=M(222.3,1398),Foot=M(434,1352),Boat0=M(482,1351),Hall=M(747,1867),HallBy=M(745,1863.4),Quay(-51,-.4),Door0(-20.6,19);
     const auto Sick=[=](FLakePart& P)->FLakePart&{return P.Cast({{L"hanan",L"Salter",nullptr,Bed,Head,L"Lie"}}).Fire(Bed+V(1.3,-.4),10,4,9).Has({{L"Lamp",Bed+V(1.3,-.4),Bed,1}});};
     const auto Valley=[=](FLakePart& P,V F1,V F2)->FLakePart&{return P.In({418,1322},{494,1392}).Night().Cast({{L"nakdimon",L"Cook",L"Elder",Foot+V(-1.6,.8),Boat0},{L"watch",L"Salter",L"Soldier",F1+V(1,2),Foot,L"",1,true},{L"watch2",L"Clerk",L"Soldier",F2+V(1,-2),Foot,L"",1,true},{L"sits",L"Salter",L"Soldier",F1+V(-1.3,.2),F1,L"Sit",1,true}}).Has({{L"Campfire",F1},{L"Campfire",F2},{L"Stool",F1+V(-1.3,.2)},{L"BoatMoored",M(487.6,1351.4),M(500,1352)}}).Fire(F1,40,14,20).Fire(F2,40,14,20);};
 
@@ -63,16 +63,16 @@ void ABitterPill(ALakeErrand& E)
     E.Part(L"cave",18.4f,L"The caves of Arbel",Mouth,Fire0).In({204,1382},{236,1408}).Ledge(51.9f).Cast({{L"eleazar",L"Clerk",nullptr,M(219.4,1395.4),Mouth},{L"nakdimon",L"Cook",L"Elder",M(222.2,1399.6),Mouth}}).Has({{L"JarShelf",M(224.4,1400),Mouth}}).Fire(Fire0,40,9,18).Set([Q]{Q->Wears(L"eleazar",L"Knife",L"pelvis",{-15,9,6});}).Say(L"bp_arbel",L"");
     Valley(E.Part(L"valley",23,L"The valley road, that night",Foot,Boat0),M(449,1351),M(468,1362)).Set([=]{Q->Follow(L"nakdimon");Q->Rounds(L"watch",{M(451,1344),M(451,1362)},95);Q->Rounds(L"watch2",{M(470,1366),M(470,1346)},95);for(const TCHAR* N:{L"watch",L"watch2"}){Q->Wears(N,L"Torch",L"hand_r",{0,5,0});Q->Flame(N);}}).Say(L"bp_sneak",L"").Hide(M(460,1377),{L"watch",L"watch2",L"sits"},L"Bring the old man down to the shore, past the patrols",10).Say(L"bp_sneak",L"").Hide(Boat0,{L"watch",L"watch2",L"sits"},L"There is a boat waiting. On, while their backs are turned",10).Say(L"bp_sneak",L"").To(L"after");
     E.Part(L"greek",11,L"A fine house in Tiberias",HallBy,Hall).In({725,1840},{805,1906}).Cast({{L"asklepiades",L"Clerk",L"Elder",Hall,HallBy},{L"slave",L"Clerk",L"Slave",Hall+V(-2.6,1.2),Hall,L"",.86f}}).Has({{L"WritingTable",Hall+V(.9,1),HallBy},{L"JarShelf",Hall+V(1.6,2),HallBy}}).Say(L"bp_physician",L"asklepiades").Do([Q]{Q->Earns(-FMath::Min(Q->Chose(L"Eight. And")?144:160,Q->S().Number(TEXT("purse"))));}).Wait(1);
-    E.Part(L"case",16,L"Capernaum, that afternoon",Quay,V(-40,10)).Cast({{L"asklepiades",L"Clerk",L"Elder",Quay+V(1.4,.8),V(-40,10)}}).Set([Q]{Q->Take(L"MoneyBox",true,.7f);Q->Follow(L"asklepiades");}).Go(Door0,L"Carry his case up to the house, and carefully",2.6f).Do([Q]{Q->Tell1(L"He looks at the door, and ducks");}).Wait(1.6f).To(L"after");
+    E.Part(L"case",16,L"Capernaum, that afternoon",Quay,V(-54,14)).Cast({{L"asklepiades",L"Clerk",L"Elder",Quay+V(-1.6,2.2),V(-54,14)}}).Set([Q]{Q->Take(L"MoneyBox",true,.7f);Q->Follow(L"asklepiades");}).Go(Door0,L"Carry his case up to the house, and carefully",2.6f).Do([Q]{Q->Tell1(L"He looks at the door, and ducks");}).Wait(1.6f).To(L"after");
     Sick(E.Part(L"tea",6,L"The mornings after",By,Bed)).Cast({{L"yohana",L"Widow",L"Elder",Yoh+V(1.2,-.4),Bed}}).Hold(Bed+V(.8,-.5),L"Hold E   Lift his head, and get the tea into him",2.4f,L"Yohana's tea, every morning").Do([Q]{Q->Tell1(L"The second morning, he swears at you. She says that is a good sign");}).Wait(3.6f);
-    E.Part(L"after",8,L"Some days later",V(-26,13.7),HanSits).Cast({{L"hanan",L"Salter",nullptr,HanSits,Table0,L"Sit"},{L"miriam",L"Miriam",nullptr,V(-25.5,16.2),HanSits},{L"yohana",L"Widow",L"Elder",V(-23.4,12.2),HanSits}}).Has({{L"Stool",HanSits,Table0},{L"Bowls",HanSits+V(-.9,.4),HanSits,6}}).Say(L"bp_after",L"").Do([Q]{if(Q->Is(L"bp_choice",L"physician"))Q->GoodName(-1);}).End(9,L"Weak, and grumbling, and alive");
+    E.Part(L"after",8,L"Some days later",V(-26,13.7),HanSits).Cast({{L"hanan",L"Salter",nullptr,HanSits,Table0,L"Sit"},{L"miriam",L"Miriam",nullptr,V(-25.5,16.2),HanSits},{L"yohana",L"Widow",L"Elder",V(-27.4,14.4),HanSits}}).Has({{L"Stool",HanSits,Table0},{L"Bowls",HanSits+V(-.9,.4),HanSits,6}}).Say(L"bp_after",L"").Do([Q]{if(Q->Is(L"bp_choice",L"physician"))Q->GoodName(-1);}).End(9,L"Weak, and grumbling, and alive");
 }
 
 // ---- Gaddi and the toll men ----
 void BuryTheHatchet(ALakeErrand& E)
 {
     ALakeErrand* Q=&E;E.Marks={TEXT("bh_way")};
-    const V By(-4,-5),Boy(-2.2,-6.4),Seat=M(1696.3,537),SeatBy=M(1692.4,535.6),PenIn=M(1699.2,528.5),PenBy=M(1697,528.4),Boat0=M(1688.6,558),From=M(1716,522),Beach(98,-8.4);
+    const V By(-4,-5),Boy(-2.2,-6.4),Seat=M(1696.3,537),SeatBy=M(1692.4,535.6),PenIn=M(1699.2,528.5),PenBy=M(1697,528.4),Boat0=M(1688.6,558),From=M(1716,522),Beach(99.6,-8.2);
     const auto Post=[=](FLakePart& P)->FLakePart&{return P.In({1666,502},{1727,580}).Cast({{L"gaddi",L"Salter",L"Gidon",PenIn,PenBy,L"Sit"}}).Has({{L"CutBlocks",PenIn,PenBy,-4,.8f},{L"BasketGrain",M(1697.6,533.6)},{L"BasketGrain",M(1698,532.8)}});};
     const auto Rowed=[=](FLakePart& P)->FLakePart&{return P.Cast({{L"gaddi",L"Salter",L"Gidon",M(1672,572),M(1475,478)},{L"officer",L"Cook",L"Soldier",M(1690,560),M(1475,478),L"Theirs"},{L"guard",L"Salter",L"Soldier",M(1690,560),M(1475,478),L"Theirs"}});};
 
@@ -83,7 +83,7 @@ void BuryTheHatchet(ALakeErrand& E)
         .Hide(PenBy,{L"guard"},L"Get to the pen, behind the watchman's back",9).Hold(PenBy,L"Hold E   Cut the cords",2.2f,L"Cut him loose").Do([=]{Q->Rise(L"gaddi",PenBy+V(.5,.9),PenBy);Q->Follow(L"gaddi");}).Say(L"bh_night",L"",{L"The smuggler! The",L"Pull! Together"})
         .Do([=]{Q->Vanish(L"philotas");Q->Tell1(L"A lamp, in the hut");}).Wait(.8f).On().Go(Boat0,L"Run for the boat",3);
     Rowed(E.Part(L"chase",0.2f,L"",M(1672,572),M(1475,478))).Night().Outrow(M(1672,572),M(1475,478),L"Row for the Capernaum side",268,L"go");
-    E.Part(L"shore",13,L"The Capernaum side",Beach+V(-1,1.6),Beach).Cast({{L"gaddi",L"Salter",L"Gidon",Beach+V(.4,-.2),Beach+V(-1,1.6),L"Sit"},{L"pinhas",L"Clerk",L"Rags",Beach+V(1.8,1),Beach,L"",.68f}}).Has({{L"NetHeap",Beach+V(.4,-.2)},{L"BoatOld",Beach+V(3.4,-2.6),Beach+V(4,-9)}}).Say(L"bh_shore",L"").End(14,L"Two towns, two tetrarchs");
+    E.Part(L"shore",13,L"The Capernaum side",Beach+V(-2.6,-1),Beach).Cast({{L"gaddi",L"Salter",L"Gidon",Beach+V(.4,-.2),Beach+V(-2.6,-1),L"Sit"},{L"pinhas",L"Clerk",L"Rags",Beach+V(1.8,1),Beach,L"",.68f}}).Has({{L"NetHeap",Beach+V(.4,-.2)},{L"BoatOld",Beach+V(3.4,-2.6),Beach+V(4,-9)}}).Say(L"bh_shore",L"").End(14,L"Two towns, two tetrarchs");
 }
 
 // ---- Hosea's figs ----
@@ -174,7 +174,7 @@ void GildedCage(ALakeErrand& E)
 void TakeTheWaters(ALakeErrand& E)
 {
     ALakeErrand* Q=&E;E.Marks={TEXT("tkw_told")};
-    const V Seat(17,-5),By(15.2,-3.4),Seller=M(861.8,2153.4),SellBy=M(864.8,2155),Mal=M(870.2,2145.4),MalBy=M(871.8,2147.8),Pool=M(867,2150.5),Pool2=M(860,2147);
+    const V Seat(35,-17.6),By(33.2,-15.8),Seller=M(861.8,2153.4),SellBy=M(864.8,2155),Mal=M(870.2,2145.4),MalBy=M(871.8,2147.8),Pool=M(867,2150.5),Pool2=M(860,2147);
     const auto Springs=[=](FLakePart& P)->FLakePart&
     {
         return P.In({838,2122},{896,2178}).Cast({{L"menekrates",L"Cook",L"Phoebus",Seller,SellBy},{L"malluch",L"Cook",L"Elder",Mal,Pool,L"Sit",.94f},{L"sick",L"Salter",L"Rags",M(863.8,2144.2),Pool2,L"Kneel"},{L"sick2",L"Widow",L"Neighbor",M(866.6,2155.4),Pool,L"Kneel"},{L"lame",L"Clerk",L"Rags",M(873.2,2151.6),M(874,2152.4),L"Lie"},{L"sick3",L"Widow",L"Elder",M(860.6,2148.8),Pool2,L"Sit"}})
@@ -182,7 +182,7 @@ void TakeTheWaters(ALakeErrand& E)
     };
     const auto Told=[=](FLakePart& P)->FLakePart&{return P.While([Q](float){if(Q->Chose(L"Watch where he fills"))Q->Tell1(L"Toward evening he fills them from the public cistern, and stirs in a little salt");});};
 
-    E.Part(L"start",9,L"The harbor",By,Seat).Cast({{L"amariah",L"Salter",L"Villager",V(19.2,-2.8),By,L""}}).Has({{L"Stool",Seat},{L"NetHeap",Seat+V(.9,-.9)}}).Say(L"tkw_start",L"amariah");
+    E.Part(L"start",9,L"The harbor",By,Seat).Cast({{L"amariah",L"Salter",L"Villager",V(37.2,-15.4),By,L""}}).Has({{L"Stool",Seat},{L"NetHeap",Seat+V(.9,-.9)}}).Say(L"tkw_start",L"amariah");
     Told(Springs(E.Part(L"springs",15,L"The hot springs, south of Tiberias",SellBy,Seller))).Say(L"tkw_springs",L"menekrates",{L"Hanan's boy! Come",L"Did I ever tell you",L"You shamed him in",L"My knees are no better"}).Go(MalBy,L"Find Malluch, among the pools",2.2f).On().Do([=]{if(Q->Is(L"tkw_told",L"public")){Q->Send0(L"menekrates",L"");Q->Tell1(L"The seller leaves his cart, and his jars, and runs");}}).Wait(3.4f);
     E.Part(L"home",10,L"The harbor, some days later",By,Seat).Cast({{L"malluch",L"Cook",L"Elder",Seat,By,L"Sit",.94f}}).Has({{L"Stool",Seat},{L"NetHeap",Seat+V(.9,-.9)}}).Wait(1.2f).On().Do([Q]{if(Q->Is(L"tkw_told",L"truth"))Q->GoodName(1);}).End(11,L"The walk home did them good");
 }

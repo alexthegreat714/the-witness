@@ -48,7 +48,7 @@ void ACleanHouse::Arrange()
             for(int32 I=0;I<Many;++I)Heap.Add(Set(TEXT("Blades"),Cistern+FVector2D(-.35+.7*(I%2),.28*(I/2)),Cistern+FVector2D(-.35+.7*(I%2),3),5+14*(I/2)));
             Set(TEXT("Well"),Holes[0],Holes[0]+FVector2D(0,-3),0,true);Set(TEXT("FieldTower"),Holes[1]+FVector2D(3.4,2.4),Holes[1],0,true);Set(TEXT("Pithos"),Holes[1],Holes[1]+FVector2D(1,0),-62);
             for(const TCHAR* N:{TEXT("soldier"),TEXT("other")}){FLakePerson& P=Bring(N,N[0]=='s'?TEXT("Salter"):TEXT("Clerk"),TEXT("Soldier"),Beat0[0],Beat0[1],{TEXT("Run")},1,true);if(N[0]=='o'){if(!P.Torch.IsValid())P.Wear(TEXT("Torch"),TEXT("hand_r"),{0,5,0});Brand(N,18,false);}P.Hide(true);}
-            Put({66,368},Spot(Press)+FVector(0,0,60));Says(TEXT("The old winepress, in the middle of the night"),TEXT("Bring up the bundles, and load the donkey"));ShotAt=2.4f;
+            Put({66,368},Spot(Press)+FVector(0,0,60));Says(TEXT("The old winepress, in the middle of the night"),TEXT("Bring up the bundles, and load the donkey"));ShotAt=.8f;
         }
         break;
     case Sweep:
@@ -58,7 +58,7 @@ void ACleanHouse::Arrange()
             const TCHAR* Bodies[]={TEXT("Salter"),TEXT("Cook"),TEXT("Clerk"),TEXT("Salter")};const TCHAR* Call[]={TEXT("soldier"),TEXT("other"),TEXT("third"),TEXT("fourth")};
             for(int32 I=0;I<4;++I){FLakePerson& P=Bring(Call[I],Bodies[I],TEXT("Soldier"),Press,Cistern,{TEXT("Kneel"),TEXT("Carry"),TEXT("Hold")},1,true);const FVector2D At=Press+FVector2D(I<2?-1.1+3.4*I:-2.6+7*(I-2),I<2?-2.6:2.9);Stands(P,At,Press);if(I<2){P.Act(TEXT("Kneel"));P.Stand(Spot(At)-FVector(0,0,Knees),P.Yaw());}else P.bLaden=true;}
             for(const FVector2D& P:{FVector2D(-2.2,-3.6),{1.7,-4},{3.9,-1.6},{-3.9,1.2}})Set(TEXT("Stones1"),Press+P,Press);Set(TEXT("CutBlocks"),Press+FVector2D(4.6,3.2),Press);
-            const FVector2D Look(93,396);Set(TEXT("Boulder0"),Look+FVector2D(-1.6,.9),Press,-20);Set(TEXT("Shrub"),Look+FVector2D(-1.3,-1.1),Press);Put(Look,Spot(Press)+FVector(0,0,80));Me->bSeated=true;Down=92;Says(TEXT("First light, on the hill above the road"));
+            const FVector2D Look(75,365);Set(TEXT("Boulder0"),Look+FVector2D(-.2,1.8),Press,-20);Set(TEXT("Shrub"),Look+FVector2D(-1.6,.4),Press);Put(Look,Spot(Press)+FVector(0,0,80));Me->bSeated=true;Down=92;Says(TEXT("First light, on the hill above the road"));
         }
         break;
     case Evening:
@@ -121,8 +121,33 @@ void ACleanHouse::Moves(const FHands& H,float Dt)
     if(Loaded<Many)
     {
         Goal=bCarries?TEXT("Tie it on the donkey"):Loaded?*FString::Printf(TEXT("%d more to bring up"),Many-Loaded):TEXT("Bring up the bundles, and load the donkey");
-        if(!bCarries&&Gap(Cistern)<1.9f){Prompt=TEXT("Hold E   Drag a bundle out");if(H.bHold)Pull+=Dt/1.6f;else Pull=0;if(Pull>0){Bar=Pull;BarLow=BarHigh=0;}if(Pull>=1){Pull=0;Shows(TEXT("Blades"),true);if(Heap.IsValidIndex(Many-1-Loaded)&&Heap[Many-1-Loaded].IsValid())Heap[Many-1-Loaded]->SetVisibility(false);if(Loaded==2)Mutters(1);}}
-        else if(bCarries&&bBeside){Prompt=TEXT("E   Tie it on");if(H.bUse){Shows(TEXT("Blades"),false);++Loaded;Loads(Loaded);Bray=FMath::Min(1.f,Bray+.12f);UE_LOG(LogTemp,Display,TEXT("NIGHT bundle %d is on the donkey after %.0f s"),Loaded,In);if(Loaded==Many)ShotAt=In+.5f;}}
+        if(!bCarries&&Gap(Cistern)<1.9f)
+        {
+            Prompt=TEXT("Hold E   Drag a bundle out");
+            if(H.bHold)Pull+=Dt/1.6f;else Pull=0;
+            if(Pull>0){Bar=Pull;BarLow=BarHigh=0;}
+            if(Pull>=1)
+            {
+                Pull=0;
+                UStaticMeshComponent* Source=Heap.IsValidIndex(Many-1-Loaded)?Heap[Many-1-Loaded].Get():nullptr;
+                LiftFrom(TEXT("Blades"),Source?Source->GetComponentTransform():FTransform(Spot(Cistern)));
+                if(Source)Source->SetVisibility(false);
+                if(Loaded==2)Mutters(1);
+            }
+        }
+        else if(bCarries&&bBeside)
+        {
+            Prompt=TEXT("E   Tie it on");
+            if(H.bUse)
+            {
+                Loads(++Loaded);
+                UStaticMeshComponent* Pack=Slung.IsValidIndex(Loaded-1)?Slung[Loaded-1].Get():nullptr;
+                LowerTo(TEXT("Blades"),FTransform(Spot(Donkey)+FVector(0,0,80)),Pack);
+                Bray=FMath::Min(1.f,Bray+.12f);
+                UE_LOG(LogTemp,Display,TEXT("NIGHT bundle %d is on the donkey after %.0f s"),Loaded,In);
+                if(Loaded==Many)ShotAt=In+.5f;
+            }
+        }
     }
     else if(!bLeads){Goal=TEXT("Take the donkey by the rope");if(bBeside){Prompt=TEXT("E   Lead the donkey");if(H.bUse){bLeads=true;Hint=TEXT("There is a dry well down the slope to the east, and an old tower up the hill");HintLeft=7;}}}
     else

@@ -19,6 +19,13 @@ protected:
 private:
     void Bears(const FHands& H,float Dt);
     void Hoist(float Dt);
+    void ShareLoad(FLakePerson& Father,const FTransform& BlockAt,float Effort,float Bend,float Dt);
+    enum class ELoad : uint8 { Free, Approach, Lift, Walk, Lower };
+    ELoad LiftPhase=ELoad::Free;
+    FTransform ExchangeStart=FTransform::Identity,Destination=FTransform::Identity;
+    float TransferTime=0,WalkCycle=0,Moving=0;
+    FVector OtherStart=FVector::ZeroVector;
+    float OtherYaw=0;
     void Falls(const FHands& H,float Dt);
     void Street0(const FHands& H,float Dt);
     /** The block on its rope, and the board he is carried on. */

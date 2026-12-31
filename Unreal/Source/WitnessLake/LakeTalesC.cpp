@@ -16,7 +16,7 @@ namespace
 void TallTales(ALakeErrand& E)
 {
     ALakeErrand* Q=&E;E.Marks={TEXT("tt_told_malluch?"),TEXT("tt_gave_coin?")};
-    const V Seat(17,-5),By(15.2,-3.4),Out=M(950,792),Wreck=M(790,845),Jar=M(790.8,843.6),Arms=M(788.4,846.2),Scrap=M(792.6,846.8);
+    const V Seat(35,-17.6),By(33.2,-15.8),Out=M(950,792),Wreck=M(790,845),Jar=M(790.8,843.6),Arms=M(788.4,846.2),Scrap=M(792.6,846.8);
     const auto Harbor=[=](FLakePart& P)->FLakePart&{return P.Cast({{L"malluch",L"Cook",L"Elder",Seat,By,L"Sit",.94f}}).Has({{L"Stool",Seat},{L"NetHeap",Seat+V(.9,-.9)}});};
 
     Harbor(E.Part(L"first",14,L"The harbor",By,Seat)).Say(L"tt_story1",L"malluch");
@@ -30,7 +30,7 @@ void TallTales(ALakeErrand& E)
 // ---- the wrestling ring ----
 void HoldYourGround(ALakeErrand& E)
 {
-    ALakeErrand* Q=&E;E.Marks={TEXT("hy_threw?"),TEXT("hy_walked?")};const V By=Ring+V(-1,3),Quiet(-38,-6.4);
+    ALakeErrand* Q=&E;E.Marks={TEXT("hy_threw?"),TEXT("hy_walked?")};const V By=Ring+V(-1,3),Quiet(-14,-9.6);
     const auto Bout=[=,&E](const TCHAR* Name,const TCHAR* Lost,float Hour,const TCHAR* Card,const TCHAR* Man,const TCHAR* Dress,float Size,float Might,int32 Coins)
     {
         const bool bYoram=FString(Man)==TEXT("yoram");FLakePart& P=Sand(E.Part(Name,Hour,Card,By,Ring),9);if(!bYoram)P.Cast({{Man,L"Salter",Dress,Ring+V(.4,-2.3),Ring,L"",Size}});
@@ -47,9 +47,9 @@ void HoldYourGround(ALakeErrand& E)
     Sand(E.Part(L"final",20,L"The next night",By,Ring),20).Cast({{L"ring_soldier",L"Salter",L"Soldier",Ring+V(.4,-2.3),Ring,L"",1.04f,true},{L"fisherman",L"Salter",L"Villager",Ring+V(-1.8,2.9),Ring}}).Wrestle(L"ring_soldier",Ring,1,L"The first throw.",1.2f,9).Grip(L"ring_soldier",Ring,L"The second throw. The whole harbor is shouting",1.2f)
         .Say(L"hy_final",L"",{L"He did it! He put",L"No! Get up! Get up",L"What... what's he doing",L"Pleasure doing business"}).Do([Q]{Q->Still(false);if(Q->Is(L"hy_threw")){Q->Shade(.9f);Q->Lower(66);}else if(!Q->Is(L"hy_walked"))Q->Drops(L"ring_soldier");}).On().Do([Q]{Q->Lower(0);}).If([Q]{return Q->Is(L"hy_threw");},L"dark")
         .Do([Q]{if(!Q->Is(L"hy_walked")){Q->Earns(24,L"The crowd throws its coins into the sand");Q->GoodName(1);}}).End(21,L"The sand remembers nothing. The harbor does");
-    E.Part(L"dark",22.6f,L"",Quiet,Quiet+V(-4,3)).Night().Cast({{L"nahum",L"Cook",L"Zimri",Quiet+V(-1.5,1),Quiet}}).Folk(Quiet+V(-14,9),5,2.4f,4).On().Do([Q]{Q->Earns(Q->Chose(L"Make it fifteen")?192:160);}).Wait(1.6f).End(23,L"They walk home with empty purses");
+    E.Part(L"dark",22.6f,L"",Quiet,Quiet+V(-4,3)).Night().Cast({{L"nahum",L"Cook",L"Zimri",Quiet+V(-1.5,1),Quiet}}).Folk(Quiet+V(-14,3),5,2.4f,4).On().Do([Q]{Q->Earns(Q->Chose(L"Make it fifteen")?192:160);}).Wait(1.6f).End(23,L"They walk home with empty purses");
     Loses(L"lost1",L"bout1",L"fisherman",L"Villager");Loses(L"lost2",L"bout2",L"rower",L"Pallu");Loses(L"lost3",L"bout3",L"yoram",L"Gidon");
-    E.Part(L"later",19,L"",By+V(3,5),Ring).Do([Q]{Q->Refuses(L"So will Yoram");});
+    E.Part(L"later",19,L"",By+V(-3.6,-.6),Ring).Do([Q]{Q->Refuses(L"So will Yoram");});
 }
 
 // ---- the boar ----

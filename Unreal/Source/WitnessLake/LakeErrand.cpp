@@ -1,6 +1,7 @@
 #include "LakeErrand.h"
 #include "LakeSound.h"
 #include "LakeRegion.h"
+#include "LakeStoryMotion.inl"
 #include "LakeStory.h"
 #include "Townsfolk.h"
 #include "Camera/CameraComponent.h"
@@ -42,7 +43,7 @@ void ALakeErrand::Begins()
     const FString Key=Story->Text(TEXT("errand"));for(const TArray<FLakeTale>* L:{&LakeTales(),&LakeChances()})for(const FLakeTale& T:*L)if(Key==T.Offer.Key)Tale=&T;
     if(!Tale){UE_LOG(LogTemp,Error,TEXT("NIGHT no errand called '%s'"),*Key);Tale=&LakeTales()[0];}
     Tale->Write(*this);if(Tale->Offer.bChance)Marks.AddUnique(TEXT("hp_way"));bool bBoat=false,bWatch=false,bRival=false;
-    for(const auto& P:Parts)for(const FLakeStep& W:P->Steps){if(W.What==FLakeStep::Row){bBoat=true;bWatch|=W.bPatrol;}if(W.What==FLakeStep::Race)bRival=true;if(W.What==FLakeStep::Sling&&!Hands.Contains(TEXT("Sling")))Hands.Add(TEXT("Sling"),FTransform(FVector(44,24,-14)));if(W.What==FLakeStep::Carry&&!Hands.Contains(W.Who))Hands.Add(W.Who,FTransform(FRotator(0,20,8),FVector(50,8,-32),FVector(.62f)));}
+    for(const auto& P:Parts)for(const FLakeStep& W:P->Steps){if(W.What==FLakeStep::Row){bBoat=true;bWatch|=W.bPatrol;}if(W.What==FLakeStep::Race)bRival=true;if(W.What==FLakeStep::Sling&&!Hands.Contains(TEXT("Sling")))Hands.Add(TEXT("Sling"),FTransform(FVector(44,24,-14)));}
     for(const auto& H:Hands)Holds(*H.Key,H.Value);
     if(bBoat)MakeBoat(Boat,TEXT("Skiff"),.72f);if(bWatch)MakeBoat(Watch,TEXT("BoatMoored"),1);if(bRival){MakeBoat(Boat,TEXT("BoatOld"),.86f);MakeBoat(Rival,TEXT("BoatMoored"),.86f);}
 }
@@ -66,11 +67,23 @@ void ALakeErrand::Arrange()
         FLakePerson& M0=Bring(C.Name,C.Body,C.Dress,At,C.Faces,Taught(C.Body,Fighters.Contains(C.Name)||Pose==TEXT("Fights")),C.Size,C.bSoldier);
         if(bSits)Sits(M0,At,C.Faces);else if(bKneels){M0.Act(TEXT("Kneel"));M0.Stand(Spot(At)-FVector(0,0,Knees*C.Size),YawTo(At,C.Faces));}else if(Pose==TEXT("Lie"))Lies(C.Name,At,C.Faces);else if(Pose==TEXT("Hidden"))M0.Hide(true);
     }
-    for(const FLakeThing& T:P.Things)Set(T.Name,T.At,T.Faces.X>1e8?T.At+FVector2D(1,0):T.Faces,T.Up,T.bSolid,T.Size);
+    WaterJar.Reset();
+    for(const FLakeThing& T:P.Things)
+    {
+        auto* Item=Set(T.Name,T.At,T.Faces.X>1e8?T.At+FVector2D(1,0):T.Faces,T.Up,T.bSolid,T.Size);
+        if(P.Name==TEXT("turn")&&FCString::Strcmp(T.Name,TEXT("Jar"))==0)WaterJar=Item;
+    }
     for(const FLakePart::FBare& B:P.Bare)Mows(B.At,B.Wide,B.Piece);for(const FLakeWild& W:P.Beasts)Tame(W);
     for(const FLakePart::FFire& F:P.Fires)Glow(Spot(F.At)+FVector(0,0,F.Up),F.Candelas,F.Size,true);
     for(const FLakePart::FRing& R:P.Rings)if(ALakeThrong* T=Throng()){FRandomStream Luck(R.Seed);for(int32 I=0;I<R.Count;++I){const float A=2*PI*(I+Luck.FRandRange(-.3f,.3f))/R.Count,Far=R.Wide*Luck.FRandRange(.8f,1.35f);const FVector2D Q=Free(R.At+FVector2D(FMath::Cos(A),FMath::Sin(A))*Far);T->Keep(Spot(Q),YawTo(Q,R.At),0,R.Seed*13+I);}}
-    const bool bRows=P.Steps.ContainsByPredicate([](const FLakeStep& W){return W.What==FLakeStep::Row||W.What==FLakeStep::Race;})&&!P.Low.X;if(!bRows)Put(Free(P.At),Spot(P.Look)+FVector(0,0,125));
+    const bool bRows=P.Steps.ContainsByPredicate([](const FLakeStep& W){return W.What==FLakeStep::Row||W.What==FLakeStep::Race;})&&!P.Low.X;
+    // Leave a walker already at a local encounter on the side they approached
+    // from. Keep the authored marks for separate sets, boats and time jumps.
+    const bool bArrived=!bAuto&&Stage==0&&Tale->Offer.bChance&&P.High.X<=P.Low.X&&
+        !P.bAlone&&!Me->bRiding&&Me->GetActorEnableCollision()&&Me->GetCharacterMovement()->IsMovingOnGround()&&
+        FVector2D::Distance(Stands(),P.At)<4.f&&FVector2D::Distance(Stands(),Tale->Offer.At)<3.6f&&
+        !P.Men.ContainsByPredicate([this](const FLakeCast& C){return FVector2D::Distance(Stands(),C.At)<.78f;});
+    if(!bRows&&!bArrived)Put(Free(P.At),Spot(P.Look)+FVector(0,0,125));
     if(!P.Card.IsEmpty())Says(*P.Card);if(P.Sets)P.Sets();ShotAt=-1;Primes();
 }
 void ALakeErrand::Primes()
@@ -111,7 +124,14 @@ void ALakeErrand::Moves(float Dt)
     for(auto& G:Goers)if(FLakePerson* P=Who(*G.Key);P&&!G.Value.bThere&&P->Shown())G.Value.bThere=Walks(*P,G.Value.To,G.Value.Pace,Dt,G.Value.bRun);
     for(auto& B:Beats0)if(FLakePerson* P=Who(*B.Key);P&&P->Shown()){FRound& R=B.Value;if((R.Rest-=Dt)>0){P->Step(false);continue;}if(Walks(*P,R.Way[R.Next],R.Pace,Dt)){R.Next=(R.Next+1)%R.Way.Num();R.Rest=1.6f;}}
     for(const FFlame& F:Torches)if(const FLakePerson* P=Who(*F.Who);P&&Lamps.IsValidIndex(F.At)&&Flames.IsValidIndex(F.At)){const FVector At=P->Feet()+FRotator(0,P->Yaw(),0).RotateVector({24,22,206});Lamps[F.At]->SetWorldLocation(At);Flames[F.At]->SetWorldLocation(At-FVector(0,0,8));Lamps[F.At]->SetVisibility(P->Shown());Flames[F.At]->SetVisibility(P->Shown());}
-    if(FLakePerson* P=Cradled.IsEmpty()?nullptr:Who(*Cradled)){const FRotator Turn(0,Me->GetControlRotation().Yaw,0);P->Hide(false);P->Act(TEXT("Idle"));P->Lie(Here+Turn.RotateVector({58,0,26-FMath::Min(Down,30.f)}),Turn.RotateVector({0,1,.14}),FVector(0,0,1));Me->Burden=.55f;}
+    if(FLakePerson* P=Cradled.IsEmpty()?nullptr:Who(*Cradled))
+    {
+        P->Hide(false);P->Act(TEXT("Idle"));
+        auto Pose=LakeStoryMotion::Cradle(*Me);
+        Pose.AddToTranslation(FVector(0,0,-FMath::Min(Down,30.f)));
+        LakeStoryMotion::Bear(*Me,*P,Pose,1.f);
+        Me->Burden=.55f;
+    }
     Crews();Beasts0(Dt);
     for(int32 I=0;I<Trails.Num();++I)if(FLakePerson* P=Who(*Trails[I]);P&&P->Shown())
     {
@@ -198,6 +218,7 @@ bool ALakeErrand::Runs(FLakeStep& S,const FHands& H,float Dt)
             if(P&&P->Shown()&&FVector::Dist2D(P->Feet(),Here)>S.Reach*100&&!bStill&&!Ship){Goal=S.Goal.IsEmpty()?FString::Printf(TEXT("Speak with %s"),*(S.Who.Left(1).ToUpper()+S.Who.Mid(1))):S.Goal;return false;}
             if(S.Knot.IsEmpty())return true;
             if(Since<(Step?.35f:1.1f))return false;
+            S.N=Story->Lines; // Baseline for staging exchanges within this knot, including retries.
             bBegun=true;After=0;Goal.Reset();Story->Begin(S.Knot,S.Names);bQuiet=false;ShotAt=In+1.6f;return false;
         }
         return !Story->Held.IsEmpty()||Rested(.9f);
@@ -248,15 +269,69 @@ bool ALakeErrand::Runs(FLakeStep& S,const FHands& H,float Dt)
         Goal=S.Goal;for(const FLakeWay& W:S.Ways)if(Gap(W.At)<3||Gap(Free(W.At))<1.6f){Prompt=FString::Printf(TEXT("E   %s"),W.Prompt);if(H.bUse){Next0=Find(W.Part);Erred.Add(FString(TEXT("way "))+W.Part);}return Next0>=0;}
         return false;
     case FLakeStep::Hold:
-        if(!bBegun){bBegun=true;Meter=0;Goal2=Free(S.A);}Goal=S.Goal;if(Gap(Goal2)>2.6f&&Gap(S.A)>2.6f){Meter=0;return false;}
-        if(!Asks(H,*S.Other,S.Secs,Dt))return false;Meter=0;Bar=-1;return true;
+        if(!bBegun){bBegun=true;Meter=0;Goal2=Free(S.A);}Goal=S.Goal;
+        if(Gap(Goal2)>2.6f&&Gap(S.A)>2.6f)
+        {
+            if(WaterJar.IsValid())Me->Pour(nullptr,0,Dt,0);
+            Meter=0;return false;
+        }
+        Asks(H,*S.Other,S.Secs,Dt);
+        if(WaterJar.IsValid()&&!Me->Pour(WaterJar.Get(),Meter,Dt,S.Other.Contains(TEXT("sheep"))?-1.f:1.f))
+        {Meter=Bar=0;return false;}
+        if(Meter<1)return false;
+        Meter=0;Bar=-1;return true;
     case FLakeStep::Carry:
         {
-            if(!bBegun){bBegun=true;Borne=0;bBears=false;Goal2=Free(S.B);Back2=Free(S.A);Stock.Reset();for(int32 I=0;I<S.N;++I)Stock.Add(Set(*S.Who,S.A+FVector2D(-.5+.55*(I%3),.5*(I/3)),S.A+FVector2D(1+I,2),0,false,.75f));}
+            // Use the same component on the ground and in the arms. These
+            // fields only live for this step, including across a second load.
+            if(!bBegun)
+            {
+                bBegun=true;Borne=0;bBears=false;Goal2=Free(S.B);Back2=Free(S.A);Stock.Reset();
+                for(int32 I=0;I<S.N;++I)
+                    Stock.Add(Set(*S.Who,S.A+FVector2D(-.5+.55*(I%3),.5*(I/3)),S.A+FVector2D(1+I,2),0,false,.75f));
+            }
             Goal=S.N>1?FString::Printf(TEXT("%s: %d of %d"),*S.Goal,Borne,S.N):S.Goal;
-            if(!bBears){if(FMath::Min(Gap(Back2),Gap(S.A))<2.5f){Prompt=TEXT("E   Pick it up");if(H.bUse){bBears=true;Shows(*S.Who,true,S.Pace);if(Stock.IsValidIndex(Borne)&&Stock[Borne].IsValid())Stock[Borne]->SetVisibility(false);}}return false;}
-            if(FMath::Min(Gap(Goal2),Gap(S.B))>2.4f)return false;
-            Prompt=TEXT("E   Set it down");if(!H.bUse)return false;bBears=false;Shows(*S.Who,false);Set(*S.Who,S.B+FVector2D(-.5+.55*(Borne%3),.5*(Borne/3)),S.B+FVector2D(2,Borne),0,false,.75f);return ++Borne>=S.N;
+            if(!Stock.IsValidIndex(Borne)||!Stock[Borne].IsValid())return false;
+            UStaticMeshComponent* Parcel=Stock[Borne].Get();
+            if(!bBears)
+            {
+                if(FMath::Min(Gap(Back2),Gap(S.A))>=2.5f)return false;
+                Prompt=TEXT("E   Pick it up");
+                if(!H.bUse)return false;
+                bBears=true;Leg=0;Knelt=0;Me->Burden=S.Pace;
+                LakeHear(this,TEXT("Take"),Parcel->GetComponentLocation(),.7f);
+            }
+            const bool Basket=S.Who.StartsWith(TEXT("Basket"));
+            const float HalfWidth=Basket?16.5f:S.Who==TEXT("Sheaf")?13.f:19.f;
+            const FTransform Hold=FTransform(FRotator(0,Basket?0.:12.,0),FVector(43,0,Basket?-2.:9.),FVector(.75))*LakeStoryMotion::Frame(*Me);
+            const FVector2D Landing=S.B+FVector2D(-.5+.55*(Borne%3),.5*(Borne/3));
+            if(Leg==0&&Knelt>.76f&&FMath::Min(Gap(Goal2),Gap(S.B))<=2.4f)
+            {
+                Prompt=TEXT("E   Set it down");
+                if(H.bUse){Leg=1;Knelt=0;Prompt.Reset();}
+            }
+            Knelt+=Dt;
+            // Incremental interpolation from the previous transform tracks
+            // movement during transfer, then follows the torso exactly.
+            const float A=LakeStoryMotion::Ease((Knelt-.09f)/.67f);
+            const float Prev=LakeStoryMotion::Ease((Knelt-Dt-.09f)/.67f);
+            FTransform At=Parcel->GetComponentTransform();
+            const FTransform End=Leg?FTransform(FRotator(0,YawTo(Landing,S.B+FVector2D(2,Borne)),0),Spot(Landing),FVector(.75)):Hold;
+            if(A>=.9999f)At=End;
+            else
+            {
+                At.AddToTranslation(FVector(0,0,-48.*Prev*(1.-Prev)));
+                At.BlendWith(End,(A-Prev)/(1.f-Prev));
+                At.AddToTranslation(FVector(0,0,48.*A*(1.-A)));
+            }
+            Parcel->SetWorldTransform(At);
+            const float Grip=Leg?1.f-LakeStoryMotion::Ease((Knelt-.23f)/.51f):LakeStoryMotion::Ease(Knelt/.42f);
+            LakeStoryMotion::Support(*Me,At.GetLocation()+FVector(0,0,Basket?13.:0.),HalfWidth,Grip);
+            if(!Leg||Knelt<.76f)return false;
+            LakeHear(this,TEXT("Take"),At.GetLocation(),.43f);
+            bBears=false;Me->Burden=1;
+            UE_LOG(LogTemp,Display,TEXT("NIGHT delivered %s %d of %d"),*S.Who,Borne+1,S.N);
+            return ++Borne>=S.N;
         }
     case FLakeStep::Fight:
         {
@@ -320,7 +395,18 @@ void ALakeErrand::Play(const FHands& H,float Dt)
     // Whoever he talks with looks at him, and at the others when they speak.
     if(!Story->Words.IsEmpty()||Story->Choices.Num())for(auto& M0:People)if(M0.Value.Shown()&&M0.Value.Doing==TEXT("Idle")&&FVector::Dist2D(M0.Value.Feet(),Here)<650&&!Goers.Contains(M0.Key)&&!Beats0.Contains(M0.Key))
     {
-        const FLakePerson* Q=Story->Speaker==M0.Key?nullptr:Who(*Story->Speaker);M0.Value.Face(Q&&Q->Shown()?Q->Feet():Here,Dt);
+        const FLakePerson* Q=Story->Speaker==M0.Key?nullptr:Who(*Story->Speaker);
+        if(bBegun&&P.Steps.IsValidIndex(Step)&&P.Steps[Step].What==FLakeStep::Say)
+        {
+            const FLakeStep& Cue=P.Steps[Step];
+            const int32 Line=Story->Lines-Cue.N;
+            // They argue with one another, then both turn to the fisherman for
+            // a ruling. After the water is shared they discuss the lame goat.
+            if((Cue.Knot==TEXT("hp_turn")&&Line<=2)||(Cue.Knot==TEXT("hp_turn_after")&&Line>=4))
+                Q=Who(M0.Key==TEXT("shepherd")?TEXT("goatherd"):TEXT("shepherd"));
+            else if(Cue.Knot==TEXT("hp_turn")&&(Line==3||Story->Choices.Num()))Q=nullptr;
+        }
+        M0.Value.Face(Q&&Q->Shown()?Q->Feet():Here,Dt);
     }
     // Several short steps can pass in one frame.
     for(int32 Go=0;Go<12&&Step<P.Steps.Num();++Go)

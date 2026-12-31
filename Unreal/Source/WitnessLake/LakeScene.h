@@ -176,7 +176,9 @@ protected:
     /** Something he holds, out of sight until Shows. */
     void Holds(const TCHAR* Name,const FTransform& At);
     void Shows(const TCHAR* Name,bool bOn,float Slow=1);
-    bool Has(const TCHAR* Name) const {const TObjectPtr<UStaticMeshComponent>* C=Held.Find(Name);return C&&(*C)->IsVisible();}
+    void LiftFrom(const TCHAR* Name,const FTransform& Start,float Slow=1);
+    void LowerTo(const TCHAR* Name,const FTransform& End,UStaticMeshComponent* Match=nullptr);
+    bool Has(const TCHAR* Name) const {const TObjectPtr<UStaticMeshComponent>* C=Held.Find(Name);return C&&(*C)->IsVisible()&&!(bLoweringProp&&MovingProp==Name);}
     void Glow(const FVector& At,float Candelas,float Size,bool bShadow);
     /** Lights the torch he carries, and has the light go where he goes. */
     void Brand(const TCHAR* Name,float Candelas,bool bShadow);
@@ -252,6 +254,12 @@ protected:
 private:
     virtual FHands Auto(float Dt) override;
     void Clears();
+    void FollowHands(float Dt);
+    FString MovingProp;
+    FTransform PropStart=FTransform::Identity,PropEnd=FTransform::Identity;
+    TWeakObjectPtr<UStaticMeshComponent> PropMatch;
+    float PropAge=0;
+    bool bLoweringProp=false;
     void Lights();
     TArray<FLakeBeast*> Beasts;
     TArray<FLakeBoat*> Fleet;

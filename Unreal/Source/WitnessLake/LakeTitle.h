@@ -12,7 +12,13 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     /** While he reads who made what the game stands on. */
-    bool bCredits=false;
+    bool bCredits=false,bExtras=false,bConfirm=false,bOptions=false;
+    int32 Cursor=0;
+    float PreviewHour=5.6f;
+    bool bKept=false;
+    FVector LookPoint=FVector::ZeroVector;
+    void CloseOptions(){bOptions=false;Offers();Cursor=StoryIndex();}
+    int32 StoryIndex() const;
 private:
     void Offers();
     int32 Goes=-1;

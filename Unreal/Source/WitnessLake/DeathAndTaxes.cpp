@@ -105,7 +105,7 @@ void ADeathAndTaxes::Steed(FLakeHorse& H,bool bMule)
     const auto Limb=[&](const TCHAR* Horse,const TCHAR* Donkey,USceneComponent* To,const FVector& At){return Piece(bMule?Donkey:Horse,To,FTransform(At));};
     Limb(TEXT("HorseBody"),TEXT("DonkeyBody"),R,FVector::ZeroVector);
     // A donkey's parts are cut to its own size already, and its joints are nearer together.
-    const float K=bMule?.80f:1;H.Neck=Limb(TEXT("HorseNeck"),TEXT("DonkeyNeck"),R,FVector(52,0,118)*K);H.Tail=Limb(TEXT("HorseTail"),TEXT("DonkeyTail"),R,FVector(-86,0,112)*K);
+    const float K=bMule?.80f:1;H.Neck=Limb(TEXT("HorseNeck"),TEXT("DonkeyNeck"),R,FVector(52,0,118)*K);H.Tail=Limb(TEXT("HorseTail"),TEXT("DonkeyTail"),R,FVector(bMule?-79:-86,0,112)*K);
     for(int32 I=0;I<4;++I)
     {
         const bool bFront=I<2;const float S=I%2?1:-1;
@@ -179,7 +179,7 @@ void ADeathAndTaxes::MakeConvoy()
         W.Bed=Piece(TEXT("TaxCart"),R,FTransform::Identity);W.Bed->SetCollisionProfileName(TEXT("BlockAll"));
         for(int32 K=0;K<2;++K)W.Wheels[K]=Piece(TEXT("CartWheel"),R,FTransform(FVector(0,K?82:-82,Hub)));
         for(const FGoods& G:Goods)if(G.Cart==I)W.Load.Add(Piece(G.What,R,FTransform(FRotator(0,G.Yaw,0),FVector(G.X,G.Y,81),FVector(G.Size))));
-        Steed(W.Mule,true);W.Dust=Plume(TEXT("M_Dust"),520,250,FVector::ZeroVector,.85f);
+        Steed(W.Mule,true);W.Mule.Rhythm=I*2.399963f;W.Dust=Plume(TEXT("M_Dust"),520,250,FVector::ZeroVector,.85f);
     }
     const TArray<const TCHAR*> Falls={TEXT("Run"),TEXT("Punch"),TEXT("Hit"),TEXT("Fall")},Runs={TEXT("Run"),TEXT("Punch"),TEXT("Hit")};
     for(int32 I=0;I<8;++I){FFighter& G=Guards[I];G=FFighter();G.P.Make(GetWorld(),I%2?TEXT("Salter"):TEXT("Clerk"),TEXT("Soldier"),true,I%2?Falls:Runs);G.Off=Posts[I].X;G.Side=Posts[I].Y;}

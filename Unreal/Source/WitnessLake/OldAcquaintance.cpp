@@ -95,7 +95,7 @@ void AOldAcquaintance::Play(const FHands& H,float Dt)
         {
             const FString& P=Story->Picked;
             if(Story->Holding(TEXT("Go on. Read it")))Story->Go();
-            if(bPicked&&P.Contains(TEXT("Search his cloak"))){Shows(TEXT("RecordRolled"),true);Rests=7;ShotAt=In+1.2f;}
+            if(bPicked&&P.Contains(TEXT("Search his cloak"))){LiftFrom(TEXT("RecordRolled"),FTransform(K.Feet()+FVector(0,0,36)));Rests=7;ShotAt=In+1.2f;}
             if((Rests-=Dt)<0&&Has(TEXT("RecordRolled")))Shows(TEXT("RecordRolled"),false);
             if(Phase==0)
             {

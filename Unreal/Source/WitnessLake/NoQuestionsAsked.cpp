@@ -52,7 +52,7 @@ void FReedLanding::Make(AActor* On,const ALakeMission& Of,bool bMen)
     Put3(On,B,TEXT("Sacks"),FTransform(FRotator(0,20,0),FVector(110,0,-14),FVector(.55f)));
     constexpr float Tall=.92f;USceneComponent* M=Root(At(1667.4,541.6),-35);Mule=M;
     const auto Limb=[&](const TCHAR* Name,USceneComponent* To,const FVector& P){return Put3(On,To,Name,FTransform(FRotator::ZeroRotator,P*Tall,FVector(To==M?Tall:1)));};
-    Limb(TEXT("DonkeyBody"),M,FVector::ZeroVector);Limb(TEXT("DonkeyNeck"),M,{52,0,118})->SetRelativeRotation(FRotator(-26,8,0));Limb(TEXT("DonkeyTail"),M,{-86,0,112});
+    Limb(TEXT("DonkeyBody"),M,FVector::ZeroVector);Limb(TEXT("DonkeyNeck"),M,{52,0,118})->SetRelativeRotation(FRotator(-26,8,0));Limb(TEXT("DonkeyTail"),M,{-79,0,112});
     for(int32 I=0;I<4;++I)
     {
         const bool bFront=I<2;const float S=I%2?1:-1;UStaticMeshComponent* Leg=Limb(bFront?TEXT("DonkeyArm"):TEXT("DonkeyThigh"),M,bFront?FVector(44,S*15,87):FVector(-58,S*15,98));

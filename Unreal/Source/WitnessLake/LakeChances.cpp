@@ -124,6 +124,15 @@ namespace
         E.Part(L"drunk",E.Came(21),L"Tiberias, after dark",Off,Tipsy).In({722,1880},{768,1920}).Cast({{L"soldier",L"Salter",L"Soldier",Tipsy,Off,L"",1,true},{L"other",L"Clerk",L"Phoebus",Tipsy+V(.9,1.5),Off,L"",1,true}}).Has({{L"JarDark",Tipsy+V(1.6,.4),Off},{L"Bowls",Tipsy+V(1.9,1),Off}}).Fire(Tipsy+V(2.4,2.4),150,12,12).Has({{L"Torch",Tipsy+V(2.4,2.4),Off,120}})
             .Say(L"hp_drunk",L"soldier").Do([Q]{if(Did(Q,L"fight"))return;if(Did(Q,L"paid"))Q->Earns(-2);Q->Over(Did(Q,L"paid")?L"The best man in Galilee":L"Pass, fish");}).Fight({L"soldier,2",L"other,2"},L"They aren't as drunk as they were").Wait(.6f).Say(L"hp_drunk_after").End(-1,L"He noticed that");
     }
+    /** Ishmael, for as long as he is owed money. */
+    void Reminds(ALakeErrand& E,int32 Line,V At,V On)
+    {
+        ALakeErrand* Q=&E;const V Side(-On.Y,On.X),Mine=At+On*2.4+Side*1.1;
+        E.Part(L"ishmael",E.Came(10),L"",Mine,At).Cast({{L"ishmael",L"Cook",L"Pallu",At,Mine}}).Do([Q,Line]{Q->S().Count(TEXT("bt_line"),Line);}).Say(L"bt_reminder",L"ishmael").Send(L"ishmael",At+On*15,120).Wait(3.5f).End(-1,L"He nods to you, and goes on along the street");
+    }
+    const V Early(4,24),Later(-44,28);
+    void Days(ALakeErrand& E){Reminds(E,0,Early,V(-1,0));}
+    void Weather(ALakeErrand& E){Reminds(E,1,Later,V(1,-.06));}
     FLakeTale Chance(const TCHAR* Mission,const TCHAR* Key,const TCHAR* Goal,const TCHAR* Ask,float From,float To,V At,V Faces,TArray<FLakeOffer::FOther> There,TArray<FLakeOffer::FBit> Bits,void (*Write)(ALakeErrand&),bool (*Open)(const ULakeStory&)=[](const ULakeStory&){return true;})
     {
         FLakeTale T{{Mission,Key,Goal,0,From,To,(From+To)/2,At,Faces,MoveTemp(There),nullptr,{},{},Open,nullptr},Write};T.Offer.bChance=true;T.Offer.Ask=Ask;T.Offer.Bits=MoveTemp(Bits);return T;
@@ -153,6 +162,9 @@ const TArray<FLakeTale>& LakeChances()
         A.Add(Chance(L"Quick Fingers",L"fingers",L"A woman in the market is feeling for her purse.",L"Ask what's wrong",8,16,Robbed,Robbed+V(-2.4,1),{{L"Miriam",L"Neighbor",{0,0}}},{},Fingers));
         A.Add(Chance(L"The Fortune of the City",L"image",L"They are bringing a painted goddess through the market.",L"Stop where you are",16.2f,18.6f,Fortune+V(-2.2,-.2),Fortune+V(-3.4,-1.6),{{L"Clerk",L"Phoebus",{0,0}},{L"Cook",L"Zimri",{.8,1.6}},{L"Salter",L"Slave",{4.2,.4}}},{{L"Cart",{2.2,.2},{-1,.6}},{L"Statue0",{2.2,.2},{-1.2,-1.4},92,.62f}},Image));
         A.Add(Chance(L"Pass, Fish",L"drunk",L"Two soldiers are holding each other up in the marketplace.",L"Walk past them",19.5f,23.5f,Tipsy,Tipsy+V(-3,.6),{{L"Salter",L"Soldier",{0,0}},{L"Clerk",L"Phoebus",{.9,1.5}}},{{L"JarDark",{1.6,.4},{0,0}}},Drunk));
+        const auto Owes=[](const ULakeStory& S){return S.Number(TEXT("bt_borrowed"))>0&&!S.Past.Contains(TEXT("The Harvest Is Past"));};
+        A.Add(Chance(L"Counting the Days",L"days",L"Ishmael of Chorazin is coming along the street, straight toward you.",L"Wait for him",8,17,Early,Early+V(-3,0),{{L"Cook",L"Pallu",{0,0}}},{},Days,Owes));
+        A.Add(Chance(L"Lovely Weather",L"weather",L"Ishmael of Chorazin is in the street, and he has seen you.",L"Wait for him",8,17,Later,Later+V(3,-.2),{{L"Cook",L"Pallu",{0,0}}},{},Weather,Owes));
         return A;
     }();
     return All;

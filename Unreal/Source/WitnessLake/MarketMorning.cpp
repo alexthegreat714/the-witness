@@ -2,6 +2,7 @@
 #include "LakeSound.h"
 #include "LastPenny.h"
 #include "LakeRegion.h"
+#include "LakeStoryMotion.inl"
 #include "LakeStory.h"
 #include "Townsfolk.h"
 #include "Camera/CameraComponent.h"
@@ -56,7 +57,7 @@ void AMarketMorning::BeginPlay()
     {
         FLakeGuard& G=Guards[I];G.bMounted=I<2;
         if(I<2)G.Man.Make(GetWorld(),Men[I],TEXT("Soldier"),true,{TEXT("Ride"),TEXT("Run")});else G.Man.Make(GetWorld(),Men[I],TEXT("Soldier"),true,{TEXT("Run"),TEXT("Punch"),TEXT("Hit"),TEXT("Fall")});
-        if(G.bMounted){MakeHorse(G.Horse);G.Horse.Root->SetVisibility(false,true);}
+        if(G.bMounted){MakeHorse(G.Horse);G.Horse.Rhythm=I*2.399963f;G.Horse.Root->SetVisibility(false,true);}
     }
     for(FLakePerson* P:{&Eleazar,&Ezra,&Phoebus,&Salome,&Miriam,&Sister,&Neighbors[1].Who,&Guards[0].Man,&Guards[1].Man,&Guards[2].Man})P->Hide(true);
 
@@ -67,14 +68,11 @@ void AMarketMorning::BeginPlay()
     Paddle=Piece(TEXT("Oar"),Me->GetEye(),FTransform(FRotator(62,-18,0),FVector(48,26,-34),FVector(.40f)));Paddle->SetVisibility(false);
 
     const FVector H=Spot(HananSorts);Hanan.Stand(H,(Spot(Sorting)-H).Rotation().Yaw);
-    if(bAuto)
-    {
-        Story->Pace=bPictures?2.6f:9;
-        if(!Given(TEXT("LakeNight")))Place(FVector2D(-12,-7.6f),FVector(Town(BoatAt),60));
-    }
-    Now=Want=bAuto||Story->Lines?LakeMood(-44,-155,8,0,2,.6f,0,0,.05f,0):Early;
+    if(bAuto)Story->Pace=bPictures?2.6f:9;
+    Place(FVector2D(-12,-7.6f),FVector(Town(BoatAt),60));
+    Now=Want=Sunrise;Card=TEXT("Dawn on the shore");CardLeft=2.2f;
     Folk=GetWorld()->SpawnActor<ATownsfolk>();for(const TCHAR* Name:{TEXT("S1 Hanan"),TEXT("S1 Miriam"),TEXT("S1 Eleazar"),TEXT("S1 Tamar"),TEXT("S6 Salome"),TEXT("X6 Phoebus")})Folk->Gone.Add(Name);
-    if(!Folk->Open(*this)){Folk->Destroy();Folk=nullptr;}else{Folk->Clear(BoatAt,7);Folk->Jump(bAuto||Story->Lines?14.4f:6.8f);}
+    if(!Folk->Open(*this)){Folk->Destroy();Folk=nullptr;}else{Folk->Clear(BoatAt,7);Folk->Jump(6.2f);}
     Enter(EStage::Wait);
 }
 
@@ -132,7 +130,7 @@ void AMarketMorning::Enter(EStage To)
 void AMarketMorning::Dawn()
 {
     // The catch, two baskets to sort it into, and his father beside him.
-    Now=Want=Sunrise;Dark=1;Card=TEXT("Dawn");CardLeft=3;if(Folk)Folk->Jump(6.2f);
+    Dark=1;Card.Reset();CardLeft=0;
     Place(Sorting,FVector(Town(Sorting+FVector2D(0,-2.2f)),40));Me->bSeated=true;
     Sold=Piece(TEXT("BasketFish"),RootComponent,FTransform(FRotator::ZeroRotator,Spot(Sorting+FVector2D(0,-1.35f)),FVector(1.25f)));
     for(const float S:{1.f,-1.f})Piece(TEXT("BasketEmpty"),RootComponent,FTransform(FRotator(0,60*S,0),Spot(Sorting+FVector2D(1.05f*S,-1.15f)),FVector(S>0?1.3f:1.1f)));
@@ -141,7 +139,42 @@ void AMarketMorning::Dawn()
 }
 void AMarketMorning::Hold(UStaticMeshComponent* What)
 {
-    What->AttachToComponent(Me->GetEye(),FAttachmentTransformRules::KeepWorldTransform);What->SetRelativeLocationAndRotation(FVector(62,0,-58),FRotator::ZeroRotator);
+    BasketFrom=What->GetComponentTransform();BasketTime=0;bLowering=false;
+    What->AttachToComponent(RootComponent,FAttachmentTransformRules::KeepWorldTransform);
+    HandBasket=What;
+}
+void AMarketMorning::LowerBasket(const FTransform& Destination)
+{
+    if(!HandBasket.IsValid())return;
+    BasketRest=Destination;BasketFrom=HandBasket->GetComponentTransform();BasketTime=0;bLowering=true;
+}
+void AMarketMorning::MoveBasket(float Dt)
+{
+    UStaticMeshComponent* Item=HandBasket.Get();
+    if(!Item)return;
+    BasketTime+=Dt;
+    const FVector Scale=BasketFrom.GetScale3D();
+    const FTransform Grip(FRotator::ZeroRotator,FVector(43,0,-3),Scale);
+    const FTransform Target=bLowering?BasketRest:Grip*LakeStoryMotion::Frame(*Me);
+    const FTransform Pose=LakeStoryMotion::Transfer(BasketFrom,Target,(BasketTime-.09f)/.64f,bLowering?6.f:16.f);
+    Item->SetWorldTransform(Pose);
+    const float Support=bLowering?1-LakeStoryMotion::Ease((BasketTime-.2f)/.45f):LakeStoryMotion::Ease(BasketTime/.35f);
+    LakeStoryMotion::Support(*Me,Pose.GetLocation()+FVector(0,0,16*Scale.Z),22*Scale.Y,Support);
+    if(bLowering&&BasketTime>=.73f)
+    {
+        bCarriesFish=bLowering=false;HandBasket.Reset();
+        if(Stage==EStage::Morning)
+        {
+            ++Landed;
+            UE_LOG(LogTemp,Display,TEXT("NIGHT set down basket %d of 3"),Landed);
+        }
+    }
+}
+FTransform AMarketMorning::HidingPose(EPlace To)
+{
+    if(To==InBoat)return LakeStoryMotion::Litter(FVector(Town(-60,10.4f),94),FRotator(0,261,0).Vector());
+    const FVector Centre=To==OnRoof?FVector(Town(RoofSpot+FVector2D(-.2f,1.2f)),606):FVector(Town(-36.62f,-2.12f),105);
+    return LakeStoryMotion::Litter(Centre,FVector(Town(1,0)-Town(0,0),0));
 }
 bool AMarketMorning::Under(const FVector& Man) const
 {
@@ -153,16 +186,16 @@ void AMarketMorning::HideHim(EPlace To)
 {
     Where=To;bCarry=false;bLaid=true;Me->Burden=1;ShotAt=In+1.5f;
     Story->Set(TEXT("hiding_place"),To==InShed?TEXT("shed"):To==InBoat?TEXT("boat"):TEXT("roof"));
-    if(To==InShed)Ezra.Lie(FVector(Town(-36.62f,-2.12f),105),FVector(Town(1,0)-Town(0,0),0),FVector::UpVector);
-    else if(To==InBoat)
+    const FTransform Rest=HidingPose(To);
+    LakeStoryMotion::Bear(*Me,Ezra,Rest,0);
+    const FVector B=Rest.GetLocation(),Along=Rest.GetUnitAxis(EAxis::Z);
+    if(To==InBoat)
     {
-        const FVector B(Town(-60,10.4f),94);const FVector Along=FRotator(0,261,0).Vector();
-        Ezra.Lie(B,Along,FVector::UpVector);for(const float S:{-55.f,50.f})Cover.Add(Piece(TEXT("NetHeap"),RootComponent,FTransform(FRotator(0,30+S,0),B+Along*S+FVector(0,0,24),FVector(1.05f,1.05f,1.5f))));
+        for(const float S:{-55.f,50.f})Cover.Add(Piece(TEXT("NetHeap"),RootComponent,FTransform(FRotator(0,30+S,0),B+Along*S+FVector(0,0,24),FVector(1.05f,1.05f,1.5f))));
     }
-    else
+    else if(To==OnRoof)
     {
-        const FVector B(Town(RoofSpot+FVector2D(-.2f,1.2f)),606);const FVector Along(Town(1,0)-Town(0,0),0);
-        Ezra.Lie(B,Along,FVector::UpVector);for(const float S:{-62.f,0.f,62.f})Cover.Add(Piece(TEXT("Flax"),RootComponent,FTransform(FRotator(0,Along.Rotation().Yaw+88+S*.2f,0),B+Along.GetSafeNormal()*S+FVector(0,0,8),FVector(.75f,.8f,1.5f))));
+        for(const float S:{-62.f,0.f,62.f})Cover.Add(Piece(TEXT("Flax"),RootComponent,FTransform(FRotator(0,Along.Rotation().Yaw+88+S*.2f,0),B+Along*S+FVector(0,0,8),FVector(.75f,.8f,1.5f))));
     }
     UE_LOG(LogTemp,Display,TEXT("NIGHT hidden in place %d, seen by %d"),int32(To),Witnesses);
 }
@@ -175,8 +208,14 @@ void AMarketMorning::Sort(const FHands& H,float Dt)
     if(!InHand)
     {
         const TCHAR* Names[]={TEXT("FishBig"),TEXT("FishSmall"),TEXT("Catfish")};
-        InHand=Piece(Names[Kind],Me->GetEye(),FTransform(FRotator(-10,102,14),FVector(64,2,-15)));
+        InHand=Piece(Names[Kind],RootComponent,FTransform(FRotator(-10,102,14),Sold->GetComponentLocation()+FVector(0,0,24)));FishLift=0;
     }
+    FishLift+=Dt;
+    const FTransform From(FRotator(-10,102,14),Sold->GetComponentLocation()+FVector(0,0,24));
+    const FTransform ToHand=FTransform(FRotator(-10,102,14),FVector(47,0,17))*LakeStoryMotion::Frame(*Me);
+    InHand->SetWorldTransform(LakeStoryMotion::Transfer(From,ToHand,FishLift/.42f,6));
+    LakeStoryMotion::Support(*Me,InHand->GetComponentLocation(),10,LakeStoryMotion::Ease(FishLift/.25f));
+    if(FishLift<.36f)return;
     Prompt=TEXT("A   Big     D   Small     S   Back in the lake");
     const int32 Way=H.bLeft?0:H.bRight?1:H.bBack?2:-1;if(Way<0)return;
     if(Way!=Kind)
@@ -219,13 +258,19 @@ void AMarketMorning::Play(const FHands& H,float Dt)
     switch(Stage)
     {
     case EStage::Wait:
-        if(Near(FVector(Town(BoatAt),0),480)&&In>1.5f){Prompt=TEXT("Start \"Nothing to See Here\"?     E   Yes");if(H.bUse)Enter(EStage::Sort);}
+        if(Phase==0&&Near(FVector(Town(BoatAt),0),480)&&In>1.5f){Prompt=TEXT("E   Sort the catch with Hanan");if(H.bUse)Phase=1;}
+        if(Phase==1)
+        {
+            Prompt.Reset();Fade=1;Me->ConsumeMovementInputVector();Me->GetCharacterMovement()->StopMovementImmediately();
+            if(Dark>=.999f)Enter(EStage::Sort);
+        }
         break;
     case EStage::Sort:
+        if(Dark>.6f)break;
         Sort(H,Dt);
         if(Fishes>=4&&Story->Holding(TEXT("Did he wake up")))Story->Go();
         if(Fishes>=6&&!Phoebus.Shown()){Phoebus.Hide(false);Phoebus.Stand(Spot(CookFrom),-60);}
-        if(Fishes>=UE_ARRAY_COUNT(Haul)&&Story->Holding(TEXT("Fresh from the night")))Enter(EStage::Cook);
+        if(Fishes>=UE_ARRAY_COUNT(Haul)&&TossAt.Last()>=1&&Story->Holding(TEXT("Fresh from the night")))Enter(EStage::Cook);
         break;
     case EStage::Cook:
         if(Story->Holding(TEXT("Fresh from the night"))&&FVector::Dist2D(Phoebus.Feet(),Here)<360){Story->Go();Goal=TEXT("Talk with the centurion's cook");ShotAt=In+2;}
@@ -235,7 +280,12 @@ void AMarketMorning::Play(const FHands& H,float Dt)
         if(Story->Holding(TEXT("You look like you haven't slept"))&&Near(FVector(Town(SalomeAt),0),420))
         {
             Story->Go();Goal=TEXT("Talk with Salome");ShotAt=In+3;
-            if(bCarriesFish){bCarriesFish=false;Sold->SetVisibility(false);Hint=TEXT("The cook takes his fish and goes on up the street");HintLeft=4;}
+            if(bCarriesFish)
+            {
+                const FVector At=Spot(Metres(LakeStoryMotion::Frame(*Me).TransformPosition({65,0,0})));
+                LowerBasket(FTransform(FRotator::ZeroRotator,At,Sold->GetComponentTransform().GetScale3D()));
+                Hint=TEXT("The cook's fish, left by the well");HintLeft=4;
+            }
         }
         if(Story->Holding(TEXT("By order of Dositheos")))Enter(EStage::Riders);
         break;
@@ -268,7 +318,7 @@ void AMarketMorning::Play(const FHands& H,float Dt)
         if(!bCarry&&!bLaid)
         {
             Goal=Where==InShed?TEXT("Get him behind the jars"):bRefused?TEXT("She will not have him. Go back to the shed and lift him"):Where==InBoat?TEXT("Lift him, and take him to Salome's boat"):TEXT("Go back to the shed and lift him");
-            if(Near(FVector(Town(ShedBed),0),230)){Prompt=TEXT("E   Lift him");if(H.bUse){bCarry=true;Me->Burden=.42f;Story->Go();ShotAt=In+4;}}
+            if(Near(FVector(Town(ShedBed),0),230)){Prompt=TEXT("E   Lift him");if(H.bUse){bCarry=true;ManLift=ManLower=0;Me->Burden=.42f;Story->Go();ShotAt=In+4;}}
         }
         else if(bCarry)
         {
@@ -276,12 +326,13 @@ void AMarketMorning::Play(const FHands& H,float Dt)
             Goal=bAny?TEXT("Behind the jars, under the nets in Salome's boat by the west jetty, or up to the roof when she is not looking"):
                 Where==InShed?TEXT("Lay him behind the jars"):Where==InBoat?TEXT("Get him to Salome's boat, by the west jetty. Don't let two neighbors see you"):TEXT("Get him up to the roof. Don't let two neighbors see you");
             const bool bShed=Near(FVector(Town(JarsAt),0),170),bBoat=Near(FVector(Town(-60,10.4f),0),340),bRoof=FVector::Dist(Here,FVector(Town(RoofSpot),680))<230;
-            if((bAny||Where==InShed)&&bShed){if(Asks(H,TEXT("Hold E   Hide him behind the jars"),2.2f,Dt))HideHim(InShed);}
-            else if((bAny||Where==InBoat)&&bBoat){if(Asks(H,TEXT("Hold E   Lay him under the nets"),2.6f,Dt))HideHim(InBoat);}
+            if(ManLift<1)Meter=0;
+            else if((bAny||Where==InShed)&&bShed){LowerTo=InShed;if(Asks(H,TEXT("Hold E   Hide him behind the jars"),2.2f,Dt))HideHim(InShed);}
+            else if((bAny||Where==InBoat)&&bBoat){LowerTo=InBoat;if(Asks(H,TEXT("Hold E   Lay him under the nets"),2.6f,Dt))HideHim(InBoat);}
             else if((bAny||Where==OnRoof)&&bRoof)
             {
                 if(bRefused&&Sees(Miriam.Feet()+FVector(0,0,150),Miriam.Yaw(),Here,900,60)>0){Prompt=TEXT("Not while she is looking");if(!bTold){bTold=true;Story->Bark(TEXT("miriam"),TEXT("\"No. Not on my roof.\""));}Meter=0;}
-                else if(Asks(H,TEXT("Hold E   Cover him with the flax"),2.6f,Dt))HideHim(OnRoof);
+                else{LowerTo=OnRoof;if(Asks(H,TEXT("Hold E   Cover him with the flax"),2.6f,Dt))HideHim(OnRoof);}
             }
             else Meter=0;
             // Soldiers who see it end it. One neighbor is talk; two are a charge.
@@ -305,15 +356,24 @@ void AMarketMorning::Play(const FHands& H,float Dt)
             Late-=Dt;Bar=Late/80;BarLow=BarHigh=0;
             if(!bCarriesFish&&FVector::Dist2D(Sister.Feet(),Here)<230){Prompt=TEXT("E   Ask Tamar to cry");if(H.bUse){Drawn=Tamar;Story->Begin(TEXT("m2_divert_tamar"),{TEXT("Imma! I lost my doll")});}}
             else if(!bCarriesFish&&Near(Sold->GetComponentLocation(),190)){Prompt=TEXT("E   Pick up the basket of fish");if(H.bUse){bCarriesFish=true;Hold(Sold);}}
-            else if(bCarriesFish&&FVector::Dist2D(Guards[0].Feet(),Here)<430)
+            else if(bCarriesFish&&BasketTime>=.73f&&FVector::Dist2D(Guards[0].Feet(),Here)<430)
             {
                 Prompt=TEXT("E   Offer them the fish");
-                if(H.bUse){Drawn=Fish;bCarriesFish=false;Sold->AttachToComponent(RootComponent,FAttachmentTransformRules::KeepWorldTransform);
-                    const FVector2D M=Metres(FMath::Lerp(Here,Guards[0].Feet(),.45f));Sold->SetWorldTransform(FTransform(FRotator::ZeroRotator,Spot(M)));Story->Begin(TEXT("m2_divert_fish"),{});}
+                if(H.bUse)
+                {
+                    Drawn=Fish;
+                    const FVector2D M=Metres(Here+(Guards[0].Feet()-Here).GetSafeNormal2D()*72);
+                    LowerBasket(FTransform(FRotator::ZeroRotator,Spot(M)));
+                    Story->Begin(TEXT("m2_divert_fish"),{});
+                }
             }
             else if(!bCarriesFish&&Near(Cart->GetComponentLocation(),270)){if(Asks(H,TEXT("Hold E   Tip the cart over"),1.3f,Dt)){Drawn=EDraw::Spill;Story->Begin(TEXT("m2_divert_scuffle"),{});for(int32 I=0;I<3;++I){Post(I,{CartAt+(I==0?FVector2D(-3,1.5f):I==1?FVector2D(.5f,3.6f):FVector2D(-1.5f,-2.6f))});Guards[I].bHurry=true;}}}
             else Meter=0;
-            if(Late<=0&&Drawn==Nothing){bLate=true;Hint=TEXT("Nothing has drawn them off");HintLeft=4;Enter(EStage::Search);break;}
+            if(Late<=0&&Drawn==Nothing)
+            {
+                if(bCarriesFish)LowerBasket(FTransform(Spot(Metres(LakeStoryMotion::Frame(*Me).TransformPosition({65,0,0})))));
+                bLate=true;Hint=TEXT("Nothing has drawn them off");HintLeft=4;Enter(EStage::Search);break;
+            }
             if(Drawn!=Nothing){After=0;ShotAt=In+2.4f;Goal.Reset();Bar=-1;Prompt.Reset();UE_LOG(LogTemp,Display,TEXT("NIGHT drawn off by %d with %.0f s left"),int32(Drawn),Late);}
             break;
         }
@@ -365,15 +425,16 @@ void AMarketMorning::Play(const FHands& H,float Dt)
         if(In>3.6f)Enter(EStage::Morning);
         break;
     case EStage::Morning:
+        if(Dark>.6f)break;
         if(!bTold||Phase==0){if(FVector::Dist2D(Guards[1].Feet(),Here)<330&&Phase==0){Phase=1;bTold=true;Story->Begin(TEXT("m2_morning"),{});}}
         if(Landed<3)
         {
             UStaticMeshComponent* Next=Unload[Landed];
             if(!bCarriesFish){if(Near(Boat->GetComponentLocation(),420)){Prompt=TEXT("E   Lift out a basket");if(H.bUse){Hold(Next);bCarriesFish=true;}}}
-            else if(Near(FVector(Town(RacksAt),0),300)){Prompt=TEXT("E   Set it down by the racks");if(H.bUse){bCarriesFish=false;Next->AttachToComponent(RootComponent,FAttachmentTransformRules::KeepWorldTransform);Next->SetWorldTransform(FTransform(FRotator(0,50*Landed,0),Spot(RacksAt+FVector2D(Landed*.7f-.6f,-.5f))));++Landed;}}
+            else if(!bLowering&&BasketTime>=.73f&&Near(FVector(Town(RacksAt),0),240)){Prompt=TEXT("E   Set it down by the racks");if(H.bUse)LowerBasket(FTransform(FRotator(0,50*Landed,0),Spot(RacksAt+FVector2D(Landed*.7f-.6f,-.5f))));}
         }
         else if(Phase==0)Goal=TEXT("Someone is coming along the shore");
-        if(Phase==1&&Story->bOver&&(After+=Dt)>1)Enter(EStage::Done);
+        if(Phase==1&&Story->bOver&&Landed==3&&!bCarriesFish&&(After+=Dt)>1)Enter(EStage::Done);
         break;
     case EStage::Done:
         if(!bSet)
@@ -383,7 +444,7 @@ void AMarketMorning::Play(const FHands& H,float Dt)
             UE_LOG(LogTemp,Display,TEXT("NIGHT finished: lines %d, clues %d, trust in Hanan %d, in Eleazar %d, in Miriam %d, suspicion %d, hidden in %s, drawn off by %d, witnesses %d, stopped %d, wrong fish %d, Ezra %s"),Story->Lines,Story->Journal.Num(),Story->Number(TEXT("trust_hanan")),
                 Story->Number(TEXT("trust_eleazar")),Story->Number(TEXT("trust_miriam")),Story->Number(TEXT("dositheos_suspicion")),*Story->Text(TEXT("hiding_place")),int32(Drawn),Witnesses,Caught,Wrong,bAlive?TEXT("lives"):TEXT("taken"));
         }
-        if(In<4)Fade=1;
+        if(In<3)Fade=1;
         else if(Me&&Phase==0)
         {
             Phase=1;for(FLakePerson* P:{&Hanan,&Eleazar,&Ezra,&Phoebus,&Salome,&Miriam,&Sister,&Neighbors[1].Who,&Guards[0].Man,&Guards[1].Man,&Guards[2].Man})P->Hide(true);
@@ -394,7 +455,7 @@ void AMarketMorning::Play(const FHands& H,float Dt)
             {
                 for(FLakePerson* P:{&Hanan,&Eleazar,&Ezra,&Phoebus,&Salome,&Miriam,&Sister,&Neighbors[1].Who,&Guards[0].Man,&Guards[1].Man,&Guards[2].Man})if(P->Actor.IsValid())P->Actor->Destroy();
                 ALastPenny* Next=GetWorld()->SpawnActorDeferred<ALastPenny>(ALastPenny::StaticClass(),FTransform::Identity);
-                if(Folk)Folk->Destroy();Next->Story=Story;Story->Saves(3,6);Next->FinishSpawning(FTransform::Identity);Destroy();return;
+                if(Folk)Folk->Destroy();Next->Story=Story;Story->Saves(3,15);Next->FinishSpawning(FTransform::Identity);Destroy();return;
             }
         }
         if(bAuto&&In>7){FPlatformMisc::RequestExit(false);In=-1e6;}
@@ -416,19 +477,61 @@ void AMarketMorning::Post(int32 Who,TArray<FVector2D> Beats,bool bJump)
 }
 float FLakeHorse::Gait(float Dt,float Clock,float Size)
 {
-    const float P0=Pace/Size;const FVector At=Root->GetComponentLocation();const int32 Was0=FMath::FloorToInt(Stride/PI);
-    Stride+=Dt*2*PI*(P0>240?1.45f:.85f)*FMath::Clamp(P0/(P0>240?360.f:140.f),0.f,1.25f);
-    const bool bTrot=P0>240;const float Far=FMath::Clamp(P0/150,0.f,1.f)*(bTrot?27:19);
-    if(FMath::FloorToInt(Stride/PI)!=Was0&&Root->IsVisible())LakeHear(Root.Get(),TEXT("Hoof"),At,FMath::Clamp(Size,.12f,1.f)*(P0>240?.7f:.45f));
-    // A walk puts its feet down one after another, a trot in crossed pairs.
-    const float When[]={bTrot?0.f:PI*.5f,bTrot?PI:PI*1.5f,bTrot?PI:0.f,bTrot?0.f:PI};
+    // Feet travel backwards at road speed through support. A shorter stance and
+    // diagonal footfalls take over at a trot. Distances are normalized to horse cm.
+    const float Speed=Pace/FMath::Max(Size,.12f);
+    const float Trot=FMath::SmoothStep(175.f,310.f,Speed);
+    const float Walk=FMath::SmoothStep(0.f,55.f,Speed);
+    Activity=FMath::FInterpTo(Activity,Walk,Dt,14.f);
+    const float Rate=(.52f+.00275f*Speed+.00078f*FMath::Min(Speed,160.f))*(1+.04f*FMath::Sin(Rhythm*3));
+    const float Advance=Dt*Rate*Walk;
+    const float Before=Stride/(2*PI)+Rhythm/(2*PI);
+    Stride+=Advance*(2*PI);
+    const float Step=Speed/Rate;
+    const float Contact=FMath::Min(.61f-.22f*Trot,56.f/FMath::Max(Step,1.f));
+    const float Travel=FMath::Min(56.f,Step*Contact)*Activity;
+    const float HalfStep=Travel*.5f;
+    const float When[]={.25f*(1-Trot),.5f+.25f*(1-Trot),.5f,0.f};
+    const FVector At=Root->GetComponentLocation();
     for(int32 I=0;I<4;++I)
     {
-        const float P=Stride+When[I],Lift=FMath::Max(0.f,FMath::Cos(P));
-        Upper[I]->SetRelativeRotation(FRotator(-Far*FMath::Sin(P)*(I<2?1:.8f)-(I<2?Lift*Far*.5f:0),0,0));Lower[I]->SetRelativeRotation(FRotator(I<2?Lift*Far*1.9f:-Lift*Far*.9f,0,0));
+        const bool Front=I<2;
+        const float Cycle=Before+When[I]+Advance;
+        const float U=Cycle-FMath::FloorToInt(Cycle);
+        if(U<Advance&&Root->IsVisible()&&(Trot<.7f||Front))
+            LakeHear(Root.Get(),TEXT("Hoof"),At,FMath::Clamp(Size,.12f,1.f)*(.32f+.34f*Trot));
+        const float Swing=FMath::Clamp((U-Contact)/(1-Contact),0.f,1.f);
+        const float Lift=FMath::Sin(PI*Swing);
+        const float X=(Front?2.f:-3.f)+(U<Contact?HalfStep-Travel*U/Contact:
+            Travel*(Swing*Swing*(3-2*Swing)-.5f));
+        const float Down=(Front?87.f:98.f)-Activity*(6.f+7.f*Trot)*Lift*Lift;
+        // Two rigid links from the authored shoulder / hip through the knee to
+        // the hoof centre. The front and rear joints bend in opposite directions.
+        const float A=Front?42.023f:46.696f,B=Front?47.17f:53.46f;
+        const float Dist=FMath::Sqrt(X*X+Down*Down);
+        const float Scale=FMath::Max(1.f,Dist/(A+B-.04f));
+        const float Reach=Dist/Scale;
+        const float Sign=Front?1.f:-1.f;
+        const float Turn=FMath::Atan2(X,Down);
+        const float First=Turn+Sign*FMath::Acos(FMath::Clamp((A*A+Reach*Reach-B*B)/(2*A*Reach),-1.f,1.f));
+        const float Second=Turn-Sign*FMath::Acos(FMath::Clamp((B*B+Reach*Reach-A*A)/(2*B*Reach),-1.f,1.f));
+        const float Top=FMath::RadiansToDegrees(First)-(Front?1.909f:-12.995f);
+        const float End=FMath::RadiansToDegrees(Second)-(Front?4.865f:7.524f);
+        Upper[I]->SetRelativeScale3D(FVector(Scale));
+        Upper[I]->SetRelativeRotation(FRotator(Top,0,0));
+        Lower[I]->SetRelativeRotation(FRotator(End-Top,0,0));
     }
-    Neck->SetRelativeRotation(FRotator(-4*FMath::Sin(Stride*(bTrot?2:1))*FMath::Clamp(P0/150,0.f,1.f)+3*FMath::Sin(Clock*.7f+At.X),2.5f*FMath::Sin(Clock*.43f+At.Y),0));Tail->SetRelativeRotation(FRotator(-4,9*FMath::Sin(Clock*1.1f+At.X),0));
-    return (bTrot?3.2f:1.2f)*FMath::Abs(FMath::Sin(Stride))*FMath::Clamp(P0/150,0.f,1.f);
+    // Time and identity only. World coordinates in the sine caused direction-
+    // dependent flicker, even on a completely steady walk.
+    const float T=Clock+Rhythm*2.14f;
+    const float Glance=FMath::SmoothStep(.32f,.91f,FMath::Sin(.63f*T+.53f*FMath::Cos(.86f*T)));
+    const float Flick=FMath::SmoothStep(.28f,.93f,FMath::Sin(1.37f*T+FMath::Sin(.35f*T)));
+    const float Beat=Stride+Rhythm;
+    Neck->SetRelativeRotation(FRotator(1.8f*FMath::Sin(T*1.12f)-4*Glance-3.4f*Activity*FMath::Sin(2*Beat),
+        (3+8*Glance)*FMath::Sin(T*.74f),1.6f*FMath::Sin(T*.5f)));
+    Tail->SetRelativeRotation(FRotator(-4-5*Flick,4*FMath::Sin(.89f*T),2*FMath::Sin(.5f*T)+
+        9*Flick*FMath::Sin(4.4f*T)+2.7f*Activity*FMath::Sin(Beat-.6f)));
+    return (.7f+1.8f*Trot)*Activity*(.5f-.5f*FMath::Cos(Beat*2));
 }
 void AMarketMorning::Ride(FLakeGuard& G,FVector2D To,float Speed,float Dt,bool& bThere)
 {
@@ -549,8 +652,12 @@ void AMarketMorning::Crowd(float Dt)
     }
     if(bCarry)
     {
-        const FRotator Yaw(0,Me->GetControlRotation().Yaw,0);
-        Ezra.Lie(Here+Yaw.RotateVector({78,0,28}),Yaw.RotateVector({0,1,.12}),FVector(0,0,1));
+        ManLift=FMath::Min(1.f,ManLift+Dt);
+        ManLower=FMath::FInterpConstantTo(ManLower,FMath::Min(1.f,Meter*1.25f),Dt,1.5f);
+        const auto Mat=LakeStoryMotion::Litter(FVector(Town(ShedBed),106),FVector(Town(0,1)-Town(0,0),0));
+        const auto InArms=LakeStoryMotion::Transfer(Mat,LakeStoryMotion::Cradle(*Me),ManLift,8);
+        const auto Pose=LakeStoryMotion::Transfer(InArms,HidingPose(LowerTo),ManLower,6);
+        LakeStoryMotion::Bear(*Me,Ezra,Pose,LakeStoryMotion::Ease(ManLift/.5f)*(1-LakeStoryMotion::Ease((ManLower-.3f)/.65f)));
     }
 }
 
@@ -587,6 +694,26 @@ AMarketMorning::FHands AMarketMorning::Auto(float Dt)
     }
     const auto Reach=[&](FVector2D To,float D){return FVector2D::Distance(At,To)<D;};
     const auto Step=[&](FVector2D To){const FVector P(Town(To),Here.Z);Me->AddMovementInput((P-Here).GetSafeNormal2D());Gaze=P+FVector(0,0,45);};
+    // The path grid cuts across the edge of the shed step at (-35,-10).
+    // Approach the middle of the sill on foot, as in Night Catch. Keep the
+    // normal pathfinder and patrol checks on the street outside it.
+    const auto IntoShed=[&](FVector2D To,bool bWary)
+    {
+        const float Across=FMath::Abs(At.X-ShedDoor.X);
+        if(Across<1.7f&&At.Y>-11.9f&&At.Y<-6.2f)
+        {
+            AutoTo=FVector2D(1e9,1e9);Stood=0;
+            if(At.Y<-9.6f&&Across>.38f)Step(ShedDoor+FVector2D(0,-.4f));
+            else Step(FVector2D(ShedDoor.X,-5.6f));
+        }
+        else Walk(To,bWary);
+    };
+    const auto LeavingShed=[&]()
+    {
+        if(FMath::Abs(At.X-ShedDoor.X)>1.65f||At.Y<=-10.95f||At.Y>-2.8f)return false;
+        AutoTo=FVector2D(1e9,1e9);Stood=0;
+        Step(ShedDoor+FVector2D(0,-.8f));return true;
+    };
     // The stair is not on the walking map, so these take it by hand. True at the end of it.
     const bool bTop=Here.Z>640&&At.Y>12.6f,bStair=!bTop&&FMath::Abs(At.X-StairFoot.X)<.62f&&At.Y>6.9f&&At.Y<13.4f&&Here.Z<700&&Here.Z>340+45*(At.Y-8.2f);
     const auto Climb=[&](bool bWary){if(bTop)return true;if(bStair)Step(StairTop);else Walk(StairFoot,bWary);return false;};
@@ -601,20 +728,21 @@ AMarketMorning::FHands AMarketMorning::Auto(float Dt)
     case EStage::Cook:Gaze=Phoebus.Feet()+FVector(0,0,145);break;
     case EStage::Well:if(Story->Holding(TEXT("You look like you haven't slept")))Walk(AtWell);else Gaze=Salome.Feet()+FVector(0,0,140);break;
     case EStage::Riders:Gaze=Guards[0].Feet()+FVector(0,0,190);break;
-    case EStage::Home:if(!Given(TEXT("LakeDawdle")))Walk(ShedBed+FVector2D(.2f,-1.0f),true);break;
+    case EStage::Home:if(!Given(TEXT("LakeDawdle")))IntoShed(ShedBed+FVector2D(.2f,-1.0f),true);break;
     case EStage::Shed:Gaze=(int32(In/3)%2?Hanan:Eleazar).Feet()+FVector(0,0,145);break;
     case EStage::Roof:
-        if(Climb(false)){if(!Reach(RoofSpot,1.2f))Step(RoofSpot);Gaze=Miriam.Feet()+FVector(0,0,140);}
+        if(!LeavingShed()&&Climb(false)){if(!Reach(RoofSpot,1.2f))Step(RoofSpot);Gaze=Miriam.Feet()+FVector(0,0,140);}
         break;
     case EStage::Move:
         if(bLaid){}
         else if(!bCarry)
         {
-            if(Descend())Walk(ShedBed+FVector2D(.2f,-1.0f));
+            if(Descend())IntoShed(ShedBed+FVector2D(.2f,-1.0f),false);
             H.bUse=Reach(ShedBed,2.1f)&&bBeat;
         }
         else
         {
+            if(Where!=InShed&&!bRefused&&LeavingShed())break;
             if(Where==OnRoof&&!bRefused){if(Climb(true)&&!Reach(RoofSpot,.5f))Step(RoofSpot);}
             else Walk(bRefused||Where==InShed?JarsAt+FVector2D(.1f,-.5f):BoatSide,true);
             H.bHold=true;}
@@ -622,7 +750,7 @@ AMarketMorning::FHands AMarketMorning::Auto(float Dt)
         break;
     case EStage::Divert:
         if(Drawn!=Nothing){if(FVector::Dist2D(Here,Drawn==EDraw::Spill?Cart->GetComponentLocation():Guards[0].Feet())<430)Me->AddMovementInput((Here-Cart->GetComponentLocation()).GetSafeNormal2D());Gaze=(Drawn==Tamar?Sister.Feet():Drawn==EDraw::Spill?Cart->GetComponentLocation()-FVector(0,0,110):Guards[0].Feet())+FVector(0,0,120);break;}
-        if(!Descend())break;
+        if(LeavingShed()||!Descend())break;
         if(Draws==TEXT("tamar")){Walk(SisterAt+FVector2D(.4f,-1.2f));H.bUse=bBeat;}
         else if(Draws==TEXT("cart")){Walk(CartAt+FVector2D(-1.6f,-1.6f));H.bHold=Reach(CartAt,2.5f);}
         else if(Draws==TEXT("fish")){Walk(bCarriesFish?Metres(Guards[0].Feet())+FVector2D(-2.4f,-1.6f):FishAt+FVector2D(.2f,-1));H.bUse=bBeat;}
@@ -630,7 +758,8 @@ AMarketMorning::FHands AMarketMorning::Auto(float Dt)
     case EStage::Search:
         if(!bCheck)Gaze=Guards[0].Feet()+FVector(0,0,150);
         else if(Where==OnRoof){if(Phase>=2&&Climb(false))Step(RoofSpot);}
-        else Walk(Where==InShed?BySoldier+FVector2D(.4f,-1.5f):BoatSide+FVector2D(1.4f,-1.4f));
+        else if(Where==InShed)IntoShed(BySoldier+FVector2D(.4f,-1.5f),false);
+        else Walk(BoatSide+FVector2D(1.4f,-1.4f));
         break;
     case EStage::Fight:
         {
@@ -659,8 +788,10 @@ void AMarketMorning::Tick(float Dt)
     Timing();Fade=0;if(Folk)Folk->Hour=FMath::Fmod(Folk->Hour+Dt*ATownsfolk::Pace,24.f);
     const FHands H=Read(Dt);
     if(H.Pick>=0)Story->Pick(H.Pick);
-    Story->Tick(Dt,H.bNext);
-    Play(H,Dt);Crowd(Dt);Shine(Dt);
+    if(Dark<.7f)Story->Tick(Dt,H.bNext);
+    Play(H,Dt);
+    if(!IsValid(this)||IsActorBeingDestroyed())return;
+    MoveBasket(Dt);Crowd(Dt);Shine(Dt);
     if(HintLeft>0&&Story->Choices.Num()==0)Prompt=Prompt.IsEmpty()?Hint:Hint+TEXT("          ")+Prompt;
     if(Stage==EStage::Home||(Stage==EStage::Move&&bCarry)){GaugeName=TEXT("Seen");Gauge=FMath::Max3(Seen,Neighbors[0].bTold?0:Neighbors[0].Seen,Neighbors[1].bTold?0:Neighbors[1].Seen);}
     else if(Stage!=EStage::Fight&&Stage!=EStage::Search)Gauge=0;

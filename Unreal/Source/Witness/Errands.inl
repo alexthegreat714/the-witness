@@ -22,9 +22,10 @@
         void Gait(double Distance,double Across,double Turned,double Dt)
         {
             const double Moving=FMath::Clamp(Blend,0.,1.);
-            Aside-=(Across/Size+Reach*Turned)*Moving;
-            Aside=FMath::Clamp(Aside*(1.-FMath::Min(1.,1.6*Dt)),-14.,14.);
-            Reach+=(Right?12.:-12.)*Turned*Moving;
+            const double TurnLock=FMath::Clamp(Blend*2.5,0.,1.);
+            Aside-=(Across/Size)*Moving + Reach*Turned*TurnLock;
+            Aside=FMath::Clamp(Aside*(1.-FMath::Min(1.,0.45*Dt)),-14.,14.);
+            Reach+=(Right?12.:-12.)*Turned*TurnLock;
             if(Distance>0.)
             {
                 if(Air<=0.)

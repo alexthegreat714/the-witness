@@ -1,6 +1,6 @@
-# The Witness · Rev 04
+# The Witness · Rev 05
 
-**To play the complete game**, [get the Windows build](https://sky.alex-blythe.com/games/witness/download/windows?rev=04). The [release notes](Design/REV-04.md) include the Windows checksum. The package contains the finished characters, compiled dialogue and both maps. It needs 64-bit Windows, DirectX 12, the Microsoft Visual C++ x64 runtime and about 7 GB free during extraction.
+**To play the complete game**, [get the Windows build](https://alex-blythe.com/games/witness/rev-05/#download). The [release notes](Design/REV-05.md) include the Windows checksum. The package contains the finished characters, compiled dialogue and both maps. It needs 64-bit Windows, DirectX 12, the Microsoft Visual C++ x64 runtime and about 10 GB free during extraction.
 
 ## Inspect the Lake source
 
@@ -8,8 +8,8 @@ Install Git LFS, then run these commands in a fresh location.
 
 ~~~powershell
 git lfs install
-git clone --branch rev-04 https://github.com/alexthegreat714/the-witness.git TheWitness-Rev04
-cd TheWitness-Rev04
+git clone --branch rev-05 https://github.com/alexthegreat714/the-witness.git TheWitness-Rev05
+cd TheWitness-Rev05
 git lfs pull
 git lfs fsck
 python -B Tools/test_lake_progression.py

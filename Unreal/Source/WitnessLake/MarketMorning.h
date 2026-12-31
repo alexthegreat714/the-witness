@@ -11,6 +11,8 @@ struct FLakeHorse
     TArray<FVector2D> Way;
     FVector2D Bound=FVector2D(1e9,1e9);
     float Stride=0,Pace=0;
+    // Individual timing stays with the animal, even when the route changes.
+    float Rhythm=0,Activity=0,HeadDown=0;
     /** Moves legs, neck and tail for the pace it is going. Size is beside a horse. Gives how far its back rises. */
     float Gait(float Dt,float Clock,float Size=1);
 };
@@ -58,6 +60,14 @@ private:
     void Crowd(float Dt);
     void Dawn();
     void Hold(UStaticMeshComponent* What);
+    void LowerBasket(const FTransform& Destination);
+    void MoveBasket(float Dt);
+    FTransform HidingPose(EPlace To);
+    TWeakObjectPtr<UStaticMeshComponent> HandBasket;
+    FTransform BasketFrom=FTransform::Identity,BasketRest=FTransform::Identity;
+    EPlace LowerTo=InShed;
+    float BasketTime=0,FishLift=0,ManLift=0,ManLower=0;
+    bool bLowering=false;
     void HideHim(EPlace Where);
     // The search
     void Ride(FLakeGuard& G,FVector2D To,float Speed,float Dt,bool& bThere);

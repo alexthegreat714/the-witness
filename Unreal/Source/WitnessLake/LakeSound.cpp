@@ -2,6 +2,7 @@
 #include "LakeMission.h"
 #include "LakeRegion.h"
 #include "LakeStory.h"
+#include "Townsfolk.h"
 #include "LakeTitle.h"
 #include "AudioDevice.h"
 #include "AudioMixerBlueprintLibrary.h"
@@ -9,15 +10,21 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedSkinnedMeshComponent.h"
 #include "EngineUtils.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
-#include "LandscapeProxy.h"
+#include "LakeTerrain.h"
 #include "LandscapeHeightfieldCollisionComponent.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Sound/ReverbEffect.h"
 #include "Sound/SoundAttenuation.h"
+#include "Materials/MaterialInterface.h"
 #include "Sound/SoundWave.h"
 #include "UObject/Package.h"
 
+extern float LakeCounterRain(const UWorld* World);
+extern float LakeStreetWetness(const UWorld* World);
 namespace
 {
     // Map metres: the middle of each town and how far it reaches.
@@ -52,7 +59,9 @@ USoundBase* ULakeSound::Find(const FString& Name)
     const FString Path=Name==TEXT("Shore_L")?FString(TEXT("/Game/FirstCatch/Finish/Audio/CoveForeshore.CoveForeshore")):
                        Name==TEXT("Hull_L")?FString(TEXT("/Game/FirstCatch/Finish/Audio/CoveHullwash.CoveHullwash")):
                        FString::Printf(TEXT("/Game/Sound/%s.%s"),*Name,*Name);
-    USoundBase* S=FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Path))?LoadObject<USoundBase>(nullptr,*Path):nullptr;
+    USoundBase* S=Cast<USoundBase>(FSoftObjectPath(Path).ResolveObject());
+    if(!S&&FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Path)))
+        S=LoadObject<USoundBase>(nullptr,*Path);
     if(S)Kept.Add(Name,S);else Lacking.Add(Name);return S;
 }
 USoundAttenuation* ULakeSound::Falls(float Near,float Far,FName Cue)
@@ -72,8 +81,8 @@ USoundAttenuation* ULakeSound::Falls(float Near,float Far,FName Cue)
     }
     if(!Cue.IsNone())
     {
-        T.bEnableOcclusion=true;T.OcclusionVolumeAttenuation=Mix?.55f:.66f;
-        T.OcclusionLowPassFilterFrequency=Mix?1100.f:2050.f;T.OcclusionInterpolationTime=.24f;
+        T.bEnableOcclusion=true;T.OcclusionVolumeAttenuation=Mix?.28f:.55f;
+        T.OcclusionLowPassFilterFrequency=Mix?650.f:1800.f;T.OcclusionInterpolationTime=.24f;
     }
     return A;
 }
@@ -85,9 +94,30 @@ void ULakeSound::Hear(const TCHAR* Name,const FVector& At,float Loud)
     if(!At.IsZero()&&FVector::Dist(At,Me->GetActorLocation())>6500)return;
     int32* K=Many.Find(N);if(!K){int32 C=0;while(Find(FString::Printf(TEXT("%s%d"),Name,C+1)))++C;K=&Many.Add(N,C);}
     USoundBase* S=*K?Find(FString::Printf(TEXT("%s%d"),Name,FMath::RandRange(1,*K))):Find(N);if(!S){UE_LOG(LogTemp,Error,TEXT("HEAR there is no sound called %s"),Name);return;}
+    // A brief rush of displaced air, with the bird's own propagation and
+    // attenuation. A distant takeoff must not trigger the combat mix.
+    if(N==TEXT("Wings"))
+    {
+        if(auto* Air=Find(FString::Printf(TEXT("Swish%d"),FMath::RandRange(1,3))))S=Air;
+        if(!At.IsZero())Loud*=1.f-FMath::SmoothStep(510.f,2140.f,float(FVector::Dist(At,Me->GetActorLocation())));
+        if(Loud<.008f)return;
+    }
     if(Told())UE_LOG(LogTemp,Display,TEXT("HEAR %s %.2f, %.0f m off"),*S->GetName(),Loud,At.IsZero()?0:FVector::Dist(At,Me->GetActorLocation())/100);
     const float High=FMath::FRandRange(.94f,1.07f);
-    if(At.IsZero())UGameplayStatics::PlaySound2D(W,S,Loud,High);else UGameplayStatics::PlaySoundAtLocation(W,S,At,FRotator::ZeroRotator,Loud,High,0,Falls(180,6000));
+    // A hoof or a call heard through masonry loses the sharp attack first.
+    // Separate the short, low impacts from a bray that carries across the street.
+    if(At.IsZero())UGameplayStatics::PlaySound2D(W,S,Loud,High);
+    else
+    {
+        const bool Foot=N==TEXT("Hoof");
+        const bool Animal=N==TEXT("Donkey")||N==TEXT("Wings");
+        const bool Sandal=N.StartsWith(TEXT("Step"));
+        auto* Range=Sandal?Falls(120,1020,TEXT("Sandal")):Foot?Falls(265,2590,TEXT("Hoof")):Animal?Falls(230,N==TEXT("Wings")?2850:5400,FName(*N)):Falls(180,6000);
+        // Hooves originate on the ground. Lift just the emitter so a terrain
+        // micro-slope doesn't muffle every beat. Preserve the bray at a distance.
+        const FVector Source=(Foot||Sandal)?At+FVector(0,0,26):At;
+        UGameplayStatics::PlaySoundAtLocation(W,S,Source,FRotator::ZeroRotator,Loud*(Foot?1.85f:1.f),High,0,Range);
+    }
 }
 void ULakeSound::Layer(const TCHAR* Name,float Loud,float Dt,float Ease,const FVector& At)
 {
@@ -116,16 +146,32 @@ void ULakeSound::Layer(const TCHAR* Name,float Loud,float Dt,float Ease,const FV
         const bool Jump=Was<=.01f||FVector::DistSquared(Old,At)>FMath::Square(600.);
         C->SetWorldLocation(Jump?At:FMath::VInterpTo(Old,At,Dt,5.f));
     }
-    C->SetVolumeMultiplier(Now);if(!C->IsPlaying())C->Play(FMath::FRandRange(0.f,8.f));if(Was<=.004f&&Told())UE_LOG(LogTemp,Display,TEXT("HEAR %s begins"),Name);
+    C->SetVolumeMultiplier(Now);
+    const bool bOutdoor=FCString::Strcmp(Name,TEXT("Wind"))==0||FCString::Strcmp(Name,TEXT("Gale"))==0||FCString::Strcmp(Name,TEXT("Rain"))==0||FCString::Strcmp(Name,TEXT("Crickets"))==0||FCString::Strcmp(Name,TEXT("Day"))==0||FCString::Strcmp(Name,TEXT("Market"))==0||FCString::Strcmp(Name,TEXT("Shore"))==0||FCString::Strcmp(Name,TEXT("Brook"))==0;
+    if(bOutdoor){const bool bWater=FCString::Strcmp(Name,TEXT("Shore"))==0;const float Cut=bIndoors?(bWater?850.f:1400.f):(bWater&&WaterCover<.85f?FMath::Lerp(900.f,18000.f,WaterCover):20000.f);float* Prev=LastCut.Find(Name);if(!Prev||FMath::Abs(Cut-*Prev)>50.f){LastCut.Add(Name,Cut);C->SetLowPassFilterEnabled(Cut<19000.f);C->SetLowPassFilterFrequency(Cut);}}
+    if(!C->IsPlaying())
+    {
+        // Start the score on its downbeat. Seeking the streamed title into
+        // chunk 1 on cold entry can fail before the seek table is resident.
+        const float Start=FCString::Strcmp(Name,TEXT("Title"))==0?0.f:FMath::FRandRange(0.f,8.f);
+        C->Play(Start);
+        if(Told())UE_LOG(LogTemp,Display,TEXT("HEAR layer %s start %.3f"),Name,Start);
+    }
+    if(Was<=.004f&&Told())UE_LOG(LogTemp,Display,TEXT("HEAR %s begins"),Name);
 }
 void ULakeSound::Around(const ALakeMission& M,const ALakeWalker& Me)
 {
     const FVector At=Me.GetActorLocation();const FLakeMood& Sky=M.Mood();bNight=Sky.SunPitch>2||Sky.Stars>.3f;
-    FHitResult Hit;FCollisionQueryParams Skip;Skip.AddIgnoredActor(&Me);Roof=GetWorld()->LineTraceSingleByChannel(Hit,At+FVector(0,0,90),At+FVector(0,0,900),ECC_Visibility,Skip)?.42f:1;
+    FHitResult Hit;FCollisionQueryParams Skip;Skip.AddIgnoredActor(&Me);
+    const bool bOverhead=GetWorld()->LineTraceSingleByChannel(Hit,At+FVector(0,0,90),At+FVector(0,0,900),ECC_Visibility,Skip);
+    int32 Walls=0;
+    if(bOverhead)for(int32 W=0;W<4;++W){const FVector Dir=FRotator(0,90*W,0).Vector();if(GetWorld()->LineTraceSingleByChannel(Hit,At+FVector(0,0,120),At+FVector(0,0,120)+Dir*650.,ECC_Visibility,Skip))++Walls;}
+    bIndoors=bOverhead&&Walls>=2;
+    Roof=bIndoors?.36f:bOverhead?.58f:1.f;
     // Seek the nearest *edge*, even when the player is offshore. Averaging
     // wet samples put the surf at the player's feet on a narrow spit or boat.
     TArray<const ALandscapeProxy*,TInlineAllocator<4>> Lands;
-    for(TActorIterator<ALandscapeProxy> It(GetWorld());It;++It)Lands.Add(*It);
+    for(TActorIterator<ALandscapeProxy> It(GetWorld());It;++It)if(IsLakePlaySurface(**It))Lands.Add(*It);
     auto Height=[&](const FVector& P)->TOptional<float>
     {
         for(const ALandscapeProxy* Land:Lands)if(const TOptional<float> Z=Land->GetHeightAtLocation(P))return Z;
@@ -157,29 +203,42 @@ void ULakeSound::Around(const ALakeMission& M,const ALakeWalker& Me)
             Previous=Radius;
         }
     }
+    if(!Shore.IsZero()){const float SDist=float(FVector::Dist2D(At,Shore));if(SDist<=500.f){WaterCoverGoal=1.f;}else{FCollisionQueryParams WSkip=Skip;for(const ALandscapeProxy* Land:Lands)WSkip.AddIgnoredActor(Land);int32 Open=0;const FVector Ear=At+FVector(0,0,145);const FVector To(Shore.X-Ear.X,Shore.Y-Ear.Y,0.f);for(const float Deg:{-16.f,0.f,16.f}){const FVector End=Ear+FRotator(0,Deg,0).RotateVector(To);if(!GetWorld()->LineTraceSingleByChannel(Hit,Ear,End,ECC_Visibility,WSkip))++Open;}WaterCoverGoal=Open==3?1.f:Open==2?.68f:Open==1?.42f:.24f;}}else WaterCoverGoal=.24f; if(Told())UE_LOG(LogTemp,Display,TEXT("HEAR shore dist=%.1fm cover=%.2f indoors=%d"),Shore.IsZero()?-1.f:float(FVector::Dist2D(At,Shore))/100.f,WaterCoverGoal,bIndoors?1:0);
     Brook=FVector::ZeroVector;for(const FVector& P:Falls0)if(FVector::Dist2D(P,At)<6000&&(Brook.IsZero()||FVector::Dist2D(P,At)<FVector::Dist2D(Brook,At)))Brook=FVector(P.X,P.Y,At.Z);
     TArray<FVector> Burning;M.Burning(Burning);Fire=FVector::ZeroVector;for(const FVector& P:Burning)if(FVector::Dist(P,At)<1500&&(Fire.IsZero()||FVector::Dist(P,At)<FVector::Dist(Fire,At)))Fire=P;
-    Folk=0;for(TObjectIterator<UInstancedSkinnedMeshComponent> It;It;++It)if(It->GetWorld()==GetWorld()&&It->IsVisible())
+    // Count actual neighbours, not every skinned mesh (including animals and hidden
+    // proxy bodies) in the global object pool. Keep individual voices local to their source.
+    Folk=0;
+    for(TActorIterator<ATownsfolk> It(GetWorld());It;++It)
     {
-        const TArray<FTransform> Who=LakePlaces(**It);for(const FTransform& T:Who)Folk+=FVector::Dist(T.GetLocation(),At)<1700;
+        for(const FDweller& D:It->People)
+            if(!D.bHidden&&D.Doing!=2&&FVector::DistSquared(D.Now.GetLocation(),At)<1700.*1700.)++Folk;
     }
     bTown=false;for(const FPlace& P:Towns)bTown|=FVector::Dist2D(FVector(P.X*100,P.Y*100,0),At)<P.Wide*100;
 }
 void ULakeSound::Feet(const ALakeWalker& Me,float Dt)
 {
     const FVector At=Me.GetActorLocation();const float Far=FVector::Dist2D(At,Last);Last=At;const UCharacterMovementComponent* Way=Me.GetCharacterMovement();
-    if(Me.bSeated||Far>400||!Way||!Way->IsMovingOnGround())return;
-    const float Pace=Far/FMath::Max(Dt,.001f);if(Pace<25){Trod=FMath::Min(Trod,40.f);return;}
-    Trod+=Far;if(Trod<(Pace<220?72:Pace<560?112:145))return;Trod=0;
-    const bool bWet=At.Z-Me.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()<-4,bEarth=Cast<ULandscapeHeightfieldCollisionComponent>(Way->CurrentFloor.HitResult.GetComponent())!=nullptr;
-    Hear(bWet?TEXT("StepWater"):bEarth?TEXT("StepDirt"):TEXT("StepStone"),FVector::ZeroVector,(Pace<220?.34f:Pace<560?.62f:.95f)*(Me.bIsCrouched?.45f:1));
+    if(Me.bRiding||Me.bSeated||Far>400||!Way||!Way->IsMovingOnGround()){Trod=0;return;}
+    const float Pace=Far/FMath::Max(Dt,.001f);if(Pace<25){Trod=FMath::Min(Trod,.55f);return;}
+    // Carry the unused stride into the next frame, even on a slow host.
+    const float Step=Me.StepLength(Pace);
+    Trod+=Far/Step;if(Trod<1.f)return;Trod=FMath::Fmod(Trod,1.f);
+    const bool bWet=At.Z-Me.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()<-4;
+    const UPrimitiveComponent* FloorComp=Way->CurrentFloor.HitResult.GetComponent();
+    bool bEarth=Cast<ULandscapeHeightfieldCollisionComponent>(FloorComp)!=nullptr,bWood=false;
+    if(!bEarth&&FloorComp){if(const UMaterialInterface* Mat=FloorComp->GetMaterial(0)){const FString MN=Mat->GetName();bEarth=MN.Contains(TEXT("Earth"))||MN.Contains(TEXT("Mud"))||MN.Contains(TEXT("Floor"))||MN.Contains(TEXT("Yard"))||MN.Contains(TEXT("Sand"));bWood=MN.Contains(TEXT("Wood"))||MN.Contains(TEXT("Plank"))||MN.Contains(TEXT("Timber"))||MN.Contains(TEXT("Boat"));}}
+    const float StepGain=(.19f+.11f*FMath::SmoothStep(45.f,195.f,Pace)+.18f*FMath::SmoothStep(210.f,530.f,Pace))*(Me.bIsCrouched?.45f:1)*(bWood?.88f:1.f)*(bIndoors?.92f:1.f);
+    const float Mud=bEarth&&!bWet&&Roof>=1.f?FMath::SmoothStep(.23f,.85f,LakeStreetWetness(GetWorld())):0.f;
+    Hear(bWet?TEXT("StepWater"):bEarth?TEXT("StepDirt"):TEXT("StepStone"),FVector::ZeroVector,StepGain*(1.f-.32f*Mud));
+    if(Mud>.08f)Hear(TEXT("StepWater"),Way->CurrentFloor.HitResult.ImpactPoint,StepGain*.39f*Mud);
 }
 void ULakeSound::Beasts(const ALakeMission& M,const FVector& Me,float Dt)
 {
     const FLakeMood& Sky=M.Mood();if(Sky.Rain>.35f&&(Rolls-=Dt)<0){Rolls=FMath::FRandRange(13.f,32.f);Hear(TEXT("Thunder"),FVector::ZeroVector,FMath::FRandRange(.35f,1.f)*Roof);}
     if((Crows-=Dt)>0)return;Crows=FMath::FRandRange(14.f,46.f);
     const FVector From=Me+FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(2400.f,5200.f);
-    if(Sky.Rain>.35f)return;
+    if(Sky.Rain>.35f||LakeCounterRain(GetWorld())>.35f)return;
     if(bTown){const float R=FMath::FRand();if(!bNight&&Sky.SunPitch>-17&&R<.6f)Hear(TEXT("Rooster"),From,.8f);else if(bNight){if(R<.5f)Hear(TEXT("Dog"),From,.7f);}else if(R<.22f)Hear(TEXT("Donkey"),From,.7f);else if(R<.5f)Hear(TEXT("Goat"),From,.6f);else if(R<.66f)Hear(TEXT("Dog"),From,.5f);return;}
     for(const FPlace& P:Folds)if(FVector::Dist2D(FVector(P.X*100,P.Y*100,0),Me)<P.Wide*180){Hear(FMath::RandBool()?TEXT("Goat"):TEXT("Sheep"),FMath::Lerp(From,FVector(P.X*100,P.Y*100,Me.Z),.5f),.8f);Crows*=.4f;return;}
 }
@@ -192,25 +251,82 @@ void ULakeSound::Music(const ALakeMission& M,float Dt)
     Fights-=Dt;Sneaks-=Dt;const bool bTitle=M.IsA<ALakeTitle>(),bTalk=!M.Story->Words.IsEmpty();const float Under=bTalk?.6f:1;
     Layer(TEXT("Title"),bTitle?1-M.Dark:0,Dt,.45f);Layer(TEXT("Fight"),!bTitle&&Fights>0?.85f*Under:0,Dt,.7f);Layer(TEXT("Sneak"),!bTitle&&Fights<=0&&Sneaks>0?.8f*Under:0,Dt,.28f);
     if(Tune&&Tune->IsPlaying()){if(Fights>0||Sneaks>0)Tune->FadeOut(2,0);return;}
-    if(bTitle||bTalk||Fights>0||Sneaks>0||M.Mood().Rain>.3f||(Next-=Dt)>0)return;
+    if(bTitle||bTalk||Fights>0||Sneaks>0||M.Mood().Rain>.3f||LakeCounterRain(GetWorld())>.3f||(Next-=Dt)>0)return;
     Next=FMath::FRandRange(170.f,330.f);if(USoundBase* S=Find(bNight||M.Mood().SunPitch>-14?TEXT("Evening"):TEXT("Calm"))){Tune=UGameplayStatics::SpawnSound2D(GetWorld(),S,.8f,1,0,nullptr,false,false);if(Told())UE_LOG(LogTemp,Display,TEXT("HEAR %s"),*S->GetName());}
 }
 void ULakeSound::Tick(float Dt)
 {
     const APlayerController* PC=GetWorld()->GetFirstPlayerController();const ALakeWalker* Me=PC?Cast<ALakeWalker>(PC->GetPawn()):nullptr;if(!Me)return;
-    if(!bSet){bSet=true;GConfig->GetInt(TEXT("Lake"),TEXT("Sound"),Level,GGameUserSettingsIni);Level=FMath::Clamp(Level,0,2);if(FAudioDevice* D=GetWorld()->GetAudioDeviceRaw())D->SetTransientPrimaryVolume(FParse::Param(FCommandLine::Get(),TEXT("LakeHush"))?0:Level*.5f*Full);}
+    if(!bSet)
+    {
+        bSet=true;
+        GConfig->GetInt(TEXT("Lake"),TEXT("Sound"),Level,GGameUserSettingsIni);
+        Level=FMath::Clamp(Level,0,2);
+        if(FAudioDevice* Device=GetWorld()->GetAudioDeviceRaw())
+        {
+            Device->SetTransientPrimaryVolume(FParse::Param(FCommandLine::Get(),TEXT("LakeHush"))?0:Level*.5f*Full);
+            // Load the short transients together while the street settles. Discovering
+            // every variation with LoadObject during the first step blocked streaming.
+            TArray<FSoftObjectPath> Sounds;
+            auto Add=[&](FString Key,int32 Count)
+            {
+                for(int32 I=0;I<FMath::Max(1,Count);++I)
+                {
+                    const FString Id=Count?Key+FString::FromInt(I+1):Key;
+                    Sounds.Emplace(FString::Printf(TEXT("/Game/Sound/%s.%s"),*Id,*Id));
+                }
+            };
+            Add(TEXT("StepDirt"),5);Add(TEXT("StepStone"),5);Add(TEXT("StepWater"),4);
+            Add(TEXT("Wings"),2);Add(TEXT("Swish"),3);Add(TEXT("Hoof"),3);Add(TEXT("Donkey"),0);
+            Add(TEXT("Cheep"),3);Add(TEXT("Cluck"),4);Add(TEXT("Goat"),3);
+            Add(TEXT("Rooster"),0);Add(TEXT("Dog"),2);Add(TEXT("Sheep"),2);
+            UAssetManager::GetStreamableManager().RequestAsyncLoad(Sounds,
+                FStreamableDelegateWithHandle::CreateWeakLambda(this,[this,Sounds](TSharedPtr<FStreamableHandle>){
+                    int32 Ready=0;
+                    for(const FSoftObjectPath& Path:Sounds)
+                        if(auto* Cue=Cast<USoundBase>(Path.ResolveObject()))
+                        {
+                            Kept.Add(Cue->GetName(),Cue);
+                            ++Ready;
+                        }
+                    if(Told())UE_LOG(LogTemp,Display,TEXT("HEAR resident street cues %d/%d"),Ready,Sounds.Num());
+                }));
+        }
+    }
     if(Taped==0&&FParse::Value(FCommandLine::Get(),TEXT("LakeTape="),Tape))UAudioMixerBlueprintLibrary::StartRecordingOutput(this,0);
     float TapeEnd=90;FParse::Value(FCommandLine::Get(),TEXT("LakeTapeEnd="),TapeEnd);
     if(!Tape.IsEmpty()&&(Taped+=Dt)>TapeEnd){UAudioMixerBlueprintLibrary::StopRecordingOutputToAnyPath(this,EAudioRecordingExportType::WavFile,FPaths::GetBaseFilename(Tape),FPaths::GetPath(Tape));Tape.Reset();UE_LOG(LogTemp,Display,TEXT("HEAR the tape is full"));}
     const ALakeMission* M=nullptr;for(TActorIterator<ALakeMission> It(GetWorld());It;++It)if(!It->IsActorBeingDestroyed())M=*It;if(!M||!M->Story)return;
     if((Look-=Dt)<=0){Look=.6f;Around(*M,*Me);if(Told())if(const FAudioDevice* D=GetWorld()->GetAudioDeviceRaw();D&&FMath::FRand()<.05f)UE_LOG(LogTemp,Display,TEXT("HEAR %d at once, %d people near, roof %.1f"),D->GetNumActiveSources(),Folk,Roof);}
-    const FLakeMood& Sky=M->Mood();const FVector At=Me->GetActorLocation();const float Wet=FMath::Clamp(Sky.Rain,0.f,1.f),Blows=FMath::Clamp((Sky.Swell-.2f)/.5f,0.f,1.f),Seen=FMath::Clamp(1.25f-M->Dark,.25f,1.f);
-    Layer(TEXT("Wind"),(.45f+FMath::Clamp(float(At.Z-6000)/8000,0.f,.55f))*Roof*(1-Blows)*Seen,Dt);Layer(TEXT("Gale"),Blows*(Roof<1?.5f:1)*Seen,Dt,.35f);Layer(TEXT("Rain"),Wet*(Roof<1?.55f:1)*Seen,Dt,.4f);
-    Layer(TEXT("Crickets"),bNight&&Wet<.1f?.75f*Roof*Seen:0,Dt,.25f);Layer(TEXT("Day"),!bNight&&Wet<.1f?.8f*Roof*Seen:0,Dt,.25f);
-    Layer(TEXT("Market"),FMath::Clamp((Folk-4)/9.f,0.f,1.f)*(Roof<1?.6f:1)*Seen,Dt,.3f);
+    const FLakeMood& Sky=M->Mood();const FVector At=Me->GetActorLocation();
+    // The town shower runs independently of Night Catch. Use the same
+    // weather signal as the visible drops, without doubling a scripted storm.
+    const float Wet=FMath::Clamp(FMath::Max(float(Sky.Rain),LakeCounterRain(GetWorld())),0.f,1.f);
+    const float Blows=FMath::Clamp((Sky.Swell-.2f)/.5f,0.f,1.f),Seen=FMath::Clamp(1.25f-M->Dark,.25f,1.f);
+    Layer(TEXT("Wind"),(.45f+FMath::Clamp(float(At.Z-6000)/8000,0.f,.55f))*Roof*(1-Blows)*Seen,Dt);Layer(TEXT("Gale"),Blows*(Roof<1?.5f:1)*Seen,Dt,.35f);
+    // Keep the lake storm at its authored gain. In town the diffuse wash
+    // sits behind individual footsteps, birds and nearby conversation.
+    // Lower the diffuse rain and surf beneath close market speech.
+    // Layer eases back once the line ends, without affecting a distant storm.
+    const bool Speaking=(Me->NoticeLeft>0&&Me->Notice.StartsWith(TEXT("Nahum:")))||
+        (M->Story->Speaker==TEXT("trader")&&!M->Story->Words.IsEmpty());
+    const float BedLevel=Speaking?.49f:1.f;
+    const float RainGain=FMath::Max(float(Sky.Rain),Wet*.36f*BedLevel);
+    Layer(TEXT("Rain"),RainGain*(bIndoors?.31f:Roof<1?.72f:1.f)*Seen,Dt,Speaking?1.5f:.4f);
+    Layer(TEXT("Crickets"),bNight&&Wet<.1f?.75f*Roof*Seen:0,Dt,.25f);
+    // Quiet after a flush. Let the approaching hoofbeats take the foreground.
+    const double After=GetWorld()->GetTimeSeconds()-Me->LastCall;
+    const float Song=FMath::SmoothStep(2.f,8.f,float(After));
+    Layer(TEXT("Day"),!bNight&&Wet<.1f?(.12f+.30f*Song)*Roof*Seen:0,Dt,After<1?.85f:.25f);
+    const float Crowd=FMath::Clamp((Folk-4)/9.f,0.f,1.f)*(1.f-.54f*Wet);
+    Layer(TEXT("Market"),Crowd*(Roof<1?.6f:1)*Seen*(M->Story->Words.IsEmpty()?1.f:.58f),Dt,.3f);
     const bool Afloat=bOverWater&&Me->bSeated&&!Me->bSwims&&!Me->GetActorEnableCollision()&&FMath::Abs(At.Z)<200;
     const float WaterGain=Seen*(1+.65f*Blows)*Roof;
-    Layer(TEXT("Shore"),Shore.IsZero()?0:.44f*Foreshore.Trim*WaterGain,Dt,.4f,Shore);
+    WaterCover=FMath::FInterpTo(WaterCover,WaterCoverGoal,Dt,2.5f);
+    if(bIndoors!=bReverbOn){bReverbOn=bIndoors;if(FAudioDevice* Dev=GetWorld()->GetAudioDeviceRaw()){if(!RoomReverb){RoomReverb=NewObject<UReverbEffect>(this);RoomReverb->Density=.82f;RoomReverb->Diffusion=.78f;RoomReverb->Gain=.40f;RoomReverb->GainHF=.52f;RoomReverb->DecayTime=1.15f;RoomReverb->DecayHFRatio=.62f;RoomReverb->ReflectionsGain=.16f;RoomReverb->LateGain=1.15f;}if(bIndoors)UGameplayStatics::ActivateReverbEffect(GetWorld(),RoomReverb,TEXT("LakeRoom"),10.f,.55f,.35f);else UGameplayStatics::DeactivateReverbEffect(GetWorld(),TEXT("LakeRoom"));if(Told())UE_LOG(LogTemp,Display,TEXT("HEAR reverb %s (roof=%.2f)"),bIndoors?TEXT("INDOORS"):TEXT("OUTDOORS"),Roof);}}
+    const float ShoreDist=Shore.IsZero()?9999.f:float(FVector::Dist2D(At,Shore));
+    const float ShoreFall=FMath::GetMappedRangeValueClamped(FVector2D(350.f,2650.f),FVector2D(1.f,.14f),ShoreDist);
+    Layer(TEXT("Shore"),Shore.IsZero()?0:.44f*Foreshore.Trim*WaterGain*ShoreFall*WaterCover*BedLevel,Dt,Speaking?1.5f:.4f,Shore);
     Layer(TEXT("Hull"),Afloat?.39f*Hullwash.Trim*WaterGain:0,Dt,.5f,FVector(At.X,At.Y,12));
     Layer(TEXT("Brook"),Brook.IsZero()?0:.8f*Seen*Roof,Dt,.4f,Brook);
     Layer(TEXT("Fire"),Fire.IsZero()?0:.8f*Seen,Dt,.8f,Fire);

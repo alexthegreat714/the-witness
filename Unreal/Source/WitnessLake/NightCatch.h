@@ -53,6 +53,9 @@ private:
     FVector NetFrom=FVector::ZeroVector,NetTo=FVector::ZeroVector,Wind=FVector::ZeroVector,GuardPos=FVector::ZeroVector;
     float Stroke=0,Pulled=0,Breath=1,Wound=0,Fly=0,Seen=0,LastHead=0,Survived=0,BeamYaw=0,HananYaw=170,EleazarYaw=100,Rise=0,Aft=0;
     int32 Loaded=0,Holding=-1,Hauls=0,Fails=0,Turning=0,Leg=0,HananLeg=0,EleazarLeg=0;
+    FTransform LoadFrom=FTransform::Identity,SetDownFrom=FTransform::Identity;
+    float LoadTime=0,RescueLift=0;
+    bool bStowing=false,bBoarding=false;
     bool bAboard=false,bLamp=false,bSailUp=true,bLastLeft=false,bOpened=false,bDone=false,bCut=false,bSeenOnce=false;
     float ShotAt=-1;FString ShotName;
 };

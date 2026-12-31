@@ -1,6 +1,7 @@
 #include "LastPenny.h"
 #include "Townsfolk.h"
 #include "LakeRegion.h"
+#include "LakeStoryMotion.inl"
 #include "LakeStory.h"
 #include "Townsfolk.h"
 #include "Camera/CameraComponent.h"
@@ -69,12 +70,12 @@ void ALastPenny::BeginPlay()
     const FVector Center(Town(Meets),0);
     const auto Put=[&](FLakePerson& P,FVector2D At){const FVector F=Spot(At);P.Stand(F,(Center-F).Rotation().Yaw);};
     Put(Hanan,HananAt);Put(Eleazar,EleazarAt);Put(Pedaiah,PedaiahAt);Put(Guards[0],GuardsAt[0]);Put(Guards[1],GuardsAt[1]);
-    if(bAuto)
-    {
-        Story->Pace=bPictures?2.6f:9;
-        if(!Given(TEXT("LakeNight")))Place(FVector2D(-11,-5),Center+FVector(0,0,120));
-    }
-    Want=Afternoon;Ease=.5f;Now=Story->Lines&&!bAuto?FLakeMood():Afternoon;
+    if(bAuto)Story->Pace=bPictures?2.6f:9;
+    // A capture ends the previous chapter before noon. A successful rescue
+    // instead includes the next morning's conversation with the soldier.
+    Place(FVector2D(-11,-5),Center+FVector(0,0,120));
+    Now=Want=Afternoon;Ease=.5f;
+    Card=Story->Is(TEXT("ezra_alive"))?TEXT("That afternoon"):TEXT("The following afternoon");CardLeft=2.4f;
     Folk=GetWorld()->SpawnActor<ATownsfolk>();for(const TCHAR* Name:{TEXT("S1 Hanan"),TEXT("S1 Miriam"),TEXT("S1 Eleazar"),TEXT("S1 Tamar"),TEXT("W1 Pedaiah")})Folk->Gone.Add(Name);
     if(!Folk->Open(*this)){Folk->Destroy();Folk=nullptr;}else{Folk->Clear(Meets,11);Folk->Jump(15);}
     Enter(EStage::Wait);
@@ -158,7 +159,7 @@ void ALastPenny::Play(const FHands& H,float Dt)
     case EStage::Wait:
         if(Near(FVector(Town(Meets),0),520)&&In>1.5f)
         {
-            Prompt=TEXT("Start \"To the Last Penny\"?     E   Yes");
+            Prompt=TEXT("E   Stand beside Hanan");
             if(H.bUse)
             {
                 if(!Story->Begin(TEXT("m3_harbor"),{TEXT("Stop, stop! He's a boy"),TEXT("My arm! He cut me"),TEXT("Run! Run!"),TEXT("My son! Don't lose your life")})){Destroy();return;}
@@ -206,16 +207,19 @@ void ALastPenny::Play(const FHands& H,float Dt)
         break;
     case EStage::Skiff:
         Falls=0;if(Fallen<.05f)Me->bSeated=false;
-        if(FVector::Dist2D(Here,Skiff.Pos)<340)
+        if(Phase==1||FVector::Dist2D(Here,Skiff.Pos)<340)
         {
             Prompt=TEXT("E   Take the skiff");
-            if(H.bUse)
+            if(Phase==1||H.bUse)
             {
+                Phase=1;Prompt.Reset();Fade=1;
+                Me->ConsumeMovementInputVector();Me->GetCharacterMovement()->StopMovementImmediately();
+                if(Dark<.999f)break;
                 bAboard=true;Me->bSeated=true;Me->SetActorEnableCollision(false);Me->GetCharacterMovement()->SetMovementMode(MOVE_None);LastHead=Skiff.Head;
                 if(AController* C=Me->GetController())C->SetControlRotation(FRotator(-5,Skiff.Head,0));
                 // By the time he has pushed off they are well out.
                 for(int32 I=0;I<400&&FVector::Dist2D(Skiff.Pos,Ours.Pos)<4800;++I)Haul(190,.25f);
-                Dark=1;Story->Go();Enter(EStage::Row);
+                Story->Go();Enter(EStage::Row);
             }
         }
         else if(In>100){Hint=TEXT("The boat is gone. You saved nothing");HintLeft=5;Give(TEXT(""));Enter(EStage::Shore);}
@@ -248,7 +252,7 @@ void ALastPenny::Play(const FHands& H,float Dt)
             {
                 bDone=true;After=0;Lunge=0;ShotAt=In+1.2f;Prompt.Reset();Bar=-1;Gauge=0;Goal.Reset();Give(Got[0]>=1?TEXT("nets"):Got[1]>=1?TEXT("savings"):TEXT(""));
                 Hint=Saved.IsEmpty()?TEXT("They beat your hand off the rail with an oar. You saved nothing"):TEXT("They beat your hand off the rail with an oar. That is all you will save");HintLeft=4.5f;
-                if(Saved==TEXT("savings")){Purse->AttachToComponent(Me->GetEye(),FAttachmentTransformRules::KeepWorldTransform);Purse->SetRelativeLocationAndRotation(FVector(46,12,-23),FRotator(0,40,0));Purse->SetWorldScale3D(FVector(1));}
+                if(Saved==TEXT("savings"))Purse->AttachToComponent(RootComponent,FAttachmentTransformRules::KeepWorldTransform);
                 Nets->SetVisibility(Saved!=TEXT("nets"));Armful->SetVisibility(Saved==TEXT("nets"));Armful->AttachToComponent(Skiff.Root.Get(),FAttachmentTransformRules::KeepWorldTransform);
             }
         }
@@ -302,7 +306,7 @@ void ALastPenny::Play(const FHands& H,float Dt)
                 Story->Number(TEXT("trust_eleazar")),Story->Number(TEXT("trust_miriam")),*Story->Text(TEXT("m3_stance")),Story->Text(TEXT("saved_from_boat")).IsEmpty()?TEXT("nothing"):*Story->Text(TEXT("saved_from_boat")),Marked()?TEXT("marked"):TEXT("unmarked"),
                 Story->Is(TEXT("joined_eleazar")),Named?*Named:0,Story->Is(TEXT("m3_knew_paper")),Story->Is(TEXT("ezra_alive"))?TEXT("lives"):TEXT("taken"));
         }
-        if(In<4)Fade=1;
+        if(In<2.7f)Fade=1;
         else if(Phase==0)
         {
             // The world opens.
@@ -578,10 +582,22 @@ void ALastPenny::Tick(float Dt)
     Timing();Fade=0;if(Folk)Folk->Hour=FMath::Fmod(Folk->Hour+Dt*ATownsfolk::Pace,24.f);
     const FHands H=Read(Dt);
     if(H.Pick>=0)Story->Pick(H.Pick);
-    if(Stage!=EStage::Meal||Phase>0)Story->Tick(Dt,H.bNext);
+    if(Dark<.7f&&(Stage!=EStage::Meal||Phase>0))Story->Tick(Dt,H.bNext);
     Play(H,Dt);
     if(!IsValid(this)||IsActorBeingDestroyed())return;
     Sail(H,Dt);Seat(Dt);Crowd(Dt);Water({&Skiff,&Ours,&Tow},Stage<EStage::Led&&(bAboard||FVector::Dist2D(Me->GetActorLocation(),Skiff.Pos)<4000));Shine(Dt);
+    if(Saved==TEXT("savings")&&Purse->IsVisible()&&(Stage==EStage::Save||Stage==EStage::Shore))
+    {
+        // Draw the purse clear of the board. At the shore lower it before
+        // releasing Hanan's next line, instead of pinning it to the camera.
+        const float T=Stage==EStage::Save?After/.82f:1.f;
+        const float Lower=Stage==EStage::Shore&&bSet?Slide(.2f,1.55f,After):0.f;
+        const FTransform From=FTransform(FRotator(0,30,0),FVector(-306,5,42),FVector(1.35f))*Ours.At();
+        const FTransform Grip=FTransform(FRotator(0,40,0),FVector(42-21*Lower,0,18-51*Lower))*LakeStoryMotion::Frame(*Me);
+        const auto Pose=T>=1.f?Grip:LakeStoryMotion::Transfer(From,Grip,T,41);
+        Purse->SetWorldTransform(Pose);
+        LakeStoryMotion::Support(*Me,Pose.GetLocation(),8,Slide(.2f,.65f,T)*(1-Lower));
+    }
     if(HintLeft>0&&Story->Choices.Num()==0)Prompt=Prompt.IsEmpty()?Hint:Hint+TEXT("          ")+Prompt;
     Dark=FMath::FInterpConstantTo(Dark,CardLeft>2.4f&&Stage==EStage::Meal?1:Fade,Dt,.8f);
     if(ShotAt>0&&In>ShotAt){ShotAt=-1;Shot(StageName[int32(Stage)]);}

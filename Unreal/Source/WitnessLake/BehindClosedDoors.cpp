@@ -3,6 +3,7 @@
 #include "LakeStory.h"
 #include "Townsfolk.h"
 #include "Components/StaticMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 
 namespace
@@ -21,7 +22,7 @@ void ABehindClosedDoors::Arrange()
         {
             Crowd(true,14.6f);Light=TownSky(14.6f);Full.Reset();Bring(TEXT("shelamzion"),TEXT("Widow"),TEXT("Slave"),Keeper,Outside);
             Bring(TEXT("tamar"),TEXT("Miriam"),TEXT("Tamar"),Pots,PotAt,{TEXT("Kneel"),TEXT("Run")},.72f);Set(TEXT("Cookpot"),PotAt,Pots);Set(TEXT("Bowls"),PotAt+FVector2D(.75,-.15),Pots);
-            Set(TEXT("Well"),Cistern,Watch,0,true);for(const FVector2D& J:Jars)Set(TEXT("StoneJar"),J,Cistern,0,true);Put(Outside+FVector2D(-.2,-1),Spot(Keeper)+FVector(0,0,140));Says(TEXT("The tax farmer's gate"));
+            Full.Add(Set(TEXT("Well"),Cistern,Watch,0,true));for(const FVector2D& J:Jars)Full.Add(Set(TEXT("StoneJar"),J,Cistern,0,true));Put(Outside+FVector2D(-.2,-1),Spot(Keeper)+FVector(0,0,140));Says(TEXT("The tax farmer's gate"));
         }
         break;
     case Dawn:
@@ -45,19 +46,106 @@ void ABehindClosedDoors::Arrange()
 }
 void ABehindClosedDoors::Water(const FHands& H,float Dt)
 {
-    // One jar on his shoulder, from the cistern to the four stone ones behind the wall.
+    if(Poured>=4||Full.Num()!=5)return;
+    UStaticMeshComponent* Jug=Held.FindChecked(TEXT("Jar")).Get();
+    // Use the actual base of the pottery. Spot() here hits the top of
+    // its collision a second time. Keep this jug through all four trips.
+    const FVector Source=Full[bJar?Poured+1:0]->GetComponentLocation();
+    const FVector Way=(Source-Here).GetSafeNormal2D();
+    const double GapCm=FVector::Dist2D(Source,Here);
+    const double Rim=bJar?0.:93.;
+    const bool Near=GapCm<(bJar?190.:240.);
+    Goal=bJar?FString(TEXT("Pour it into the next stone jar, round the corner of the yard")):
+        FString::Printf(TEXT("Fill the big water jars: %d of 4"),Poured);
+    const bool Working=Near&&H.bHold&&!Me->bRiding&&!Me->bSwims;
+    const TCHAR* Action=bJar?TEXT("Hold E   Pour"):TEXT("Hold E   Draw water");
+    if(Near)Prompt=Action;
+    // Approach on foot. Keep the camera independent of the turn. Let go
+    // of the input to disengage, including part-way through alignment.
+    const float Aim=Way.Rotation().Yaw;
+    if(Working)
+    {
+        Me->BearLoad(Aim,0.f);
+        Me->ConsumeMovementInputVector();
+        if(GapCm>Rim+(bJar?76.:68.))
+        {
+            Me->AddMovementInput(Way,.29f);
+            if(Meter<=0.f)Prompt=TEXT("Hold E   Step closer");
+        }
+        else Me->GetCharacterMovement()->StopMovementImmediately();
+    }
+    const float Yaw=Me->CarryYaw();
+    const bool Aligned=!Me->bShoulder||FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw,Aim))<18.f;
+    const bool Reachable=GapCm<=Rim+(bJar?80.:72.);
+    const float Seconds=bJar?1.26f:1.1f;
+    if(Working&&Reachable&&(Aligned||!FApp::CanEverRender()))
+        Meter=FMath::Min(1.f,Meter+Dt/Seconds);
+    else Meter=FMath::Max(0.f,Meter-Dt*1.7f);
+    if(Meter>0||Working){Bar=Meter;BarLow=BarHigh=0;}
+    const float T=Meter;
+    // Keep both palms on the same piece of pottery while walking, lifting
+    // and tipping. The model's handles are on local X, 20 cm from centre.
+    const FRotator Facing(0,Me->bShoulder?Yaw:Working?Aim:Yaw,0);
+    const FVector Front=Facing.Vector(),Right=Facing.RotateVector(FVector::RightVector);
+    const bool First=!bJar&&Poured==0;
+    const double Radius=12.7; // 20.5 cm scaled to the 62% jug
+    const double Turn=FMath::SmoothStep(.08f,.49f,T)*(1.f-FMath::SmoothStep(.69f,.98f,T));
+    FVector Centre=Here+Front*40.+FVector(0,0,12);
+    double Tilt=0.;
+    float Grip=1.f;
     if(!bJar)
     {
-        Goal=FString::Printf(TEXT("Fill the big water jars: %d of 4"),Poured);if(Gap(Cistern)>2.4f)return;
-        if(Asks(H,TEXT("Hold E   Draw water"),1.1f,Dt)){bJar=true;Meter=0;Bar=-1;Shows(TEXT("Jar"),true,.78f);}
-        return;
+        // The near edge of the well is within arm's reach. The former
+        // transfer started out of reach in mid-air over the far bucket.
+        const FVector Curb=Source-Way*Rim+FVector(0,0,94);
+        const float Raise=FMath::SmoothStep(.26f,.89f,T);
+        const double Draw=First?1.-Raise:Turn;
+        Centre=FMath::Lerp(Centre,Curb,Draw);
+        Centre.Z+=4.*Draw*(1.-Draw)*8.;
+        if(First)Grip=FMath::SmoothStep(.02f,.31f,T);
+        else Tilt=22.*Turn;
     }
-    Goal=TEXT("Pour it into the next stone jar, round the corner of the yard");const FVector2D To=Jars[Poured];if(Gap(To)>1.9f)return;
-    if(Asks(H,TEXT("Hold E   Pour"),.9f,Dt))
+    else
     {
-        bJar=false;Meter=0;Bar=-1;Shows(TEXT("Jar"),false);if(++Poured<4)return;
-        Story->Go();Goal=TEXT("");UE_LOG(LogTemp,Display,TEXT("NIGHT the jars are full after %.0f s"),In);
+        // The lip swings forward around a point between the palms. During
+        // the pour the hands stay beside the belly, not at the destination.
+        Tilt=112.*Turn;
+        const double Reach=FMath::Clamp(GapCm-20.,34.,49.);
+        Centre+=Front*((Reach-40.)*Turn)+FVector(0,0,12.*Turn);
     }
+    const double Drop=(bJar&&Poured==3)?FMath::SmoothStep(.80f,1.f,T):0.;
+    // The final jug stays beside the large jar instead of following the
+    // player into the kitchen or vanishing as the task completes.
+    if(Drop>0.)
+    {
+        const FVector Rest=Source-Way*41.+Right*31.+FVector(0,0,22);
+        Centre=FMath::Lerp(Centre,Rest,Drop);
+        Me->BearLoad(Aim,float(Drop)*.84f);
+    }
+    // Tilt about the carrier's lateral axis (local X on the vessel).
+    const FQuat Tilted=FQuat(Right,FMath::DegreesToRadians(Tilt))*FRotator(0.,Facing.Yaw+90.,0.).Quaternion();
+    const FVector Origin=Centre-Tilted.RotateVector(FVector(0,0,22.));
+    if(!Jug->IsVisible()&&(Working||!First))
+    {
+        Jug->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+        Jug->SetVisibility(true,true);
+    }
+    if(Jug->IsVisible())
+    {
+        // Leave the first jug resting on the curb when the player backs off.
+        if(!First||Working||Meter>0)
+            Jug->SetWorldTransform(FTransform(Tilted,Origin,FVector(.62)));
+        Me->GuideHands(Centre-Right*Radius,Centre+Right*Radius,Grip);
+        if(Flag(TEXT("LakeContactAudit"))&&T>0)
+            UE_LOG(LogTemp,Display,TEXT("LAKE jug trip=%d pour=%d hold=%.2f tilt=%.1f span=%.1f range=%.1f"),Poured,bJar,T,Tilt,Radius*2.,GapCm);
+    }
+    if(T<1.f)return;
+    Meter=0;Bar=-1;
+    if(!bJar){bJar=true;Me->Burden=.78f;return;}
+    bJar=false;Me->Burden=.93f;
+    if(++Poured<4)return;
+    Me->Burden=1;
+    Story->Go();Goal=TEXT("");UE_LOG(LogTemp,Display,TEXT("NIGHT the jars are full after %.0f s"),In);
 }
 void ABehindClosedDoors::Taken(const FHands& H,float Dt)
 {
@@ -93,7 +181,7 @@ void ABehindClosedDoors::Play(const FHands& H,float Dt)
         if(Phase==1&&Story->Holding(TEXT("You came! Shelamzion"))){Goes(Yard);break;}
         if(Phase>=1&&Story->Holding(TEXT("Good. Not long")))
         {
-            if(!bIn){Goal=TEXT("Follow her to the cistern");const bool bBehind=bJar||Poured||Gap(Metres(S->Feet()))<6.5f;if(bBehind?Walks(*S,Watch,185,Dt):(S->Act(TEXT("Idle")),S->Face(Here,Dt),false))bIn=true;if(bJar||Gap(Cistern)<4)Water(H,Dt);}
+            if(!bIn){Goal=TEXT("Follow her to the cistern");const bool bBehind=bJar||Poured||Gap(Metres(S->Feet()))<6.5f;if(bBehind?Walks(*S,Watch,185,Dt):(S->Act(TEXT("Idle")),S->Face(Here,Dt),false))bIn=true;if(Poured<4&&(bJar||Poured||Gap(Cistern)<4))Water(H,Dt);}
             else{S->Face(Here,Dt);if(Poured<4)Water(H,Dt);}
         }
         else S->Face(Here,Dt);
@@ -148,7 +236,7 @@ void ABehindClosedDoors::Plays(FHands& H,float Dt)
         if(Story->Holding(TEXT("Good. Not long")))
         {
             if(Poured>=4)break;
-            const FVector2D To=bJar?Jars[Poured]+FVector2D(Poured==3?-.8:.2,1.1):Cistern+FVector2D(1.5,-.7);if(Gap(To)>.7f)Drive(To);else{Gaze=Spot(bJar?Jars[Poured]:Cistern)+FVector(0,0,55);H.bHold=true;}
+            const FVector2D To=bJar?Jars[Poured]+FVector2D(Poured==3?-.8:.2,1.1):Cistern+FVector2D(1.5,-.7);if(Gap(To)>.7f&&Meter<=0.f&&Gap(bJar?Jars[Poured]:Cistern)>(bJar?1.42f:1.9f))Drive(To);else{Gaze=Spot(bJar?Jars[Poured]:Cistern)+FVector(0,0,55);H.bHold=true;}
         }
         else Eyes(TEXT("shelamzion"));
         break;

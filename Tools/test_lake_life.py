@@ -21,13 +21,32 @@ STEPS = ("woke day 2 at dawn", "clock advanced and study closed before dawn",
          "lesson completed", "meal purchased", "walkaway and save complete")
 
 
-def verify(log, save):
+def verify(log, save, *, fish_counter=False):
     error = re.search(r"Fatal error|Assertion failed|LIFE stalled|NIGHT kept at .*?: 0,|LogTemp: Error:", log)
     if error:
         raise ValueError(log[error.start():].splitlines()[0])
     found = re.findall(r"LIFE ([^\r\n]+)", log)
+    # New builds log the floor probe separately from the sequence of actions.
+    # A rebuilt level once selected the distant hills, 30 m below the house.
+    if found and found[0].startswith("mat "):
+        probe = found.pop(0)
+        heights = re.findall(r"Z=(-?[\d.]+)", probe)
+        if len(heights) != 2:
+            raise ValueError(f"Invalid household placement log: {probe}")
+        mat, pawn = map(float, heights)
+        if not (0 < mat < 600 and 78 <= pawn-mat <= 110):
+            raise ValueError(f"Bad placement at Hanan's house: {probe}")
     if found != list(STEPS):
         raise ValueError(f"Missing or out-of-order action. Last steps: {found}")
+    if fish_counter:
+        greetings = re.findall(r'NIGHT says trader: ([^\r\n]+)', log.split("LIFE meal purchased")[0])
+        if not greetings or greetings[-1].strip().strip('"') not in {
+            "Dried fish for the road! Salted fish to take home.",
+            "Buying fish today, or have you brought me a basket?",
+            "You know fish. I'll save my best lies for the next man.",
+        }:
+            raise ValueError(f"The fishmonger greeted the player with {greetings[-1:]!r}")
+        print("Fish stall", greetings[-1], flush=True)
     if not re.search(r"NIGHT kept at 4, [\d.]+: 1,", log.split("LIFE meal purchased")[-1]):
         raise ValueError("No successful final checkpoint")
     expected = {"at": 4, "health": 60, "strength": 55, "intelligence": 56,
@@ -47,8 +66,10 @@ def main():
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--exe", type=Path)
     target.add_argument("--editor", type=Path)
+    parser.add_argument("--local-ddc", type=Path, help="Reuse an existing Unreal editor cache in an isolated test")
     parser.add_argument("--stream-slot", action="store_true", help="Check a disposable streaming slot, without opening network services")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--fish-counter", action="store_true", help="Check the visible trade greeting against the fish stall")
     args = parser.parse_args()
     exe = (args.editor or args.exe or PROJECT / "Saved/Lake/Windows/Witness/Binaries/Win64/Witness.exe").resolve()
     if not exe.is_file():
@@ -62,6 +83,11 @@ def main():
         cmd += [str(PROJECT / "Witness.uproject")]
     if args.editor:
         cmd += ["/Game/LakeRegion/LakeRegion", "-game"]
+        if args.local_ddc:
+            cache = args.local_ddc.resolve(strict=True)
+            cmd += ["-LocalDataCachePath=" + cache.as_posix(), "-DDC=(InstalledEnginePak,Local)",
+                    "-DDC-ForceMemoryCache", "-NoZenAutoLaunch", "-NoShaderCompile", "-Multiprocess",
+                    "-corelimit=4", "-NoTrace", "-FORCELOGFLUSH"]
     slot = folder / "Saved/SaveGames/witness.json"
     if args.stream_slot:
         cmd += ["-WitnessStream", "-WitnessSlot=" + "c0de" * 16]
@@ -85,7 +111,7 @@ def main():
                 raise ValueError("Unrelated test save overwritten")
         slot = slot.parent / "LakeStream" / ("c0de" * 16) / "witness.json"
     save = json.loads(slot.read_text(encoding="utf-8-sig"))
-    verify(log, save)
+    verify(log, save, fish_counter=args.fish_counter)
     print("PASS", ", ".join(STEPS))
 
 

@@ -10,13 +10,14 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/Crc.h"
 
 // What some of the side quests ask of him besides walking and talking: animals, a sling, a spear, the wrestlers' ring, and the lake bed.
 namespace
 {
     // How tall its legs are beside a horse's, where they and its neck and tail are set on, and half its width. Tools/beast_kit.py has the same numbers.
     struct FKind{const TCHAR* Name;float Tall,Arm,Thigh,Side;FVector Neck,Tail;float Half;};
-    const FKind Kinds[]={{TEXT("Boar"),.50f,30,-44,11,{42,0,74},{-70,0,76},19},{TEXT("Jackal"),.335f,19,-25,5.5f,{25,0,40},{-33,0,39},7},{TEXT("Sheep"),.46f,20,-27,10,{30,0,60},{-40,0,58},19},{TEXT("Goat"),.53f,20,-27,8,{30,0,66},{-38,0,66},13},{TEXT("Donkey"),.80f,35.2f,-46.4f,12,{41.6,0,94.4},{-68.8,0,89.6},24}};
+    const FKind Kinds[]={{TEXT("Boar"),.50f,30,-44,11,{42,0,74},{-70,0,76},19},{TEXT("Jackal"),.335f,19,-25,5.5f,{25,0,40},{-33,0,39},7},{TEXT("Sheep"),.46f,20,-27,10,{30,0,60},{-40,0,58},19},{TEXT("Goat"),.53f,20,-27,8,{30,0,66},{-38,0,66},13},{TEXT("Donkey"),.80f,35.2f,-46.4f,12,{41.6,0,94.4},{-63.2,0,89.6},24}};
     constexpr float Whole=.6f,Stone=3400,Drop=420;
 }
 
@@ -39,6 +40,9 @@ FLakeCreature& ALakeErrand::Tame(const FLakeWild& W)
         if(C.Kind==TEXT("Jackal"))for(const float S:{-1.f,1.f})C.Eyes.Add(Card3(TEXT("M_Glow"),4,C.Horse.Neck.Get(),FVector(23,S*3.9f,14.4f)));
     }
     C.At=C.Home=W.At;C.Yaw=YawTo(W.At,W.Faces);C.Size=W.Size;C.Way.Reset();C.Next=0;C.Rest=0;C.bLoop=C.bDead=C.bGone=false;C.bFeeds=FString(W.Pose)==TEXT("Feeds");C.Phase=0;C.Horse.Root->SetRelativeScale3D(FVector(W.Size));C.Horse.Root->SetVisibility(true,true);
+    C.Horse.Rhythm=float(FCrc::StrCrc32(*FString(W.Name))%65521)*(.0000959f);
+    C.Rest=1.1f+3.5f*(1+FMath::Sin(C.Horse.Rhythm));
+    C.Horse.HeadDown=C.bFeeds?.85f:0;
     const bool bNight=Light.Sun<=0||Light.SunPitch>0;for(auto& E:C.Eyes)if(E.IsValid())E->SetVisibility(bNight);
     if(FString(W.Pose)==TEXT("Dead"))Fells(C);else if(FString(W.Pose)==TEXT("Hidden")){C.bGone=true;C.Horse.Root->SetVisibility(false,true);}else Stances(C,0,0);return C;
 }
@@ -52,15 +56,25 @@ void ALakeErrand::Stances(FLakeCreature& C,float Pace,float Dt)
     C.Frame=GFrameCounter;const FVector2D F=Metres(Spot(C.At)+FRotator(0,C.Yaw,0).Vector()*40*C.Size)-C.At;const FVector A=Spot(C.At+F),B=Spot(C.At-F);C.Horse.Pace=Pace;
     C.Horse.Root->SetWorldLocationAndRotation(FVector(FVector2D(Spot(C.At)),(A.Z+B.Z)/2),FRotator(FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(A.Z-B.Z,80*C.Size)),-35.f,35.f),C.Yaw,0));
     if(!C.bDead&&(C.Cry-=Dt)<0){C.Cry=FMath::FRandRange(3.5f,15.f);const TCHAR* Voice=C.Kind==TEXT("Boar")?TEXT("Boar"):C.Kind==TEXT("Sheep")?TEXT("Sheep"):C.Kind==TEXT("Goat")?TEXT("Goat"):C.Kind==TEXT("Leopard")?TEXT("Leopard"):C.Kind==TEXT("Jackal")||C.Kind==TEXT("Dog")?TEXT("Dog"):nullptr;if(Voice&&Dt>0)LakeHear(this,Voice,FVector(FVector2D(Spot(C.At)),A.Z+50),.8f);}
-    const float Rise=C.Horse.Gait(Dt/FMath::Sqrt(C.Tall),Clock+C.Home.X,C.Tall*C.Size);C.Horse.Root->AddWorldOffset(FVector(0,0,Rise*C.Tall));
-    // A flock has its heads down most of the time.
-    if(C.bFeeds){const float Up=FMath::SmoothStep(.55f,.8f,FMath::Sin(Clock*.21f+float(C.Home.X*3+C.Home.Y)));C.Horse.Neck->AddRelativeRotation(FRotator((Pace>1?-30:-66)*(1-Up),0,0));}
+    C.Horse.Gait(Dt,Clock,C.Tall*C.Size);
+    if(C.bFeeds)
+    {
+        const float Offset=C.Horse.Rhythm;
+        const float Look=FMath::Sin(Clock*(.43f+.073f*FMath::Cos(Offset))+Offset)+.47f*FMath::Sin(Clock*.83f+3*Offset);
+        const float Graze=(1-FMath::SmoothStep(.48f,1.f,Look))*(Pace>1?.32f:1.f);
+        C.Horse.HeadDown=FMath::FInterpTo(C.Horse.HeadDown,Graze,Dt,3.6f);
+        C.Horse.Neck->AddRelativeRotation(FRotator((-64+3*FMath::Sin(Clock*4.7f+Offset))*C.Horse.HeadDown,0,0));
+    }
     if(C.bLow)C.Horse.Neck->AddRelativeRotation(FRotator(-16,0,0));
 }
 bool ALakeErrand::Trots(FLakeCreature& C,FVector2D To,float Pace,float Dt)
 {
     const FVector2D D=To-C.At;const float Far=D.Size()*100;if(Far<Pace*Dt+4){C.At=To;Stances(C,0,Dt);return true;}
-    C.Yaw+=FMath::Clamp(FMath::FindDeltaAngleDegrees(C.Yaw,YawTo(C.At,To)),-420*Dt,420*Dt);C.At+=D*(Pace*Dt/Far);Stances(C,Pace,Dt);return false;
+    const float Turn=FMath::FindDeltaAngleDegrees(C.Yaw,YawTo(C.At,To));
+    const float Limit=(Pace<85?132.f:340.f)*Dt;
+    C.Yaw+=FMath::Clamp(Turn,-Limit,Limit);
+    const float Speed=Pace*(1-.96f*FMath::SmoothStep(15.f,96.f,FMath::Abs(Turn)));
+    C.At+=D*(Speed*Dt/Far);Stances(C,Speed,Dt);return false;
 }
 void ALakeErrand::Drives(const TCHAR* Name,TArray<FVector2D> Way,float Pace,bool bLoop){if(FLakeCreature* C=Herd.Find(Name)){C->Way=MoveTemp(Way);C->Pace=Pace;C->bLoop=bLoop;C->Next=0;}}
 void ALakeErrand::Beasts0(float Dt)

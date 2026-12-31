@@ -111,7 +111,10 @@ void OldFriends(ALakeErrand& E)
     const auto Rocks=[=](FLakePart& P)->FLakePart&{return P.In({1425,400},{1475,455}).Cast({{L"yose",L"Clerk",L"Yose",Rock,Road}}).Set([Q]{Q->Wears(L"yose",L"RagHood",L"head",{0,1.5,6.5});});};
     const auto Trust=[Q](int32 By){Q->S().Count(TEXT("yose_trust"),Q->S().Number(TEXT("yose_trust"))+By);};
 
-    Rocks(E.Part(L"first",16,L"The Bethsaida road",Road,Rock)).Say(L"of_first",L"",{}).If([Q]{return Q->Chose(L"Walk on");},L"later");
+    Rocks(E.Part(L"first",16,L"The Bethsaida road",Road,Rock)).Say(L"of_first",L"",{})
+        // The refusal happens on this road. A separate "later" setup
+        // placed him 30 m away on a different navigation chart.
+        .Do([Q]{if(Q->Chose(L"Walk on"))Q->Refuses(L"He stops calling out");});
     Rocks(E.Part(L"visit",17,L"Three days later",Road+V(-3,3),Rock)).Carry(L"BasketBread",Road+V(-3.4,2.2),Flat,1,L"Leave the bread on the flat rock",.9f).Do([Trust]{Trust(1);}).Say(L"of_visit",L"yose",{},L"Sit with Yose a while");
     Rocks(E.Part(L"again",17.5f,L"The week after",Road+V(-3,3),Rock)).Carry(L"BasketBread",Road+V(-3.4,2.2),Flat,1,L"Leave the bread on the flat rock",.9f).Do([Trust]{Trust(1);}).Say(L"of_visit",L"yose",{},L"Sit with Yose a while");
     Rocks(E.Part(L"asks",18,L"Another evening",Road,Rock)).Do([Trust]{Trust(1);}).Say(L"of_request",L"yose").If([Q]{return !Q->Is(L"yose_request",L"");},L"ways");
@@ -126,7 +129,6 @@ void OldFriends(ALakeErrand& E)
         .Hold(Mat,L"Hold E   Wrap her in the blanket, and lift her",2.4f,L"Go in to Hannah").Do([Q]{Q->Cradle(L"hannah");}).Hide(V(95.4,-10.4),{L"watch"},L"Carry her out past the last houses, by the shore",12);
     E.Part(L"dawn",4.6f,L"The rocks by the road",Road,Rock).In({1425,400},{1475,455}).Night().Cast({{L"yose",L"Clerk",L"Yose",Rock,Flat,L"Kneel"},{L"hannah",L"Widow",L"Elder",Flat,Rock,L"Sit"}}).Has({{L"Boulder1",Flat}}).Set([Q]{Q->Wears(L"yose",L"RagHood",L"head",{0,1.5,6.5});}).Say(L"of_bring_out",L"").Do([Q]{Q->Tell1(L"They talk until the sky begins to lighten, and you carry her home");}).Wait(2).End(6,L"Before the town wakes");
     Rocks(E.Part(L"late",11,L"Before the month was out",Road,Rock)).Say(L"of_too_late",L"yose").End(18.6f,L"She asked about him, to the end");
-    E.Part(L"later",16,L"",V(330,-10),V(300,0)).Alone().Do([Q]{Q->Refuses(L"He stops calling out");});
 }
 
 // ---- the tax farmer's son ----

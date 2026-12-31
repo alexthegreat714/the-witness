@@ -34,6 +34,7 @@ struct FLakePerson
     TWeakObjectPtr<class USkeletalMeshComponent> Body;
     TWeakObjectPtr<class ULakeFacial> Expression;
     FResidentTurn Pivot;
+    bool bPlayer=false,bFreeHands=true;
     int32 PersonId=0,Starts=0;
     /** Ink's speaker, which can differ from the model and outfit names. */
     void Speaker(FName Role);
@@ -186,3 +187,6 @@ protected:
 private:
     double Sum=0,Worst=0,Gpu=0,Drawn=0;int32 Frames=0;
 };
+
+// Call once after registering a tunic and assigning its pose leader.
+void LakeDress(USkeletalMeshComponent* Body,USkeletalMeshComponent* Tunic);

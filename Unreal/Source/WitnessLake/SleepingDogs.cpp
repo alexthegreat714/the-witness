@@ -10,7 +10,7 @@ namespace
 {
     enum{Money,Tombs,Chase,Hill};
     // In town metres. The oil is sold on the market street, the hides hang at the east end, and the oldest tomb is the middle one.
-    const FVector2D Oil(-89.3,26.6),Yard(180.4,58.2),Mouth(52.2,162.9),Rocks(60.6,154.2),Below(33,139),Brow(74,170);
+    const FVector2D Oil(-89.3,26.6),Yard(180.4,58.2),Mouth(52.2,162.9),Rocks(60.6,154.2),Below(33,139),Brow(-30,205);
     const FLakeMood Moonlit=LakeMood(24,12,6,.4f,1.2f,-1.1f,1,0,.05f,0);
 }
 void ASleepingDogs::Begins()
@@ -34,7 +34,7 @@ void ASleepingDogs::Arrange()
         {
             Bring(TEXT("zeri"),TEXT("Clerk"),TEXT("Yair"),Yard+FVector2D(1.5,-.5),Yard,{TEXT("Sit")},.95f);Bring(TEXT("tanner"),TEXT("Miriam"),TEXT("Neighbor"),Yard+FVector2D(1.1,.9),Yard,{TEXT("Sit")});Stands(T,Yard,Yard+FVector2D(1.5,-.4));
             MakeBeast(Ass);SetBeast(Ass,Yard+FVector2D(-5.6,2.2),Yard);Set(TEXT("Trough"),Yard+FVector2D(-6.4,.9),Yard);Set(TEXT("DyedCloth"),Yard+FVector2D(-2.5,5.2),Yard);Set(TEXT("Vat0"),Yard+FVector2D(3.4,3),Yard);Set(TEXT("Vat1"),Yard+FVector2D(4.6,1.2),Yard);
-            Signs={{Yard+FVector2D(-5.6,2.2),TEXT("A new donkey, young and sleek")},{Yard+FVector2D(-2.5,5.2),TEXT("New hides, more than he can work by winter")}};Put(Yard+FVector2D(-10.5,-3.5),T.Feet()+FVector(0,0,140));
+            Signs={{Yard+FVector2D(-5.6,2.2),TEXT("A new donkey, young and sleek")},{Yard+FVector2D(-2.5,5.2),TEXT("New hides, more than he can work by winter")}};Put(Yard+FVector2D(-10.5,.2),T.Feet()+FVector(0,0,140));
         }
         Says(bShiphrah?TEXT("The market, in the forenoon"):TEXT("The tanner's yard, in the forenoon"),TEXT("Who has new silver this summer? Look about"));
         break;
@@ -50,7 +50,7 @@ void ASleepingDogs::Arrange()
             Light=LakeMood(24,12,6,.32f,1.1f,-1.2f,1,0,.04f,0);for(auto& P:People)P.Value.Hide(true);
             // Every house has a lamp in it at this hour.
             for(const FVector2D& L:{FVector2D(-27,17),{-38,60},{-58,86},{8,52},{30,48},{62,90},{20,96},{-80,40},{90,40},{48,20},{120,60},{-12,86}})Glow(Spot(L)+FVector(0,0,210),26,14,false);
-            Put(Brow,Spot({0,50})+FVector(0,0,-200));Says(TEXT("The hill above Capernaum"));
+            Put(Brow,Spot({0,50})+FVector(0,0,365));Says(TEXT("The hill above Capernaum"));
         }
         break;
     }

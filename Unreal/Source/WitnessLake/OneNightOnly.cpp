@@ -1,6 +1,7 @@
 #include "OneNightOnly.h"
 #include "LakeRegion.h"
 #include "LakeStory.h"
+#include "LakeStoryMotion.inl"
 #include "Townsfolk.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DynamicMeshComponent.h"
@@ -91,8 +92,9 @@ void AOneNightOnly::Arrange()
         break;
     case Lane:
         {
-            Crowd(true,1.8f);Light=Moonlit;Blaze();Runs({{-60,71.4},{-79,71},{-94,71.2},{-102.4,69},{-102.6,54.4},{-108,50}},16,1.1f);Bring(TEXT("yair"),TEXT("Clerk"),TEXT("Yair"),Back+FVector2D(-1.4,.7),LaneEnd,{TEXT("Run")});Shows(TEXT("RecordChest"),true);
+            Crowd(true,1.8f);Light=Moonlit;Blaze();Runs({{-60,71.4},{-79,71},{-94,71.2},{-102.4,69},{-102.6,54.4},{-108,50}},16,1.1f);Bring(TEXT("yair"),TEXT("Clerk"),TEXT("Yair"),Back+FVector2D(-1.4,.7),LaneEnd,{TEXT("Run")});
             Put(Back+FVector2D(.3,.4),Spot(LaneEnd)+FVector(0,0,130));Me->Burden=.62f;Says(TEXT("Behind the storehouse"),TEXT("Carry it out past the men with the water, to the end of the lane"));ShotAt=3;
+            LiftFrom(TEXT("RecordChest"),FTransform(FRotator(0,Me->CarryYaw(),0),Me->GetActorLocation(),FVector(.8f)),.62f);
         }
         break;
     case Wall:
@@ -125,7 +127,7 @@ void AOneNightOnly::Arrange()
             {
                 FLakePerson& P=Bring(*Informer,TEXT("Salter"),TEXT("Pallu"),TanYard,TanYard+FVector2D(1.4,-1),{TEXT("Run"),TEXT("Kneel"),TEXT("Fall"),TEXT("Hit")});P.Act(TEXT("Kneel"));P.Stand(Spot(TanYard)-FVector(0,0,Knees),YawTo(TanYard,TanYard+FVector2D(1.4,-1)));Set(TEXT("Sacks"),TanYard+FVector2D(1.0,-.7),TanYard,0,false,.55f);
                 Set(TEXT("DyedCloth"),TanYard+FVector2D(-2.5,5.2),TanYard);Set(TEXT("DyedCloth"),TanYard+FVector2D(3.8,-3.2),TanYard);Set(TEXT("Vat0"),TanYard+FVector2D(3.4,3),TanYard);Set(TEXT("Vat1"),TanYard+FVector2D(4.6,1.2),TanYard);Lamp(TanYard+FVector2D(1.9,.7),TanYard,6,true);
-                Put(TanYard+FVector2D(-9.5,-3),P.Feet()+FVector(0,0,120));Says(TEXT("The tanner's yard, the same night"),TEXT("There is a lamp lit among the hides"));
+                Put(TanYard+FVector2D(-9.5,.2),P.Feet()+FVector(0,0,120));Says(TEXT("The tanner's yard, the same night"),TEXT("There is a lamp lit among the hides"));
             }
             bKills=false;ShotAt=4;
         }
@@ -142,7 +144,16 @@ void AOneNightOnly::Sister(float Dt)
 {
     // In his arms, or by the hand a step behind him.
     FLakePerson& T=*Who(TEXT("tamar"));T.Hide(false);
-    if(bCarries){const FRotator Turn(0,Me->GetControlRotation().Yaw,0);T.Act(TEXT("Idle"));T.Lie(Here+Turn.RotateVector({62,0,24-FMath::Min(Down,30.f)}),Turn.RotateVector({0,1,.14}),FVector(0,0,1));return;}
+    if(bCarries)
+    {
+        // Move Tamar with the carrier's torso, including the lowering
+        // when he ducks. Free look should not swing her through a wall.
+        FTransform Arms=LakeStoryMotion::Cradle(*Me);
+        Arms.AddToTranslation(FVector(0,0,-FMath::Min(Down,30.f)));
+        T.Act(TEXT("Idle"));
+        LakeStoryMotion::Bear(*Me,T,Arms,1.f);
+        return;
+    }
     if(!Trod.Num()||FVector2D::Distance(Trod.Last(),Metres(Here))>.3f)Trod.Add(Metres(Here));
     const int32 K=Trod.Num()-5;const FVector To=Spot(K>=0?Trod[K]:Metres(T.Feet()));const float D=FVector::Dist2D(To,T.Feet());if(D>1100)T.Stand(To,T.Yaw());else if(D>45)T.Go(To,FMath::Clamp(D*2.4f,110.f,520.f),Dt,15,D>130);else{T.Act(TEXT("Idle"));T.Face(Here,Dt);}
 }
@@ -219,7 +230,16 @@ void AOneNightOnly::Play(const FHands& H,float Dt)
         {
             FLakePerson& Y=*Who(TEXT("yair"));Y.Face(Here,Dt);GaugeName=TEXT("Breath");Breath-=Dt/42;Gauge=FMath::Max(.01f,Breath);
             if(Breath<=0){Breath=.7f;Dark=1;Put({-98.2,68.4},Spot({-96.8,66.2})+FVector(0,0,60));Hint=TEXT("Yair pulls you back to the door, coughing");HintLeft=4;Meter=0;}
-            if(Phase==0&&Gap({-96.9,66.6})<1.9f&&Asks(H,TEXT("Hold E   Lift the chest"),1.6f,Dt)){Phase=1;Bar=-1;Meter=0;Shows(TEXT("RecordChest"),true);for(auto& P:Props)if(P&&FVector::Dist2D(P->GetComponentLocation(),Spot({-96.6,66.3}))<30)P->SetVisibility(false);Me->Burden=.62f;Goal=TEXT("Out again, by the little door");}
+            if(Phase==0&&Gap({-96.9,66.6})<1.9f&&Asks(H,TEXT("Hold E   Lift the chest"),1.6f,Dt))
+            {
+                Phase=1;Bar=-1;Meter=0;
+                FTransform Origin(Spot({-96.6,66.3}));
+                for(auto& P:Props)if(P&&FVector::Dist2D(P->GetComponentLocation(),Origin.GetLocation())<30)
+                {
+                    Origin=P->GetComponentTransform();P->SetVisibility(false);break;
+                }
+                LiftFrom(TEXT("RecordChest"),Origin,.62f);Goal=TEXT("Out again, by the little door");
+            }
             if(Phase==1&&Gap({-98.2,68.4})<1.0f){Gauge=0;UE_LOG(LogTemp,Display,TEXT("NIGHT the true accounts are out, breath %.2f"),Breath);Enter(Lane);}
         }
         break;
@@ -227,7 +247,12 @@ void AOneNightOnly::Play(const FHands& H,float Dt)
         {
             FLakePerson& Y=*Who(TEXT("yair"));const FVector B=Here-Me->GetActorForwardVector()*150;if(FVector::Dist2D(Y.Feet(),B)>120)Walks(Y,Metres(B),300,Dt,FVector::Dist2D(Y.Feet(),B)>400);else{Y.Act(TEXT("Idle"));Y.Face(Here,Dt);}
             if(In>6&&In<10){Hint=TEXT("Nobody looks twice at a man carrying something away from a fire");HintLeft=1;}
-            if(Gap(LaneEnd)<2.6f){Shows(TEXT("RecordChest"),false);Me->Burden=1;UE_LOG(LogTemp,Display,TEXT("NIGHT the chest is away"));Hint=TEXT("Yair will wait with it at Yoezer's wall until you come");HintLeft=6;Enter(AfterRaid);}
+            if(Gap(LaneEnd)<2.6f)
+            {
+                UStaticMeshComponent* Chest=Set(TEXT("RecordChest"),LaneEnd,Back,2,false,.8f);
+                LowerTo(TEXT("RecordChest"),Chest->GetComponentTransform(),Chest);
+                UE_LOG(LogTemp,Display,TEXT("NIGHT the chest is away"));Hint=TEXT("Yair will wait with it at Yoezer's wall until you come");HintLeft=6;Enter(AfterRaid);
+            }
         }
         break;
     case Wall:
@@ -288,9 +313,17 @@ void AOneNightOnly::Play(const FHands& H,float Dt)
             }
             if(Phase==6&&(Walks(*Who(TEXT("pashhur")),Foot+FVector2D(4,7),380,Dt,true)||(After+=Dt)>3))Phase=5;
             if(Phase==4)Phase=5;
-            if(Phase==5)
+            if(Phase==5){Phase=7;After=0;}
+            if(Phase==7)
             {
-                if(Story->Holding(TEXT("She leaks. She always")))Story->Go();Dark=1;Embark(Ours,Bench);Ours.bShipped=false;const int32 Way=Beaten;Goes(Rowing);Phase=Way==0?0:4;Over=0;bSplash=false;Goal=TEXT("Row her home, round to your own beach");Prompt.Reset();ShotAt=3;if(Way==1)Who(TEXT("pashhur"))->Hide(false);UE_LOG(LogTemp,Display,TEXT("NIGHT he has the boat"));
+                // Step down to the gunwale before changing viewpoint and
+                // make the actual seat transfer under the covered frame.
+                After+=Dt;Prompt.Reset();
+                Down=28.f*FMath::SmoothStep(.04f,.52f,After);
+                Fade=1.f;
+                if(Dark<.999f)break;
+                if(Story->Holding(TEXT("She leaks. She always")))Story->Go();
+                Down=0;Embark(Ours,Bench);Ours.bShipped=false;const int32 Way=Beaten;Goes(Rowing);Phase=Way==0?0:4;Over=0;bSplash=false;Goal=TEXT("Row her home, round to your own beach");Prompt.Reset();ShotAt=3;if(Way==1)Who(TEXT("pashhur"))->Hide(false);UE_LOG(LogTemp,Display,TEXT("NIGHT he has the boat"));
             }
         }
         break;

@@ -1,22 +1,16 @@
 # The Witness
 
-**Rev 04 · The Lake** brings the fisherman’s son to the foreground. Start on the shore at Capernaum in AD 27, load your family’s boat and follow the consequences of a night on the water through two acts.
+**Rev 05 · At Arm’s Reach** revisits the movement at Nahum’s stall and the transitions in the Lake campaign. See the changes to tunic folds, fingertip contact, lifting with Hanan, carrying and pouring water, and the family scene.
 
-[Watch the gameplay](https://alex-blythe.com/games/witness/#rev-04) · [Download for Windows · 3.09 GB](https://sky.alex-blythe.com/games/witness/download/windows?rev=04) · [Release notes](Design/REV-04.md) · [Player guide](LAKE.md) · [Source setup](SETUP.md)
+[Watch the comparisons and download for Windows](https://alex-blythe.com/games/witness/rev-05/#download) · [Release notes](Design/REV-05.md) · [Player guide](LAKE.md) · [Source setup](SETUP.md)
 
-[![View from the market path toward the landing in Capernaum](Captures/Rev04/The-Lake.jpg)](https://alex-blythe.com/games/witness/#rev-04)
+[![Side-by-side comparison of the basket grip](Captures/Rev05/Grip.jpg)](https://alex-blythe.com/games/witness/rev-05/)
 
-## Starting the game
+Extract the entire ZIP and open **Windows / Witness.exe**. Choose **First Basket** for Nahum’s encounter in a separate slot, **Continue** for your Lake save or **New Story** to begin Night Catch. The Windows download includes the licensed character content needed to play. The public source snapshot follows the existing asset and hosting exclusions in [SETUP.md](SETUP.md).
 
-Extract the entire ZIP into a new directory and run **The Witness/Witness.exe**. Choose **Begin** for the Lake story or **Continue** to load its last checkpoint. Select **Rev 03 – Kinneret** to revisit the original three beginnings and their separate saves.
+## Rev 04 · The Lake
 
-Press **V** to change view, **E** to interact, **J** for the notebook and **M** for the map. During free travel you can ride the donkey near home with **R**. Return to the sleeping mat to skip ahead. Reading the journal pauses the clock.
-
-The Windows package includes the finished cast. The public source leaves out the raw MetaHuman libraries, generated crowd character files and private hosting tools. See [what comes with the source](SETUP.md) before building. The full-resolution [gameplay recording](Captures/Rev04/The-Witness-Lake.mp4) is stored in Git LFS.
-
-## Earlier releases
-
-The sections below describe Kinneret. Previous updates and recordings remain available on the [game page](https://alex-blythe.com/games/witness/#rev-03).
+[Release notes](Design/REV-04.md) · [Gameplay](https://alex-blythe.com/games/witness/#rev-04)
 
 ## Rev 03 · At the Water’s Edge
 

@@ -33,13 +33,15 @@ private:
     UPROPERTY() TMap<FString,TObjectPtr<UAudioComponent>> Loops;
     UPROPERTY() TMap<FName,TObjectPtr<USoundAttenuation>> Reaches;
     UPROPERTY() TObjectPtr<UAudioComponent> Tune;
-    TMap<FString,float> Is;
+    UPROPERTY() TObjectPtr<class UReverbEffect> RoomReverb;
+    TMap<FString,float> Is,LastCut;
     TMap<FString,int32> Many;
     TSet<FString> Lacking;
     FVector Shore=FVector::ZeroVector,Fire=FVector::ZeroVector,Brook=FVector::ZeroVector,Last=FVector::ZeroVector;
     float Look=0,Trod=0,Roof=1,Next=70,Fights=0,Sneaks=0,Bar=0,Gauge=0,Clue=0,Busy=0,Rolls=9,Crows=6;
     int32 Folk=0,Options=0,Level=2;
-    bool bNight=false,bTown=false,bSet=false,bOverWater=false;
+    bool bNight=false,bTown=false,bSet=false,bOverWater=false,bIndoors=false,bReverbOn=false;
+    float WaterCover=1.f,WaterCoverGoal=1.f;
     FString Coin;
     /** -LakeTape=file records what is heard, for the tests. */
     FString Tape;float Taped=0;

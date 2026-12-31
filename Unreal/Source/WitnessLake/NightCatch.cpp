@@ -1,5 +1,6 @@
 #include "NightCatch.h"
 #include "LakeRegion.h"
+#include "LakeStoryMotion.inl"
 #include "MarketMorning.h"
 #include "LakeStory.h"
 #include "Animation/AnimSequence.h"
@@ -135,7 +136,7 @@ void ANightCatch::Enter(EStage To)
     case EStage::Drift:Goal=TEXT("Keep still and let the current take you");Ease=.8f;Want=Hiding;Seen=0;ShotAt=14;break;
     case EStage::Home:Goal.Reset();ShotAt=-1;break;
     case EStage::Carry:Goal=TEXT("Carry him to the salting shed");Me->Burden=.42f;break;
-    case EStage::Last:Goal.Reset();Me->Burden=1;ShotAt=5;break;
+    case EStage::Last:Goal.Reset();SetDownFrom=LakeStoryMotion::Cradle(*Me);ShotAt=5;break;
     case EStage::Done:Goal.Reset();ShotAt=-1;break;
     }
     UE_LOG(LogTemp,Display,TEXT("NIGHT enters %s"),StageName[int32(To)]);
@@ -208,16 +209,29 @@ void ANightCatch::Play(const FHands& H,float Dt)
         if(Holding<0){for(int32 I=0;I<3;++I)if(!(Loaded&(1<<I))&&Near(Goods[I]->GetComponentLocation(),190))
         {
             Prompt=FString::Printf(TEXT("E   Pick up %s"),GoodsName[I]);
-            if(H.bUse){Holding=I;Goods[I]->AttachToComponent(Me->GetEye(),FAttachmentTransformRules::KeepWorldTransform);Goods[I]->SetRelativeLocationAndRotation(FVector(75,I==1?45:18,I==0?-62:-44),FRotator(0,I==1?80:0,I==1?8:0));}
+            if(H.bUse){Holding=I;LoadFrom=Goods[I]->GetComponentTransform();LoadTime=0;bStowing=false;}
             break;
         }}
-        else if(Near(Side,330))
+        else
         {
-            Prompt=FString::Printf(TEXT("E   Put %s in the boat"),GoodsName[Holding]);
-            if(H.bUse)
+            const FTransform Rest[]={FTransform(FRotator::ZeroRotator,FVector(-110,-26,-12),FVector(.8f)),FTransform(FRotator(0,4,0),FVector(-179,-65,55)),FTransform(FRotator::ZeroRotator,LampHangs-FVector(0,0,7),FVector(1.7f))};
+            const FTransform Grip[]={FTransform(FRotator::ZeroRotator,FVector(48,0,9),FVector(.6f)),FTransform(FRotator(0,90,0),FVector(42,-37,14)),FTransform(FRotator::ZeroRotator,FVector(41,0,10),FVector(1.7f))};
+            auto* Item=Goods[Holding].Get();
+            if(!bStowing&&LoadTime>=.7f&&Near(Side,330))
             {
-                const FTransform Rest[]={FTransform(FRotator::ZeroRotator,FVector(205,0,-12),FVector(.8f)),FTransform(FRotator(0,4,0),FVector(20,70,55)),FTransform(FRotator::ZeroRotator,LampHangs-FVector(0,0,7),FVector(1.7f))};
-                Goods[Holding]->AttachToComponent(Hull,FAttachmentTransformRules::KeepWorldTransform);Goods[Holding]->SetRelativeTransform(Rest[Holding]);
+                Prompt=FString::Printf(TEXT("E   Put %s in the boat"),GoodsName[Holding]);
+                if(H.bUse){bStowing=true;LoadFrom=Item->GetComponentTransform();LoadTime=0;Prompt.Reset();}
+            }
+            LoadTime+=Dt;
+            const FTransform Target=bStowing?Rest[Holding]*Hull->GetComponentTransform():Grip[Holding]*LakeStoryMotion::Frame(*Me);
+            const FTransform Pose=LakeStoryMotion::Transfer(LoadFrom,Target,(LoadTime-.1f)/(bStowing?.76f:.60f),bStowing?52.f:12.f);
+            Item->SetWorldTransform(Pose);
+            const float Support=bStowing?1-Slide(.12f,.49f,LoadTime):Slide(0,.34f,LoadTime);
+            LakeStoryMotion::Support(*Me,Holding==1?Pose.TransformPosition({37,0,0}):Pose.GetLocation(),Holding==2?8:24,Support);
+            if(bStowing&&LoadTime>=.86f)
+            {
+                Item->AttachToComponent(Hull,FAttachmentTransformRules::KeepWorldTransform);
+                Item->SetRelativeTransform(Rest[Holding]);
                 Loaded|=1<<Holding;Holding=-1;bDone=Loaded==7;
             }
         }
@@ -227,9 +241,15 @@ void ANightCatch::Play(const FHands& H,float Dt)
         if(Near(Side,330)&&!bDone&&Hold(TEXT("Hold E   Pour oil into the lamp"),2)){SetLamp(true);bDone=true;}
         break;
     case EStage::Board:
-        if(!Story->Holding(Openings[2])||!Near(Side,330))break;
-        Prompt=TEXT("E   Get in");
-        if(H.bUse)
+        if(!bBoarding)
+        {
+            if(!Story->Holding(Openings[2])||!Near(Side,330))break;
+            Prompt=TEXT("E   Get in");
+            if(!H.bUse)break;
+            bBoarding=true;Prompt.Reset();
+        }
+        Fade=1;Me->ConsumeMovementInputVector();Me->GetCharacterMovement()->StopMovementImmediately();
+        if(Dark>=.999f)
         {
             bAboard=bDone=true;Me->bSeated=true;Me->SetActorEnableCollision(false);Me->GetCharacterMovement()->SetMovementMode(MOVE_None);
             Goods[1]->SetVisibility(false);Rigged->SetVisibility(true);Bare->SetVisibility(false);
@@ -257,8 +277,13 @@ void ANightCatch::Play(const FHands& H,float Dt)
         break;
     case EStage::LastHaul:
         if(!Story->Holding(Openings[9]))break;
-        Net->SetVisibility(true);Net->SetWorldLocation(Ship.At().TransformPosition({40,FMath::Lerp(620.f,235.f,Pulled),6}));Net->SetWorldScale3D(FVector(.62f,.5f,.35f));
-        Haul(H,Dt);if(Pulled>=.62f)bDone=true;break;
+        Haul(H,Dt);if(Pulled>=.62f)bDone=true;
+        {
+            const float Pull=Slide(0,.62f,Pulled);
+            Net->SetVisibility(true);Net->SetWorldLocation(Ship.At().TransformPosition(FMath::Lerp(FVector(40,620,6),FVector(70,232,8),Pull)));
+            Net->SetWorldScale3D(FMath::Lerp(FVector(.62f,.5f,.35f),FVector(.46f,.30f,.75f),Pull));Net->SetWorldRotation(FRotator(0,Ship.Head,0));
+        }
+        break;
     case EStage::Cut:
         if(!Story->Holding(Openings[10]))break;
         if(!bCut){if(Hold(TEXT("Hold E   Cut him out of the net"),3)){bCut=true;Goal=TEXT("Drag him aboard");Net->SetVisibility(false);}}
@@ -269,6 +294,9 @@ void ANightCatch::Play(const FHands& H,float Dt)
         if(!Story->Holding(Openings[13]))break;
         Prompt=TEXT("E   Put out the lamp");if(H.bUse){SetLamp(false);bDone=true;}break;
     case EStage::Home:
+        // Leave the patrol's final line and Hanan's reply on the water.
+        // The next wait point belongs to the harbor after the time cut.
+        if(!Story->Holding(Openings[15])){In=0;break;}
         Fade=1;
         if(In>2.2f&&!bOpened)
         {
@@ -288,18 +316,17 @@ void ANightCatch::Play(const FHands& H,float Dt)
     case EStage::Carry:
         if(Near(FVector(Town(ShedBed.X,ShedBed.Y),0),230)&&Story->Holding(Openings[16])){Prompt=TEXT("E   Lay him down");bDone|=H.bUse;}break;
     case EStage::Last:
-        if(!Story->bOver)break;
-        Enter(EStage::Done);Card=TEXT("A Good Night's Catch");CardLeft=5;
+        if(!Story->bOver||In<1.15f)break;
+        Enter(EStage::Done);Card=TEXT("A Good Night's Catch");CardLeft=3;
         UE_LOG(LogTemp,Display,TEXT("NIGHT in the shed: floor %.0f, Hanan %.0f, Eleazar %.0f, the man %.0f, you %.0f"),Ground(Town(ShedBed.X,ShedBed.Y)).Z,Hanan.Actor->GetActorLocation().Z,Eleazar.Actor->GetActorLocation().Z,Ezra.Actor->GetActorLocation().Z,Me->GetActorLocation().Z-88);
         UE_LOG(LogTemp,Display,TEXT("NIGHT finished: lines %d, clues %d, trust in Hanan %d, in Eleazar %d, restarts %d"),Story->Lines,Story->Journal.Num(),Story->Number(TEXT("trust_hanan")),Story->Number(TEXT("trust_eleazar")),Fails);
         break;
     case EStage::Done:
-        if(In<5)Fade=1;
+        if(In<2.6f)Fade=1;
         else if(!bCut){}
         else
         {
             bCut=false;Now=Want=Day;for(FLakePerson* P:{&Hanan,&Eleazar,&Ezra})if(P->Actor.IsValid())P->Actor->Destroy();
-            Me->TeleportTo(Ground(Town(Begins.X,Begins.Y))+FVector(0,0,95),FRotator::ZeroRotator);
             if(!bAuto||FParse::Param(FCommandLine::Get(),TEXT("LakeBoth")))
             {
                 // The next mission starts when he goes back to the boat.
@@ -391,7 +418,7 @@ void ANightCatch::ToShed(FLakePerson& P,int32& At,bool bFirst,float Dt)
     if(P.Go(FVector(Way[At],0),bFirst?150:165,Dt))
     {
         if(At<2)++At;
-        else if(AActor* A=P.Actor.Get()){const FVector To=Me->GetActorLocation()-A->GetActorLocation();A->SetActorRotation(FRotator(0,To.Rotation().Yaw-90,0));}
+        else P.Face(Me->GetActorLocation(),Dt);
     }
 }
 void ANightCatch::Seat(float Dt)
@@ -416,14 +443,19 @@ void ANightCatch::Seat(float Dt)
         const bool bSays=!Story->Words.IsEmpty(),bHanan=bSays&&Story->Speaker==TEXT("hanan"),bEleazar=bSays&&Story->Speaker==TEXT("eleazar");
         HananYaw=FMath::FInterpTo(HananYaw,bHanan?170:bAtSide?75:-60,Dt,2.5f);EleazarYaw=FMath::FInterpTo(EleazarYaw,bEleazar?190:bAtSide?95:50,Dt,2.5f);
         Hanan.Stand(B.TransformPosition(HananStands),Ship.Head+HananYaw,Half);Eleazar.Stand(B.TransformPosition(FMath::Lerp(EleazarStands,EleazarMoves,Slide(0,1,Aft))),Ship.Head+EleazarYaw,Half);
-        if(Stage==EStage::Cut){const float Up=bCut?Slide(0,1,Pulled):0;Ezra.Lie(FMath::Lerp(B.TransformPosition({70,195,-6}),B.TransformPosition({150,60,96}),Up),B.TransformVector({1,0,.1}),B.TransformVector({0,-.2,1}));}
-        else if(Stage>EStage::Cut)Ezra.Lie(B.TransformPosition(EzraLies),B.TransformVector({-1,0,.05}),B.TransformVector({0,0,1}));
+        if(Stage>=EStage::Cut)
+        {
+            // Same heading throughout the lift. Carry the last tug into the belt dialogue.
+            RescueLift=FMath::FInterpConstantTo(RescueLift,Stage==EStage::Cut?(bCut?FMath::Min(1.f,Pulled):0.f):1.f,Dt,.78f);
+            const float Up=Slide(0,1,RescueLift);
+            const FVector Centre=FMath::Lerp(FVector(70,195,-6),EzraLies,Up)+FVector(0,0,440*Up*(1-Up));
+            Ezra.Lie(B.TransformPosition(Centre),B.TransformVector({-1,0,.05}),B.TransformVector({0,-.2*(1-Up),1}));
+        }
         return;
     }
     if(Stage==EStage::Carry)
     {
-        const FRotator Yaw(0,Me->GetControlRotation().Yaw,0);
-        Ezra.Lie(Me->GetActorLocation()+Yaw.RotateVector({78,0,28}),Yaw.RotateVector({0,1,.12}),FVector(0,0,1));
+        LakeStoryMotion::Bear(*Me,Ezra,LakeStoryMotion::Cradle(*Me),1);
         const float Along=FVector2D::Distance(FVector2D(Me->GetActorLocation()),Town(ShedBed.X,ShedBed.Y));
         ToShed(Hanan,HananLeg,true,Dt);if(Along<1900)ToShed(Eleazar,EleazarLeg,false,Dt);
         return;
@@ -431,7 +463,9 @@ void ANightCatch::Seat(float Dt)
     if(Stage>=EStage::Last&&Stage<EStage::Done)
     {
         const FVector Bed(Town(ShedBed.X,ShedBed.Y),0);const float Floor=Ground(FVector2D(Bed)).Z;
-        Ezra.Lie(FVector(Bed.X,Bed.Y,Floor+14),FVector(Town(0,1)-Town(0,0),0),FVector::UpVector);
+        const auto Mat=LakeStoryMotion::Litter(FVector(Bed.X,Bed.Y,Floor+14),FVector(Town(0,1)-Town(0,0),0));
+        LakeStoryMotion::Bear(*Me,Ezra,LakeStoryMotion::Transfer(SetDownFrom,Mat,In/1.15f,7),1-Slide(.3f,.95f,In));
+        if(In>=1.15f)Me->Burden=1;
         ToShed(Hanan,HananLeg,true,Dt);ToShed(Eleazar,EleazarLeg,false,Dt);
     }
 }
@@ -477,7 +511,7 @@ void ANightCatch::Tick(float Dt)
     Fade=0;
     const FHands H=Read(Dt);
     if(H.Pick>=0)Story->Pick(H.Pick);
-    Story->Tick(Dt,H.bNext);
+    if(Dark<.7f)Story->Tick(Dt,H.bNext);
     Play(H,Dt);
     if(!IsValid(this)||IsActorBeingDestroyed())return;
     if(Stage==EStage::Drift&&bLamp&&(H.bUse||(bAuto&&In>1)))SetLamp(false);

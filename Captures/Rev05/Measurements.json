@@ -1,0 +1,240 @@
+{
+  "shower-close-p11": [
+    {
+      "n": 90,
+      "min_cm": 0.03,
+      "max_cm": 0.39,
+      "median_abs_cm": 0.04,
+      "n_within_5mm": 90,
+      "finger_ranges_cm": {
+        "index": [
+          0.03,
+          0.03
+        ],
+        "middle": [
+          0.03,
+          0.05
+        ],
+        "ring": [
+          0.09,
+          0.39
+        ],
+        "little": [
+          0.03,
+          0.12
+        ],
+        "thumb": [
+          0.03,
+          0.04
+        ]
+      }
+    },
+    {
+      "n": 70,
+      "min_cm": 0.03,
+      "max_cm": 0.1,
+      "median_abs_cm": 0.04,
+      "n_within_5mm": 70,
+      "finger_ranges_cm": {
+        "index": [
+          0.03,
+          0.05
+        ],
+        "middle": [
+          0.03,
+          0.05
+        ],
+        "ring": [
+          0.03,
+          0.1
+        ],
+        "little": [
+          0.03,
+          0.04
+        ],
+        "thumb": [
+          0.03,
+          0.04
+        ]
+      }
+    }
+  ],
+  "shower-fish-p12": [
+    {
+      "n": 90,
+      "min_cm": 0.03,
+      "max_cm": 0.06,
+      "median_abs_cm": 0.04,
+      "n_within_5mm": 90,
+      "finger_ranges_cm": {
+        "index": [
+          0.03,
+          0.04
+        ],
+        "middle": [
+          0.05,
+          0.06
+        ],
+        "ring": [
+          0.03,
+          0.04
+        ],
+        "little": [
+          0.03,
+          0.05
+        ],
+        "thumb": [
+          0.03,
+          0.04
+        ]
+      }
+    },
+    {
+      "n": 70,
+      "min_cm": 0.03,
+      "max_cm": 0.07,
+      "median_abs_cm": 0.04,
+      "n_within_5mm": 70,
+      "finger_ranges_cm": {
+        "index": [
+          0.04,
+          0.04
+        ],
+        "middle": [
+          0.03,
+          0.07
+        ],
+        "ring": [
+          0.03,
+          0.03
+        ],
+        "little": [
+          0.03,
+          0.05
+        ],
+        "thumb": [
+          0.03,
+          0.04
+        ]
+      }
+    }
+  ],
+  "heavy-p14": {
+    "samples": 468,
+    "max_cm": 0.0
+  },
+  "tests": [
+    [
+      "late-p11",
+      [
+        "halfway",
+        "heavy",
+        "closed",
+        "old",
+        "drinks",
+        "sleeping",
+        "clean",
+        "knock",
+        "night",
+        "harvest"
+      ]
+    ],
+    [
+      "healed-p12",
+      [
+        "harvest"
+      ]
+    ],
+    [
+      "lift-p14",
+      [
+        "heavy"
+      ]
+    ],
+    [
+      "jugs-p15",
+      [
+        "closed"
+      ]
+    ]
+  ],
+  "captures": [
+    {
+      "take": "shower-close-p7",
+      "build": "pose7",
+      "sha256": "367c7e159ce13146363c65504d2b6d3b93c98205deb67ca0c82866c1df467ad5",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 159
+    },
+    {
+      "take": "shower-side-p7",
+      "build": "pose7",
+      "sha256": "367c7e159ce13146363c65504d2b6d3b93c98205deb67ca0c82866c1df467ad5",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 198
+    },
+    {
+      "take": "heavy-old",
+      "build": "pose7",
+      "sha256": "367c7e159ce13146363c65504d2b6d3b93c98205deb67ca0c82866c1df467ad5",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 306
+    },
+    {
+      "take": "closed-old",
+      "build": "pose7",
+      "sha256": "367c7e159ce13146363c65504d2b6d3b93c98205deb67ca0c82866c1df467ad5",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 413
+    },
+    {
+      "take": "harvest-old",
+      "build": "pose7",
+      "sha256": "367c7e159ce13146363c65504d2b6d3b93c98205deb67ca0c82866c1df467ad5",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 575
+    },
+    {
+      "take": "shower-close-p11",
+      "build": "pose11",
+      "sha256": "6e81580cfafbf35af048889473f1f866b953bec05f8352db65c08560232ce2dd",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 159
+    },
+    {
+      "take": "shower-side-p10",
+      "build": "pose10",
+      "sha256": "e244768cbb68ae4e5e172d6f9cf985c93517b8da55297cc9dbeebffb7108f720",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 212
+    },
+    {
+      "take": "shower-fish-p12",
+      "build": "pose12",
+      "sha256": "9cedf1c51df27d23a7f811022964c9623f52dcc8a13e03f7f2f1898b116056c4",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 225
+    },
+    {
+      "take": "heavy-p14",
+      "build": "pose14",
+      "sha256": "72f583d236936e3f01563d94f2a81fc2f5b8c0a04ecbe140c2d8620ee7587a96",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 318
+    },
+    {
+      "take": "closed-p15",
+      "build": "pose15",
+      "sha256": "79f293f0486d31cc7f326034cfbd5956e99cbee828c6f5b6ec6045176fc475a4",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 495
+    },
+    {
+      "take": "harvest-p11",
+      "build": "pose11",
+      "sha256": "6e81580cfafbf35af048889473f1f866b953bec05f8352db65c08560232ce2dd",
+      "device": "NVIDIA GeForce RTX 3090",
+      "frames": 682
+    }
+  ]
+}

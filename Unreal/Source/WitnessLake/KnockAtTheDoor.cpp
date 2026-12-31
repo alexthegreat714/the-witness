@@ -57,7 +57,7 @@ void AKnockAtTheDoor::Arrange()
         {
             Crowd(true,5.9f);Light=TownSky(5.95f);const bool bStood=Story->Text(TEXT("kd_choice"))==TEXT("stayed_out");const FVector2D At(-60.4,53.4);FLakePerson& W=Bring(TEXT("atarah"),TEXT("Widow"),TEXT("Neighbor"),At,At+FVector2D(-4,-2),{TEXT("Sit")});if(bStood)Sits(W,At,At+FVector2D(-4,-2));
             if(ALakeThrong* T=Throng()){const FVector2D Doors[][2]={{{-66.2,59.9},{-64,52}},{{-52.4,50.3},{-57,50}},{{-71.5,49.5},{-64,51}},{{-49.4,46.4},{-56,49}},{{-63.6,46.2},{-61,52}}};int32 I=0;for(const auto& D:Doors)T->Keep(Spot(D[0]),YawTo(D[0],D[1]),0,140+I++);}
-            Put(At+FVector2D(-11.5,-4.6),W.Feet()+FVector(0,0,110));Says(TEXT("Dawn"),TEXT("Go home"));ShotAt=6;
+            Put(At+FVector2D(2.3,-11.4),W.Feet()+FVector(0,0,110));Says(TEXT("Dawn"),TEXT("Go home"));ShotAt=6;
         }
         break;
     }

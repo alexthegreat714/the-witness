@@ -150,6 +150,7 @@ UCLASS()
 class WITNESSLAKE_API ALakeErrand : public ALakeScene
 {
     GENERATED_BODY()
+    TWeakObjectPtr<class UStaticMeshComponent> WaterJar;
 public:
     /** A new part. The first is where it begins, and the rest follow in the order they are asked for. */
     FLakePart& Part(const TCHAR* Name,float Hour,const TCHAR* Card,FVector2D At,FVector2D Look);

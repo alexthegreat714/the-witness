@@ -12,7 +12,7 @@ namespace
 {
     enum{Rocks,House,Night,Hut};
     // The rocks, the road and the hut on the lake map; Abiud's gate in town metres.
-    const FVector2D GateAt(59.7,71.6),InGate(59.4,71.9),Mat(61.4,76.2),YoseM(1450.6,430),FromM(1313,448),HutM(1488,418),MouthM(1484.6,418),InsideM(1489,418);
+    const FVector2D GateAt(59.7,71.6),InGate(59.6,71.2),Mat(61.4,76.2),YoseM(1450.6,430),FromM(1313,448),HutM(1488,418),MouthM(1484.6,418),InsideM(1489,418);
     const FLakeMood Dusk=TownSky(18.75f),Moonlit=LakeMood(24,12,6,.4f,1.2f,-1.1f,1,0,.05f,0),Small=LakeMood(13,168,6,.3f,1.25f,-1.05f,.8f,0,.04f,0);
 }
 void ANobodyHome::Begins()
@@ -43,7 +43,7 @@ void ANobodyHome::Arrange()
         {
             Crowd(true,23.6f);Light=Moonlit;Kin(InGate,GateAt+FVector2D(0,-3));Set(TEXT("MatRed"),Mat,Mat+FVector2D(1,0));Child(*Who(TEXT("ittai")),Mat+FVector2D(.1,.3),Mat+FVector2D(1,.3));Child(*Who(TEXT("tirzah")),Mat+FVector2D(.1,-.35),Mat+FVector2D(1,-.35));
             Lamp(Mat+FVector2D(-.9,1.1),GateAt,5,true);Set(TEXT("BasketEmpty"),Mat+FVector2D(-1.2,.2),GateAt,0,false,1.5f);Street({GateAt,{70,69}});
-            Put({69,69.4},Spot(InGate)+FVector(0,0,140));Says(TEXT("Abiud's street, past midnight"),TEXT("Knock at Abiud's gate"));
+            Put({64.5,69},Spot(GateAt)+FVector(0,0,120));Says(TEXT("Abiud's street, past midnight"),TEXT("Knock at Abiud's gate"));
         }
         break;
     case Night:

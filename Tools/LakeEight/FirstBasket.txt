@@ -1,0 +1,21 @@
+THE WITNESS    /    FIRST BASKET
+
+Extract the whole archive. Open Witness.exe in the top folder.
+
+Choose Play First Basket to start in the market with a separate save.
+Choose Continue First Basket to return to that playthrough.
+The regular Continue choice still opens your main campaign.
+
+Nahum has salt and no fish. Press E at his counter, then choose Ask
+Nahum about work. You can still walk away. If you take the job, head
+for the harbor and find Nebat. He needs another pair of hands at dusk.
+
+J   Read your notes.      M   Check the blue marks on explored ground.
+E   Talk or interact.     1 through 6   Choose a reply.
+
+The boat comes back at first light. The market opens a little later.
+Whatever the catch, one basket is yours to decide about.
+
+This job is also part of the main campaign once Capernaum opens up.
+The short start has its own checkpoint and skips the opening story.
+You can keep exploring once the delivery is done.

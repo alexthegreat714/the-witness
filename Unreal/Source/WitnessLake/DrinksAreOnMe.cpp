@@ -83,7 +83,19 @@ void ADrinksAreOnMe::Follows(const FHands& H,float Dt)
 void ADrinksAreOnMe::Wakes()
 {
     bWoke=true;++Touched;UE_LOG(LogTemp,Display,TEXT("NIGHT he is awake after %.0f s, the satchel %d"),In,bHas);Dark=FMath::Max(Dark,.6f);
-    if(!bHas){bHas=true;for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(TEXT("Satchel")))C->SetVisibility(false);Shows(TEXT("Purse"),true);}
+    if(!bHas)
+    {
+        bHas=true;
+        // The emergency escape can start across the room. Keep the existing
+        // story award, but never sweep a bag through a row of sleeping guests.
+        FTransform Satchel(Here+FVector(0,0,-17));
+        for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(TEXT("Satchel")))
+        {
+            if(FVector::Dist2D(C->GetComponentLocation(),Here)<190)Satchel=C->GetComponentTransform();
+            C->SetVisibility(false);
+        }
+        LiftFrom(TEXT("Purse"),Satchel);
+    }
     Goes(Flight);Story->Begin(TEXT("dam_woken"),{});bQuiet=false;Me->Burden=1;Strength=1;Goal=TEXT("Run! Out by the gate, and away into the dark");
     FLakePerson& N=*Who(TEXT("nikanor"));Stands(N,Map(575.0,1715.9),Metres(Here));N.Act(TEXT("Run"));
     FLakePerson& A=Bring(TEXT("guest1"),TEXT("Cook"),TEXT("Villager"),Map(578.4,1719.7),Metres(Here),{TEXT("Sit"),TEXT("Run")});FLakePerson& B=Bring(TEXT("guest2"),TEXT("Salter"),TEXT("Neighbor"),Map(570.4,1725.2),Metres(Here),{TEXT("Run")});A.Act(TEXT("Idle"));B.Act(TEXT("Idle"));
@@ -106,7 +118,14 @@ void ADrinksAreOnMe::Creeps(const FHands& H,float Dt)
             Bar=Pulls;BarLow=BarHigh=0;if(Pulls>.35f&&Phase==0&&bStirs){Phase=1;Story->Begin(TEXT("dam_inn"),{});}
             if(Pulls>=1)
             {
-                bHas=true;for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(TEXT("Satchel")))C->SetVisibility(false);Shows(TEXT("Purse"),true);UE_LOG(LogTemp,Display,TEXT("NIGHT he has the satchel after %.0f s"),In);ShotAt=In+.6f;
+                bHas=true;
+                FTransform Satchel(Here+FVector(0,0,-17));
+                for(UStaticMeshComponent* C:Props)if(C->ComponentHasTag(TEXT("Satchel")))
+                {
+                    Satchel=C->GetComponentTransform();C->SetVisibility(false);
+                }
+                LiftFrom(TEXT("Purse"),Satchel);
+                UE_LOG(LogTemp,Display,TEXT("NIGHT he has the satchel after %.0f s"),In);ShotAt=In+.6f;
             }
         }
     }
@@ -118,14 +137,17 @@ void ADrinksAreOnMe::Creeps(const FHands& H,float Dt)
 void ADrinksAreOnMe::Flees(const FHands& H,float Dt)
 {
     const FVector2D At(Here.X/100,Here.Y/100);Strength=FMath::Min(1.f,Strength+.03f*Dt);GaugeName=TEXT("Strength");Gauge=Strength;if(Floored>0&&(Floored-=Dt)<=0){Me->bSeated=false;Down=0;}
+    // One clock for the group. Three pursuers must not get three
+    // damage ticks per step or catch him again before he's upright.
+    if(Floored<=0)After=FMath::Max(0.f,After-Dt);
     for(int32 I=0;I<3;++I)
     {
         FLakePerson& P=*Who(*Mover[I]);if(In<.9f+.5f*I){P.Face(Here,Dt);continue;}
         const float D=FVector::Dist2D(P.Feet(),Here);
-        if(Floored>0&&D<420){P.Act(TEXT("Idle"));P.Face(Here,Dt);}else if(D>150)Walks(P,Stands(),I?395:350,Dt,true);
-        else{P.Act(TEXT("Idle"));P.Face(Here,Dt);if(Floored<=0&&(After-=Dt)<0){After=1.6f;Strength-=.36f;Dark=.75f;UE_LOG(LogTemp,Display,TEXT("NIGHT %s has hold of him"),*Mover[I]);}}
+        if(Floored>0&&D<420){P.Act(TEXT("Idle"));P.Face(Here,Dt);}else if(D>95)Walks(P,Stands(),I?395:350,Dt,true);
+        else{P.Act(TEXT("Idle"));P.Face(Here,Dt);if(Floored<=0&&After<=0&&FMath::Abs(FMath::FindDeltaAngleDegrees(float(P.Yaw()),float((Here-P.Feet()).Rotation().Yaw)))<56.f){After=1.6f;Strength-=.36f;Dark=.22f;UE_LOG(LogTemp,Display,TEXT("NIGHT %s has hold of him"),*Mover[I]);}}
     }
-    if(Strength<=0){Strength=.7f;Floored=2.4f;Me->bSeated=true;Down=62;Dark=.96f;Hint=TEXT("You tear yourself loose. Get up and run");HintLeft=3;++Downs;After=5;}
+    if(Strength<=0){Strength=.7f;Floored=2.4f;Me->bSeated=true;Down=62;Dark=.96f;Hint=TEXT("You tear yourself loose. Get up and run");HintLeft=3;++Downs;After=2.6f;}
     if(At.X>YardGap.X+3||(At.X>592&&In>45)){UE_LOG(LogTemp,Display,TEXT("NIGHT he is away into the dark after %.0f s"),In);Enter(List);}
 }
 void ADrinksAreOnMe::Play(const FHands& H,float Dt)

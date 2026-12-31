@@ -38,6 +38,11 @@ public:
     FString Speaker,Words,Held,Clue,Picked;
     bool bWhisper=false,bOver=false;
     float Pace=1,ClueLeft=0;
+    // Unscaled playback clock for the current caption. Faces can reappear
+    // midway through a line, so timing belongs to the speaker's story.
+    void HoldRecording(float Seconds){Left=FMath::Max(Left,Seconds+.08f);RecordingSpan=Left;}
+    float RecordingSpan=0;
+    float SpeechSeconds() const {return RecordingSpan>0?(1.1f+.052f*Words.Len())*FMath::Clamp(1.f-Left/RecordingSpan,0.f,1.f):FMath::Max(0.f,1.1f+.052f*Words.Len()-Left*Pace);}
     TArray<FString> Choices;
     /** What to call those the script has no name for. */
     TMap<FString,FString> Voices;
@@ -54,6 +59,27 @@ public:
     TSet<FIntPoint> Explored;
     int32 Health=55,Strength=55,Intelligence=55;
     int32 LastMeal=-1,LastRest=-1,LastStudy=-1,LastReading=-1,LastWork=-1;
+    // The morning's terms follow the household through a save or a trip across the lake.
+    int32 MarketDay=-1;
+    TMap<FString,int32> MarketTerms;
+    enum class EBasket : uint8 { None, Promised, Ready, Sold, Shared };
+    EBasket FirstBasket=EBasket::None;
+    int32 BasketDay=-1;
+    bool bBasketNeighborHeard=false;
+    enum class EShower : uint8 { None, Helped, Ignored };
+    EShower MarketShower=EShower::None;
+    // Memory survives after today's wet goods clear from the counter.
+    int32 ShowerDay=-1,NahumGreetDay=-1,MiriamGreetDay=-1;
+    bool bCaughtFish=false,bShowerRemembered=false;
+    // Each bit has a distinct witness. A repaired loss is still a missed catch.
+    bool bNahumRepaid=false,bNahumMadeWhole=false,bHamutalHeard=false,bNahumMorning=false;
+    bool OwesFish() const {return MarketShower==EShower::Helped&&!bNahumRepaid;}
+    bool CanReplaceFish(int32 Day) const
+    {
+        return MarketShower==EShower::Ignored&&!bNahumMadeWhole&&ShowerDay>0&&
+            Day>ShowerDay&&Day-ShowerDay<=3;
+    }
+    bool BasketReady() const { return FirstBasket==EBasket::Ready; }
     void Study();
     void RememberPlace(class APawn* Walker);
     bool RestorePlace(class APawn* Walker) const;
