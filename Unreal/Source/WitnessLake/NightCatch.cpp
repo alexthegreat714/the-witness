@@ -39,12 +39,12 @@
 namespace
 {
     // Where the story happens. Town metres: along the shore, then inland.
-    const FVector2D Mooring(-21,-19),HananWaits(-19.5,-11.6),EleazarWaits(-23.8,-12.2),Begins(-12,-7.6),ShedDoor(-36,-10.6),ShedBed(-35.4,-4.5);
+    const FVector2D Mooring(-21,-19),HananWaits(-19.5,-11.6),EleazarWaits(-22.4,-10.4),Begins(-12,-7.6),ShedDoor(-36,-10.6),ShedBed(-35.4,-4.5);
     const FVector2D GoodsAt[3]={{-27.5,-7.2},{-16.8,-6.9},{-14.2,-6.2}};
     const TCHAR* GoodsName[3]={TEXT("the net"),TEXT("the oars"),TEXT("the lamp")};
     const FVector2D FishAt(87200,75200);             // off the warm springs
     constexpr float Seaward=61,IntoWaves=180,Clear=70,Gale=40;
-    const FVector Bench(-240,0,48),AtRail(-72,48,74),HananStands(66,-62,-14),EleazarStands(118,50,-14),EleazarMoves(112,-22,-14),EzraLies(17,36,0),LampHangs(-150,30,59);
+    const FVector Bench(-240,0,48),AtRail(-72,48,74),HananStands(62,-38,-14),EleazarStands(114,34,-14),EleazarMoves(116,-8,-14),EzraLies(17,36,0),LampHangs(-150,30,59),JugletRests(-268,24,-14);
     // The line each stage waits to release, Load first.
     const TCHAR* Openings[]={TEXT("Top up the lamp"),TEXT("Come on, come on"),TEXT("Keep her straight"),TEXT("See where the water"),TEXT("Wait for it... wait"),
         TEXT("Ha! Look at that"),TEXT("Abba. Abba, look"),TEXT("Bail! Keep the bow"),TEXT("That's this lake"),TEXT("The net's caught"),TEXT("No lamps"),
@@ -70,6 +70,8 @@ void ANightCatch::BeginPlay()
     Ship.Pos=FVector(Town(Mooring.X,Mooring.Y),0);Ship.Head=LastHead=Seaward;
     const TCHAR* Kinds[]={TEXT("NetHeap"),TEXT("Oar"),TEXT("Lamp")};
     for(int32 I=0;I<3;++I)Goods.Add(Piece(Kinds[I],RootComponent,FTransform(FRotator(0,40*I,0),Ground(Town(GoodsAt[I].X,GoodsAt[I].Y))+FVector(0,0,I==1?8:2),FVector(I==0?.8f:I==2?1.7f:1))));
+    // The juglet of oil stands on the boards under the stern bench. It is the town's jar, made small.
+    Juglet=Piece(TEXT("Jar"),Hull,FTransform(FRotator::ZeroRotator,JugletRests,FVector(.30f)));
     Wreck=Piece(TEXT("Wreck"),Hull,FTransform(FRotator(0,12,0),FVector(60,215,-6)));Wreck->SetVisibility(false);
     for(int32 I=0;I<2;++I){Catch.Add(Piece(TEXT("BasketFish"),Hull,FTransform(FRotator(0,70*I,0),FVector(-200,60-I*120,-12))));Catch[I]->SetVisibility(false);}
     Lamp=NewObject<UPointLightComponent>(this);Lamp->SetMobility(EComponentMobility::Movable);Lamp->SetupAttachment(Hull);Lamp->SetRelativeLocation(LampHangs);
@@ -122,7 +124,7 @@ void ANightCatch::Enter(EStage To)
     case EStage::Meet:Goal=TEXT("Meet your father and brother at the boat");break;
     case EStage::Load:Goal=TEXT("Carry the net, the oars and the lamp to the boat");break;
     case EStage::FillLamp:Goal=TEXT("Fill the lamp from the juglet");break;
-    case EStage::Board:Goal=TEXT("Get in the boat");break;
+    case EStage::Board:Goal=TEXT("Get in the boat");Juglet->SetRelativeLocationAndRotation(JugletRests,FRotator::ZeroRotator);break;
     case EStage::Row:Goal=TEXT("Row out past the harbor");Ease=.03f;Want=Night;ShotAt=14;break;
     case EStage::RowOut:Goal=TEXT("Row to the warm springs, west along the shore. The moon is ahead of you.");ShotAt=30;break;
     case EStage::Cast:case EStage::CastAgain:Goal=To==EStage::Cast?TEXT("Cast over the fish"):TEXT("Cast again");NetAt=ENet::Ready;Pulled=0;Breath=1;ShotAt=1.8f;ShotName=TEXT("Shoal");break;
@@ -214,7 +216,7 @@ void ANightCatch::Play(const FHands& H,float Dt)
         }}
         else
         {
-            const FTransform Rest[]={FTransform(FRotator::ZeroRotator,FVector(-110,-26,-12),FVector(.8f)),FTransform(FRotator(0,4,0),FVector(-179,-65,55)),FTransform(FRotator::ZeroRotator,LampHangs-FVector(0,0,7),FVector(1.7f))};
+            const FTransform Rest[]={FTransform(FRotator::ZeroRotator,FVector(-110,-26,-12),FVector(.8f)),FTransform(FRotator(0,-3,0),FVector(-250,-49,61)),FTransform(FRotator::ZeroRotator,LampHangs-FVector(0,0,7),FVector(1.7f))};
             const FTransform Grip[]={FTransform(FRotator::ZeroRotator,FVector(48,0,9),FVector(.6f)),FTransform(FRotator(0,90,0),FVector(42,-37,14)),FTransform(FRotator::ZeroRotator,FVector(41,0,10),FVector(1.7f))};
             auto* Item=Goods[Holding].Get();
             if(!bStowing&&LoadTime>=.7f&&Near(Side,330))
@@ -238,6 +240,13 @@ void ANightCatch::Play(const FHands& H,float Dt)
         break;
     case EStage::FillLamp:
         if(!Story->Holding(Openings[1]))break;
+        {
+            // Lift it to the lamp while he pours, and set it back after.
+            const bool bPours=!bDone&&H.bHold&&Near(Side,330);
+            const FVector At=bPours?LampHangs+FVector(-20,0,6):JugletRests;
+            Juglet->SetRelativeLocation(FMath::VInterpTo(Juglet->GetRelativeLocation(),At,Dt,6));
+            Juglet->SetRelativeRotation(FMath::RInterpTo(Juglet->GetRelativeRotation(),FRotator(bPours?-70:0,0,0),Dt,6));
+        }
         if(Near(Side,330)&&!bDone&&Hold(TEXT("Hold E   Pour oil into the lamp"),2)){SetLamp(true);bDone=true;}
         break;
     case EStage::Board:

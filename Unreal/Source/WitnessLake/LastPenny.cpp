@@ -16,9 +16,9 @@
 namespace
 {
     // Town metres: along the shore, then inland.
-    const FVector2D Mooring(-21,-19.5f),SkiffAt(-26.6f,-18.2f),SkiffFrom(-25.6f,-15.2f),Meets(-19.2f,-6.7f),
+    const FVector2D Mooring(-21,-19.5f),SkiffAt(-26.6f,-18.2f),SkiffFrom(-25.6f,-15.2f),Meets(-19.2f,-7.8f),
         PedaiahAt(-20.0f,-9.9f),HananAt(-17.3f,-8.8f),EleazarAt(-21.6f,-9.1f),GuardsAt[2]={{-18.5f,-10.6f},{-21.2f,-10.9f}},Shouts(-20.8f,-10.6f),Flight(-58,-6.4f),
-        Stands(-19.0f,-6.9f),Steward(-20.2f,-10.0f),Beside[2]={{-21.9f,-9.5f},{-18.9f,-11.0f}},Mother(-17.2f,-9.9f),Child(-16.5f,-9.4f),Father(-14.9f,-8.2f),Lane(-11,9),
+        Stands(-19.0f,-7.8f),Steward(-20.2f,-10.0f),Beside[2]={{-21.9f,-9.5f},{-18.9f,-11.0f}},Mother(-17.2f,-9.9f),Child(-16.5f,-9.4f),Father(-14.9f,-8.2f),Lane(-11,9),
         TableAt(-25.9f,14.9f),Street(-20.9f,20.6f);
     // The way they tow the boat: out from the shore, then west.
     const FVector2D Course[]={{-22,-60},{-34,-120},{-75,-185},{-150,-240},{-260,-290}};
@@ -267,10 +267,10 @@ void ALastPenny::Play(const FHands& H,float Dt)
             Ours.Pos=Tow.Pos=FVector(Town(-300,-300),0);Skiff.Pos=FVector(Town(SkiffAt),0);Skiff.Head=Seaward+180;Skiff.Speed=Skiff.Spin=0;Rower.Hide(true);
             if(Purse)Purse->SetVisibility(Saved==TEXT("savings"));
             Armful->SetVisibility(false);
-            if(Saved==TEXT("nets")){Nets->SetVisibility(true);Nets->AttachToComponent(RootComponent,FAttachmentTransformRules::KeepWorldTransform);Nets->SetWorldTransform(FTransform(FRotator(0,70,0),Spot(Stands+FVector2D(1.0f,-3.4f)),FVector(.95f)));}
+            if(Saved==TEXT("nets")){Nets->SetVisibility(true);Nets->AttachToComponent(RootComponent,FAttachmentTransformRules::KeepWorldTransform);Nets->SetWorldTransform(FTransform(FRotator(0,70,0),Spot(Stands+FVector2D(1.0f,-2.5f)),FVector(.95f)));}
             const FVector Eyes(Town(Stands),0);const auto Put=[&](FLakePerson& P,FVector2D At){const FVector F=Spot(At);P.Hide(false);P.Doing=NAME_None;P.Act(TEXT("Idle"));P.Bound=FVector2D(1e9,1e9);P.Stand(F,(Eyes-F).Rotation().Yaw);};
             Put(Hanan,Father);Put(Miriam,Mother);Put(Sister,Child);Put(Pedaiah,Steward);Put(Guards[0],Beside[0]);Put(Guards[1],Beside[1]);
-            if(Marked())Eleazar.Hide(true);else Put(Eleazar,Father+FVector2D(-.3f,1.8f));
+            if(Marked())Eleazar.Hide(true);else Put(Eleazar,Father+FVector2D(1.6f,.2f));
             if(Sheath)Sheath->SetVisibility(true);if(Blade)Blade->SetVisibility(false);
             Place(Stands,Spot(FVector2D(-18.6f,-11))+FVector(0,0,120));
             Story->Begin(Saved==TEXT("nets")?TEXT("m3_saved_nets"):Saved==TEXT("savings")?TEXT("m3_saved_savings"):TEXT("m3_tamar"),{TEXT("The boat covers part of it"),TEXT("You'll come for me?"),TEXT("We'll work it off")});
