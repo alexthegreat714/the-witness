@@ -34,6 +34,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Rigged;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Bare;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Wreck;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Juglet;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Catch;
     UPROPERTY() TObjectPtr<UDynamicMeshComponent> Rain;
     UPROPERTY() TObjectPtr<UDynamicMeshComponent> Net;
